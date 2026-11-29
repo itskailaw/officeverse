@@ -6,6 +6,7 @@ import { BusinessTracker } from "@/components/hud/BusinessTracker";
 import { useEffect, useRef, useState } from "react";
 import { reducedMotion } from "@/lib/motion";
 import { useBusinessMoments } from "@/lib/hooks/useBusinessMoments";
+import { useWelcomeWave } from "@/lib/hooks/useWelcomeWave";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
@@ -120,6 +121,7 @@ export default function OfficeApp() {
   useSimBridge();
   useThemeClass();
   useBusinessMoments();
+  useWelcomeWave();
 
   useEffect(() => {
     setGl(webglAvailable());

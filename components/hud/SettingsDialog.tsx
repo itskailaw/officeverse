@@ -131,6 +131,7 @@ export function SettingsDialog() {
                 ))}
               </select>
             </div>
+            <Toggle label="👋 Team waves when I arrive" hint="Everyone waves when you open the office, and again when you come back after a couple of hours." checked={st.welcomeWave !== false} onChange={(v) => s.updateSettings({ welcomeWave: v })} />
             <Toggle
               label="🔔 Sounds"
               hint="A soft ding for each new order and a cha-ching when you hit the monthly target."

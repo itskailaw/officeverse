@@ -254,6 +254,8 @@ export interface OfficeSettings {
   adSpend?: import("./ads").AdEntry[];
   /** soft sounds for new orders / target reached (off by default) */
   sounds?: boolean;
+  /** staff wave when the CEO opens the office (default on) */
+  welcomeWave?: boolean;
   /** Artides Home projects & quotations */
   artides?: import("./business").Artides;
   /** Amare Localization translation jobs */
