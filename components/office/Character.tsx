@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useOfficeFx } from "@/lib/motion";
@@ -432,6 +432,8 @@ export const Character = memo(function Character(props: Props) {
   const lastBubble = useRef<string | null>(null);
   const bubbleClock = useRef(0);
   const [bubble, setBubble] = useState<string | null>(null);
+  const [photoOk, setPhotoOk] = useState(true);
+  useEffect(() => setPhotoOk(true), [props.photo]);
 
   const m = useMemo(
     () => ({
@@ -1056,14 +1058,15 @@ export const Character = memo(function Character(props: Props) {
               <div
                 className={`flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-white shadow-lg backdrop-blur ${isCEO ? "bg-[#7c5a0a]/90 ring-1 ring-[#fbbf24]" : "bg-[#0f172a]/80"}`}
               >
-                {props.photo ? (
+                {props.photo && photoOk ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={props.photo} alt="" className="h-5 w-5 rounded-full object-cover ring-1 ring-white/70" />
+                  <img src={props.photo} alt="" onError={() => setPhotoOk(false)} className="h-5 w-5 shrink-0 rounded-full object-cover ring-1 ring-white/70" />
                 ) : (
-                  <span className="grid h-5 w-5 place-items-center rounded-full text-[9px] font-bold ring-1 ring-white/70" style={{ background: "#0f172a", color: "#fff" }}>
-                    {isCEO ? "👑" : initialsOf(props.name)}
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full font-bold ring-1 ring-white/70 ${isCEO ? "text-[11px]" : "text-[9px]"}`} style={{ background: isCEO ? "#fbbf24" : "#0f172a", color: isCEO ? "#7c2d12" : "#fff" }}>
+                    {isCEO ? <span style={{ fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' }}>👑</span> : initialsOf(props.name)}
                   </span>
                 )}
+                {isCEO && !(showTag || hovered || selected) && <span className="pr-0.5 text-[11px] font-bold text-[#fde68a]">You</span>}
                 {(showTag || hovered || selected) && (
                   <span className="ov-tag-name">
                     {props.star ? <span className="mr-0.5">{props.star === 1 ? "🥇" : props.star === 2 ? "🥈" : "🥉"}</span> : null}
