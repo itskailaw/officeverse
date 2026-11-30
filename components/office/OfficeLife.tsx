@@ -33,13 +33,28 @@ function useClock(ms: number) {
 // ------------------------------------------------------------------ car park
 type Bay = { x: number; z: number; rot: number; i: number };
 
+/** The car park has one aisle: only one car drives in it at a time, the others wait their turn (no driving through each other). */
+let aisle: { bay: number | null } = { bay: null };
+
 /** One staff car: drives in from the road up the aisle and turns into its bay (and back out in the evening). */
 function StaffCar({ bay, here, lotX, entryZ, color }: { bay: Bay; here: boolean; lotX: number; entryZ: number; color: string }) {
   const g = useRef<THREE.Group>(null);
   const p = useRef(here ? 1 : 0); // 0 = off the lot, 1 = parked
+  useEffect(
+    () => () => {
+      if (aisle.bay === bay.i) aisle = { bay: null };
+    },
+    [bay.i],
+  );
   useFrame((_, dt) => {
     const target = here ? 1 : 0;
-    p.current += Math.sign(target - p.current) * Math.min(Math.abs(target - p.current), dt / 7);
+    let move = p.current !== target;
+    if (move) {
+      if (aisle.bay !== null && aisle.bay !== bay.i) move = false; // someone else is driving — wait in the bay / out on the road
+      else aisle.bay = bay.i;
+    }
+    if (move) p.current += Math.sign(target - p.current) * Math.min(Math.abs(target - p.current), dt / 7);
+    if (p.current === target && aisle.bay === bay.i) aisle.bay = null;
     const v = p.current;
     if (!g.current) return;
     g.current.visible = v > 0.001;
