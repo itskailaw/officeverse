@@ -26,6 +26,8 @@ interface UIState {
   fulfilStage: "process" | "ship";
   notificationsOpen: boolean;
   companyFilter: string | "all";
+  /** first-person walk mode (WASD) */
+  firstPerson: boolean;
   cameraCommand: { kind: "rotate"; dir: 1 | -1; n: number } | { kind: "zoom"; dir: 1 | -1; n: number } | { kind: "reset"; n: number } | { kind: "save"; n: number } | { kind: "focus"; x: number; z: number; zoom?: number; n: number } | null;
   toasts: Toast[];
   set(patch: Partial<UIState>): void;
@@ -52,6 +54,7 @@ export const useUI = create<UIState>()((set) => ({
   settingsTab: "office",
   notificationsOpen: false,
   companyFilter: "all",
+  firstPerson: false,
   cameraCommand: null,
   toasts: [],
   set: (patch) => set(patch),

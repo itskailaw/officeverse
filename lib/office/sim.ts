@@ -43,6 +43,8 @@ export interface Agent {
   visitTarget: string | null;
   /** seconds of waving left */
   waveT: number;
+  /** steered by the keyboard (first-person walk mode): the simulation leaves it alone */
+  manual?: boolean;
 }
 
 export interface SimEvent {
@@ -519,6 +521,57 @@ export class OfficeSim {
     return false;
   }
 
+  /** Hand an agent to the keyboard (first-person mode) or give it back to the simulation. */
+  setManual(id: string, on: boolean) {
+    const a = this.agents.get(id);
+    if (!a) return;
+    if (on) {
+      this.releaseSeat(a);
+      a.path = [];
+      a.pathIdx = 0;
+      a.arrival = null;
+      a.glide = null;
+      a.lookAt = null;
+      a.intent = "free";
+      const p = nearestWalkable(this.grid, a.x, a.z);
+      if (p && !isWalkablePoint(this.grid, a.x, a.z)) {
+        a.x = p.x;
+        a.z = p.z;
+      }
+      a.pose = "stand";
+      a.manual = true;
+    } else {
+      a.manual = false;
+      a.pose = "stand";
+      a.timer = 20;
+    }
+  }
+
+  /**
+   * Keyboard walking: move by (dx, dz) metres, sliding along walls and furniture instead of going through them.
+   * Returns true if the agent actually moved.
+   */
+  moveManual(id: string, dx: number, dz: number, heading: number) {
+    const a = this.agents.get(id);
+    if (!a || !a.manual) return false;
+    a.heading = heading;
+    const R = 0.22;
+    const free = (x: number, z: number) =>
+      isWalkablePoint(this.grid, x + R, z + R) && isWalkablePoint(this.grid, x - R, z + R) && isWalkablePoint(this.grid, x + R, z - R) && isWalkablePoint(this.grid, x - R, z - R);
+    const sx = a.x;
+    const sz = a.z;
+    if (free(a.x + dx, a.z + dz)) {
+      a.x += dx;
+      a.z += dz;
+    } else {
+      if (dx && free(a.x + dx, a.z)) a.x += dx;
+      if (dz && free(a.x, a.z + dz)) a.z += dz;
+    }
+    const moved = Math.hypot(a.x - sx, a.z - sz) > 1e-4;
+    a.pose = moved ? "walk" : "stand";
+    return moved;
+  }
+
   /** Friendly wave (e.g. when the CEO clicks an employee). */
   wave(id: string) {
     const a = this.agents.get(id);
@@ -526,6 +579,10 @@ export class OfficeSim {
   }
 
   private updateAgent(a: Agent, dt: number) {
+    if (a.manual) {
+      if (a.pose === "walk") a.walkPhase += dt;
+      return;
+    }
     a.walkPhase += dt;
     if (a.waveT > 0) a.waveT = Math.max(0, a.waveT - dt);
     a.y += ((a.pose === "held" ? 1.1 : 0) - a.y) * Math.min(1, dt * 10);

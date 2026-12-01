@@ -1,5 +1,6 @@
 "use client";
 
+import { FirstPersonRig } from "./FirstPerson";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -283,7 +284,8 @@ function CameraRig() {
       const el = e.target as HTMLElement;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
       const ui = useUI.getState();
-      if (e.key === "q" || e.key === "Q") ui.camera({ kind: "rotate", dir: -1 });
+      if ((e.key === "v" || e.key === "V") && !ui.dialog) ui.set({ firstPerson: true, mode: "live", selectedFurnitureId: null });
+      else if (e.key === "q" || e.key === "Q") ui.camera({ kind: "rotate", dir: -1 });
       else if (e.key === "e" || e.key === "E") ui.camera({ kind: "rotate", dir: 1 });
       else if (e.key === "+" || e.key === "=") ui.camera({ kind: "zoom", dir: 1 });
       else if (e.key === "-") ui.camera({ kind: "zoom", dir: -1 });
@@ -757,6 +759,7 @@ export default function OfficeScene() {
   const settings = useOffice((s) => s.settings);
   const held = useUI((s) => s.heldId);
   const dragging = useUI((s) => s.draggingFurniture);
+  const firstPerson = useUI((s) => s.firstPerson);
   const rotateSelected = useOffice((s) => s.moveFurniture);
   const lm = useLightMode(settings.lighting);
   const night = lm !== "day";
@@ -802,6 +805,10 @@ export default function OfficeScene() {
       gl={{ antialias: q.antialias, powerPreference: "high-performance" }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {firstPerson ? (
+        <FirstPersonRig />
+      ) : (
+        <>
       <OrthographicCamera makeDefault position={CENTER.clone().add(ISO_OFFSET).toArray()} zoom={18} near={-200} far={400} />
       <OrbitControls
         makeDefault
@@ -818,10 +825,12 @@ export default function OfficeScene() {
         touches={{ ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }}
       />
       <CameraRig />
+        </>
+      )}
       <Lighting lm={lm} />
       <Rain />
       <Suspense fallback={null}>
-        <Building walls={settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
+        <Building walls={firstPerson ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
         <FurnitureLayer night={night} brands={brands} />
         <Agents />
         <FestiveDecor night={night} />

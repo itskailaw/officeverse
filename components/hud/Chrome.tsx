@@ -296,8 +296,30 @@ const JUMPS = [
 
 export function CameraControls() {
   const camera = useUI((s) => s.camera);
+  const fp = useUI((s) => s.firstPerson);
+  const setUI = useUI((s) => s.set);
   const touch = useTouchLayout();
   const btn = cn("grid place-items-center rounded-xl text-slate-600 hover:bg-slate-100 [&_svg]:h-4 [&_svg]:w-4", touch ? "h-11 w-11" : "h-9 w-9");
+  const walkBtn = (
+    <button
+      className={cn("flex items-center gap-1 rounded-xl px-2.5 text-xs font-semibold", fp ? "bg-navy text-white" : "text-slate-700 hover:bg-slate-100", touch ? "h-11" : "h-9")}
+      title={fp ? "Back to the office view (V or Esc)" : "Walk around in first person (V) — WASD to move, drag to look"}
+      onClick={() => setUI({ firstPerson: !fp, mode: "live", selectedFurnitureId: null })}
+    >
+      👁 {fp ? "Exit walk" : "Walk"}
+    </button>
+  );
+  if (fp)
+    return (
+      <>
+        {/* crosshair + controls hint */}
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80 shadow" />
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-xl bg-slate-950/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur">
+          <b>W A S D</b> walk · <b>Shift</b> run · <b>drag</b> or <b>Q E</b> to look · <b>V</b> / <b>Esc</b> to exit
+        </div>
+        <div className={cn("pointer-events-auto absolute right-3 z-20 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur", touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-3")}>{walkBtn}</div>
+      </>
+    );
   return (
     <div
       className={cn(
@@ -315,6 +337,7 @@ export function CameraControls() {
           {j.label}
         </button>
       ))}
+      {!touch && walkBtn}
       <span className="mx-1 h-5 w-px bg-slate-200" />
       <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
         <RotateCcw />

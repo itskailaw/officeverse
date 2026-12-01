@@ -1,5 +1,6 @@
 "use client";
 
+import { useUI } from "@/lib/store/ui-store";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -433,6 +434,7 @@ export const Character = memo(function Character(props: Props) {
   const bubbleClock = useRef(0);
   const [bubble, setBubble] = useState<string | null>(null);
   const [photoOk, setPhotoOk] = useState(true);
+  const firstPerson = useUI((s) => s.firstPerson);
   useEffect(() => setPhotoOk(true), [props.photo]);
 
   const m = useMemo(
@@ -474,11 +476,13 @@ export const Character = memo(function Character(props: Props) {
     const sm = smoothed.current;
 
     // zoom-aware scale: avatars grow a little when the camera is far out
-    const zoom = (camera as THREE.OrthographicCamera).zoom || 30;
+    // only the overhead (orthographic) view zooms; in first person everyone stays life-size
+    const zoom = (camera as THREE.OrthographicCamera).isOrthographicCamera ? (camera as THREE.OrthographicCamera).zoom || 30 : 30;
     const targetScale = THREE.MathUtils.clamp(30 / zoom, 1, 1.45);
     sm.scale += (targetScale - sm.scale) * Math.min(1, dt * 4);
 
     root.current.position.set(ag.x, 0, ag.z);
+    root.current.visible = !(isCEO && useUI.getState().firstPerson);
     root.current.rotation.y = props.preview ? Math.sin(t * 0.5) * 0.7 : ag.heading;
     root.current.scale.setScalar(props.preview ? 1 : sm.scale * 1.06);
 
@@ -1046,7 +1050,7 @@ export const Character = memo(function Character(props: Props) {
       </group>
       {/* name tag (photo · name · status) with the activity bubble and emotes above it */}
       <group ref={badge} position={[0, 2.05, 0]}>
-        {!dimmed && !props.preview && (
+        {!dimmed && !props.preview && !(isCEO && firstPerson) && (
           <Html center position={[0, 0.12, 0]} style={{ pointerEvents: "none" }} zIndexRange={[20, 0]}>
             <div ref={tagEl} className="ov-tag flex flex-col items-center gap-0.5" data-far="0">
               <div ref={emoteEl} className="ov-emote text-[22px] leading-none drop-shadow" style={{ display: "none" }} />
