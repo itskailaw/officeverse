@@ -433,6 +433,8 @@ export const Character = memo(function Character(props: Props) {
   const lastBubble = useRef<string | null>(null);
   const bubbleClock = useRef(0);
   const [bubble, setBubble] = useState<string | null>(null);
+  const [speech, setSpeech] = useState<string | null>(null);
+  const lastSpeech = useRef<string | null>(null);
   const [photoOk, setPhotoOk] = useState(true);
   const firstPerson = useUI((s) => s.firstPerson);
   useEffect(() => setPhotoOk(true), [props.photo]);
@@ -791,6 +793,12 @@ export const Character = memo(function Character(props: Props) {
     bubbleClock.current -= dt;
     if (bubbleClock.current <= 0) {
       bubbleClock.current = 0.4;
+      const sp = mo.says?.[id];
+      const said = sp && sp.until > nowMs ? sp.text : null;
+      if (said !== lastSpeech.current) {
+        lastSpeech.current = said;
+        setSpeech(said);
+      }
       const next = isCEO || props.preview ? null : useOfficeFx.getState().typing[id] ? "💬 typing…" : translateBubble(activityText(ag, status, seat?.kind, seat ? getSim().layout.furniture.find((f) => f.id === seat.furnitureId)?.type : undefined, props.task));
       if (next !== lastBubble.current) {
         lastBubble.current = next;
@@ -1060,7 +1068,12 @@ export const Character = memo(function Character(props: Props) {
           <Html center position={[0, 0.12, 0]} style={{ pointerEvents: "none" }} zIndexRange={[20, 0]}>
             <div ref={tagEl} className="ov-tag flex flex-col items-center gap-0.5" data-far="0">
               <div ref={emoteEl} className="ov-emote text-[22px] leading-none drop-shadow" style={{ display: "none" }} />
-              {showBubble && bubble && (
+              {speech ? (
+                <div key={speech} className="ov-pop relative mb-1 w-max max-w-[240px] whitespace-normal rounded-2xl bg-white px-3 py-1.5 text-center text-[12px] font-semibold leading-snug text-[#0f172a] shadow-xl ring-2 ring-sky-400/70">
+                  {speech}
+                  <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-white ring-0" />
+                </div>
+              ) : showBubble && bubble && (
                 <div className="ov-bubble anim-up relative max-w-[220px] truncate whitespace-nowrap rounded-xl bg-white px-2 py-0.5 text-[11px] font-medium text-[#0f172a] shadow-md ring-1 ring-black/5">
                   {bubble}
                 </div>

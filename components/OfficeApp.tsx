@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { reducedMotion } from "@/lib/motion";
 import { useBusinessMoments } from "@/lib/hooks/useBusinessMoments";
 import { useWelcomeWave } from "@/lib/hooks/useWelcomeWave";
+import { useStaffTalk } from "@/lib/hooks/useStaffTalk";
+import { StandupPanel } from "@/components/hud/StandupPanel";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
@@ -139,6 +141,7 @@ export default function OfficeApp() {
   useThemeClass();
   useBusinessMoments();
   useWelcomeWave();
+  useStaffTalk();
 
   useEffect(() => {
     setGl(webglAvailable());
@@ -273,6 +276,7 @@ export default function OfficeApp() {
       </div>
       <PhotoBar />
       <TourCaption />
+      <StandupPanel />
       <div className={photo || tour ? "hidden" : "pointer-events-none absolute inset-0"}>
         <TopBar authLabel={authLabel} />
         <Toolbar />

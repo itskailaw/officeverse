@@ -256,6 +256,11 @@ export interface OfficeSettings {
   sounds?: boolean;
   /** staff wave when the CEO opens the office (default on) */
   welcomeWave?: boolean;
+  /** daily stand-up in the boardroom (default on) and when (HH:MM, Malaysia time) */
+  standup?: boolean;
+  standupTime?: string;
+  /** staff walk over to tell you about urgent things (default on) */
+  staffVisits?: boolean;
   /** Artides Home projects & quotations */
   artides?: import("./business").Artides;
   /** Amare Localization translation jobs */

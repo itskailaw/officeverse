@@ -9,6 +9,7 @@ import { useMusic } from "@/lib/audio/music";
 import { openWelcome } from "./WelcomeBrief";
 import { openMarketing } from "./MarketingStudio";
 import { startDance } from "@/lib/office/dance";
+import { runStandup } from "@/lib/hooks/useStaffTalk";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,7 @@ export function CommandPalette() {
       { id: "listing", label: "Write a product listing", hint: "Hafiz · English & Malay", keywords: "marketing title description keywords seo shopee lazada", run: () => openMarketing("listing") },
       { id: "reply", label: "Draft a buyer reply", hint: "Mei Ling · chat answers", keywords: "customer chat message answer question", run: () => openMarketing("reply") },
       { id: "campaign", label: "Sale campaigns", hint: "11.11, Raya, payday… with plans", keywords: "campaign festive 11.11 12.12 raya cny voucher calendar", run: () => openMarketing("campaign") },
+      { id: "standup", label: "Daily stand-up ☀️", hint: "Everyone gives a one-line update in the boardroom", keywords: "standup stand up morning update meeting huddle", run: () => void runStandup() },
       { id: "dance", label: "Dance break 💃", hint: "Everyone dances for a few seconds", keywords: "dance party fun celebrate", run: () => startDance() },
       { id: "lite", label: "Switch to Lite view", hint: "Quick, no-3D layout (good on phone)", keywords: "lite mobile phone simple fast light", run: () => window.dispatchEvent(new CustomEvent("ov:lite", { detail: true })) },
       { id: "meeting", label: "Call a meeting", hint: "Gather staff in the boardroom", run: () => ui().set({ dialog: "meeting-call" }) },

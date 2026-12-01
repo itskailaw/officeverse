@@ -132,6 +132,15 @@ export function SettingsDialog() {
               </select>
             </div>
             <Toggle label="👋 Team waves when I arrive" hint="Everyone waves when you open the office, and again when you come back after a couple of hours." checked={st.welcomeWave !== false} onChange={(v) => s.updateSettings({ welcomeWave: v })} />
+            <Toggle label="☀️ Morning stand-up" hint="On weekdays, the first time you open the office after the time below, the team gathers in the boardroom and each gives a one-line update from the live figures." checked={st.standup !== false} onChange={(v) => s.updateSettings({ standup: v })} />
+            {st.standup !== false && (
+              <label className="ml-1 flex items-center gap-2 text-xs text-muted-foreground">
+                Stand-up from
+                <input type="time" value={st.standupTime || "09:30"} onChange={(e) => s.updateSettings({ standupTime: e.target.value || "09:30" })} className="rounded-md border bg-background px-2 py-1 text-xs text-foreground" />
+                (Malaysia time)
+              </label>
+            )}
+            <Toggle label="🚶 Staff come to tell me about urgent things" hint="When parcels must ship today, someone needs your approval or stock runs low, the right person walks over and tells you. At most one visit every 10 minutes." checked={st.staffVisits !== false} onChange={(v) => s.updateSettings({ staffVisits: v })} />
             <Toggle
               label="🔔 Sounds"
               hint="A soft ding for each new order and a cha-ching when you hit the monthly target."
