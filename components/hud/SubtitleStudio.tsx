@@ -10,6 +10,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CIP_ENCODINGS, decodeSubtitle, encodeSubtitle, formatOf, parseSubtitle, SUB_EXTS, type SubDoc } from "@/lib/subtitles";
 import { limitsFor, parseGlossary, type CheckLimits } from "@/lib/subtitles/checks";
+import { strToU8, zipSync } from "fflate";
 import { JobError, reportCsv, runSubtitleJob, type JobResult, type JobRow, type Progress, type RowStatus } from "@/lib/subtitles/pipeline";
 
 const TRANSLATOR = "emp-translator";
@@ -44,10 +45,24 @@ function download(name: string, data: Uint8Array | string, type: string) {
 }
 
 interface Loaded {
+  id: string;
   name: string;
   raw: string;
   doc: SubDoc;
   encoding: string;
+  limits: CheckLimits;
+  state: "waiting" | "running" | "done" | "failed";
+  result?: JobResult;
+  edits?: Map<number, string[]>;
+  error?: string;
+}
+const fileId = () => Math.random().toString(36).slice(2, 9);
+
+/** The downloadable name: swap a language suffix (…_MYS → …_CHS) or add one. */
+function outName(name: string, targetLang: string) {
+  const base = name.replace(/\.[^.]+$/, "");
+  const swapped = /(_|\s|-)(MYS|ENG|CHS|CHT|TAM|IND|THA|VIE|JPN|KOR)$/i.test(base) ? base.replace(/(MYS|ENG|CHS|CHT|TAM|IND|THA|VIE|JPN|KOR)$/i, suffix(targetLang)) : `${base}_${suffix(targetLang)}`;
+  return `${swapped}.${name.split(".").pop()}`;
 }
 
 /** Subtitle job: Lina translates, the rules check, Adam reviews, Lina fixes — then you download the file. */
@@ -60,22 +75,28 @@ export function SubtitleStudio() {
   const adam = employees.find((e) => e.id === REVIEWER && e.active) ?? employees.find((e) => e.active && e.departmentId === "dept-amare" && e.id !== lina?.id);
   const stats = useOffice((s) => (adam ? s.settings.qaStats?.[adam.id] : undefined));
 
-  const [file, setFile] = useState<Loaded | null>(null);
+  const [files, setFiles] = useState<Loaded[]>([]);
+  const [sel, setSel] = useState(0);
+  const file: Loaded | null = files[sel] ?? files[0] ?? null;
+  const patchFile = (id: string, p: Partial<Loaded>) => setFiles((fs) => fs.map((f) => (f.id === id ? { ...f, ...p } : f)));
+  const [phase, setPhase] = useState<"setup" | "results">("setup");
   const [sourceLang, setSourceLang] = useState("Malay");
   const [targetLang, setTargetLang] = useState("Chinese (Simplified)");
   const [notes, setNotes] = useState("");
   const [glossary, setGlossary] = useState("");
-  const [limits, setLimits] = useState<CheckLimits | null>(null);
+  const limits = file?.limits ?? null;
+  const setLimits = (l: CheckLimits) => file && patchFile(file.id, { limits: l });
   const [practice, setPractice] = useState(true);
   const [langLabel, setLangLabel] = useState("");
   const [progress, setProgress] = useState<Progress | null>(null);
-  const [result, setResult] = useState<JobResult | null>(null);
-  const [edits, setEdits] = useState<Map<number, string[]>>(new Map());
+  const result = phase === "results" ? (file?.result ?? null) : null;
+  const edits = file?.edits ?? new Map<number, string[]>();
+  const setEdits = (fn: (m: Map<number, string[]>) => Map<number, string[]>) => file && patchFile(file.id, { edits: fn(file.edits ?? new Map()) });
   const [filter, setFilter] = useState<"flagged" | "all">("flagged");
   const [q, setQ] = useState("");
   const abort = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const running = !!progress && progress.stage !== "done" && !result;
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -86,48 +107,93 @@ export function SubtitleStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const open_ = (name: string, raw: string, encoding: string) => {
+  /** Read one subtitle file; the proof that writing back changes nothing but the text comes first. */
+  const parseFile = (name: string, raw: string, encoding: string) => {
     const format = formatOf(name)!;
     const doc = parseSubtitle(raw, format, { encoding });
-    // proof that writing back changes nothing but the text
-    if (doc.write(new Map()) !== raw) throw new Error("This file couldn't be read back exactly — not safe to translate. Please send it to support.");
-    setFile({ name, raw, doc, encoding });
-    setLimits(limitsFor(doc.cues));
+    if (doc.write(new Map()) !== raw) throw new Error(`${name}: this file couldn't be read back exactly — not safe to translate. Please send it to support.`);
     return doc;
   };
-  const load = async (f: File) => {
-    const format = formatOf(f.name);
-    if (!format) return toast("error", `Use a subtitle file: ${SUB_EXTS.map((e) => "." + e).join(", ")}`);
-    if (f.size > 8 * 1024 * 1024) return toast("error", "That file is over 8 MB.");
-    try {
-      const raw = decodeSubtitle(new Uint8Array(await f.arrayBuffer()), format);
-      const doc = open_(f.name, raw, "auto");
-      const enc = doc.meta.ENCODING ?? "";
-      const src = langFromMeta(doc.meta.LANG_CO) || (enc === "gbk" ? "Chinese (Simplified)" : enc === "big5" ? "Chinese (Traditional)" : "");
-      if (src) setSourceLang(src);
-      if (src && src === targetLang) setTargetLang(src === "English" ? "Malay" : "English");
-      setResult(null);
-      setProgress(null);
-      setEdits(new Map());
-    } catch (e) {
-      toast("error", e instanceof Error ? e.message : String(e));
+  const loadMany = async (list: File[]) => {
+    const added: Loaded[] = [];
+    for (const f of list) {
+      const format = formatOf(f.name);
+      if (!format) {
+        toast("error", `${f.name}: use a subtitle file (${SUB_EXTS.map((e) => "." + e).join(", ")})`);
+        continue;
+      }
+      if (f.size > 8 * 1024 * 1024) {
+        toast("error", `${f.name} is over 8 MB.`);
+        continue;
+      }
+      try {
+        const raw = decodeSubtitle(new Uint8Array(await f.arrayBuffer()), format);
+        const doc = parseFile(f.name, raw, "auto");
+        added.push({ id: fileId(), name: f.name, raw, doc, encoding: "auto", limits: limitsFor(doc.cues), state: "waiting" });
+      } catch (e) {
+        toast("error", `${f.name}: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
+    if (!added.length) return;
+    // fresh start if the previous batch was finished
+    const keep = phase === "results" ? [] : files.filter((x) => !added.some((a) => a.name === x.name));
+    setFiles([...keep, ...added]);
+    setSel(keep.length);
+    setPhase("setup");
+    setProgress(null);
+    const first = added[0].doc;
+    const enc = first.meta.ENCODING ?? "";
+    const src = langFromMeta(first.meta.LANG_CO) || (enc === "gbk" ? "Chinese (Simplified)" : enc === "big5" ? "Chinese (Traditional)" : "");
+    if (src && !keep.length) {
+      setSourceLang(src);
+      if (src === targetLang) setTargetLang(src === "English" ? "Malay" : "English");
+    }
+    if (added.length > 1) toast("success", `${added.length} files added`);
   };
   const changeEncoding = (encoding: string) => {
     if (!file) return;
     try {
-      open_(file.name, file.raw, encoding);
+      const doc = parseFile(file.name, file.raw, encoding);
+      patchFile(file.id, { doc, encoding, limits: limitsFor(doc.cues) });
     } catch (e) {
       toast("error", e instanceof Error ? e.message : String(e));
     }
   };
+  const removeFile = (id: string) => {
+    setFiles((fs) => fs.filter((f) => f.id !== id));
+    setSel(0);
+  };
 
+  /** Translate + check every waiting file, one after another, with the same languages, notes and glossary. */
   const start = async () => {
-    if (!file || !limits || !lina || !adam) return;
+    if (!files.length || !lina || !adam) return;
     if (sourceLang === targetLang) return toast("error", "Pick a different language to translate into.");
     try {
       localStorage.setItem("ov:sub-glossary", glossary);
     } catch {}
+    setRunning(true);
+    abort.current = new AbortController();
+    const todo = files.filter((f) => f.state !== "done");
+    let firstDone: string | null = null;
+    for (const f of todo) {
+      if (abort.current.signal.aborted) break;
+      setSel(files.findIndex((x) => x.id === f.id));
+      patchFile(f.id, { state: "running", error: undefined });
+      const ok = await runOne(f);
+      if (ok && !firstDone) firstDone = f.id;
+    }
+    setRunning(false);
+    setProgress(null);
+    const after = files.findIndex((x) => x.id === firstDone);
+    if (firstDone) {
+      setSel(Math.max(0, after));
+      setPhase("results");
+    }
+  };
+
+  const runOne = async (file: Loaded): Promise<boolean> => {
+    if (!lina || !adam) return false;
+    const limits = file.limits;
     const st = useOffice.getState();
     const job = `${file.name} (${sourceLang} → ${targetLang})`;
     const linaTask = st.assignTask({ employeeId: lina.id, title: `Translate subtitles: ${job}`, instructions: `${file.doc.cues.length} subtitles. ${notes}`.trim(), priority: "normal", fileNames: [file.name] });
@@ -135,9 +201,6 @@ export function SubtitleStudio() {
     if (linaId) st.updateTask(linaId, { status: "running" });
     st.setEmployeeStatus([lina.id], "working");
     let adamId: string | null = null;
-    abort.current = new AbortController();
-    setResult(null);
-    setEdits(new Map());
     try {
       const res = await runSubtitleJob(
         file.doc.cues,
@@ -165,9 +228,9 @@ export function SubtitleStudio() {
           if (p.stage === "fix" && p.done === 0) s.setEmployeeStatus([lina.id], "working");
           if (p.stage === "recheck" && p.done === 0) s.setEmployeeStatus([lina.id], "available");
         },
-        abort.current.signal,
+        abort.current!.signal,
       );
-      setResult(res);
+      patchFile(file.id, { state: "done", result: res, edits: new Map() });
       const count = (k: RowStatus) => res.rows.filter((r) => r.status === k).length;
       const summary = `${res.rows.length} subtitles: ${count("ok")} OK, ${count("fixed")} fixed after review, ${count("check")} need a native check, ${count("attention")} need you.${res.practice.planted ? ` Practice test: caught ${res.practice.caught}/${res.practice.planted} planted mistakes.` : ""}`;
       const s = useOffice.getState();
@@ -178,7 +241,8 @@ export function SubtitleStudio() {
       const prev = s.settings.qaStats?.[adam.id] ?? { planted: 0, caught: 0, missed: 0, jobs: 0 };
       s.updateSettings({ qaStats: { ...(s.settings.qaStats ?? {}), [adam.id]: { ...prev, planted: prev.planted + res.practice.planted, caught: prev.caught + res.practice.caught, jobs: prev.jobs + 1 } } });
       s.notify({ priority: count("attention") ? "important" : "info", title: `✅ Subtitles ready: ${file.name}`, body: `${lina.name.split(" ")[0]} translated, ${adam.name.split(" ")[0]} checked. ${summary}`, employeeId: adam.id, companyId: adam.companyId, demo: false });
-      toast("success", "Subtitles translated and checked");
+      toast("success", `${file.name}: translated and checked`);
+      return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const s = useOffice.getState();
@@ -190,8 +254,9 @@ export function SubtitleStudio() {
         if (adamId && u.reviewer.input + u.reviewer.output) s.updateTask(adamId, { usage: { input: u.reviewer.input, output: u.reviewer.output }, model: u.reviewer.model });
       }
       s.setEmployeeStatus([lina.id, adam.id], "available");
-      setProgress(null);
-      toast("error", `Subtitle job: ${msg}`);
+      patchFile(file.id, { state: "failed", error: msg });
+      toast("error", `${file.name}: ${msg}`);
+      return false;
     }
   };
 
@@ -213,9 +278,27 @@ export function SubtitleStudio() {
     const check = parseSubtitle(text, file.doc.format);
     const same = check.cues.length === file.doc.cues.length && check.cues.every((c, i) => c.inTC === file.doc.cues[i].inTC && c.outTC === file.doc.cues[i].outTC);
     if (!same) return toast("error", "Safety check failed: the new file's timings don't match the original. Nothing was saved.");
-    const base = file.name.replace(/\.[^.]+$/, "");
-    const swapped = /(_|\s|-)(MYS|ENG|CHS|CHT|TAM|IND|THA|VIE|JPN|KOR)$/i.test(base) ? base.replace(/(MYS|ENG|CHS|CHT|TAM|IND|THA|VIE|JPN|KOR)$/i, suffix(targetLang)) : `${base}_${suffix(targetLang)}`;
-    download(`${swapped}.${file.name.split(".").pop()}`, encodeSubtitle(text, file.doc.format), file.doc.format === "cip" ? "application/rtf" : "text/plain;charset=utf-8");
+    download(outName(file.name, targetLang), encodeSubtitle(text, file.doc.format), file.doc.format === "cip" ? "application/rtf" : "text/plain;charset=utf-8");
+  };
+  /** Every finished file (with your edits) plus their QA reports, in one .zip. */
+  const saveAll = () => {
+    const out: Record<string, Uint8Array> = {};
+    let bad = 0;
+    for (const f of files) {
+      if (!f.result) continue;
+      const tr = new Map(f.result.rows.map((r) => [r.n, f.edits?.get(r.n) ?? r.final]));
+      const text = f.doc.write(tr, f.doc.format === "cip" && langLabel.trim() ? { meta: { LANG_CO: langLabel.trim() } } : undefined);
+      const check = parseSubtitle(text, f.doc.format);
+      if (check.cues.length !== f.doc.cues.length || !check.cues.every((c, i) => c.inTC === f.doc.cues[i].inTC && c.outTC === f.doc.cues[i].outTC)) {
+        bad++;
+        continue;
+      }
+      out[outName(f.name, targetLang)] = encodeSubtitle(text, f.doc.format);
+      out[`QA reports/${f.name.replace(/\.[^.]+$/, "")}_QA-report.csv`] = strToU8(reportCsv(f.result.rows.map((r) => ({ ...r, final: f.edits?.get(r.n) ?? r.final }))));
+    }
+    if (!Object.keys(out).length) return toast("error", "Nothing to download yet.");
+    download(`subtitles_${suffix(targetLang)}.zip`, zipSync(out), "application/zip");
+    if (bad) toast("error", `${bad} file${bad > 1 ? "s" : ""} failed the timing safety check and were left out.`);
   };
 
   const reportMissed = (r: JobRow) => {
@@ -258,45 +341,68 @@ export function SubtitleStudio() {
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
-                    const f = e.dataTransfer.files[0];
-                    if (f) void load(f);
+                    if (e.dataTransfer.files.length) void loadMany([...e.dataTransfer.files]);
                   }}
                   className="flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-200 px-4 py-6 text-xs text-slate-500 hover:border-sky-300 hover:text-slate-700"
                 >
-                  {file ? (
-                    <>
-                      <Clapperboard className="h-6 w-6 text-sky-600" />
-                      <span className="text-sm font-semibold text-slate-800">{file.name}</span>
-                      <span>
-                        {file.doc.cues.length} subtitles · .{file.doc.format}
-                        {file.doc.fps ? ` · ${file.doc.fps} fps` : ""}
-                        {file.doc.meta.LANG_CO ? ` · ${file.doc.meta.LANG_CO}` : ""} · read back byte-for-byte ✓ — click to choose another
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <FileUp className="h-6 w-6" />
-                      <span className="text-sm font-medium text-slate-700">Drop a subtitle file or click to choose</span>
-                      <span>.cip · .srt · .vtt · .ass · .sbv — the file stays in your browser; only the text lines are sent for translation</span>
-                    </>
-                  )}
+                  <FileUp className={cn("h-6 w-6", files.length && "text-sky-600")} />
+                  <span className="text-sm font-medium text-slate-700">{files.length ? "Drop more files or click to add" : "Drop subtitle files or click to choose — several at once is fine"}</span>
+                  <span>.cip · .srt · .vtt · .ass · .sbv — files stay in your browser; only the text lines are sent for translation</span>
                 </button>
                 <input
                   ref={input}
                   type="file"
                   accept={SUB_EXTS.map((e) => "." + e).concat(".ssa").join(",")}
+                  multiple
                   className="hidden"
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void load(f);
+                    const list = e.target.files ? [...e.target.files] : [];
+                    if (list.length) void loadMany(list);
                     e.target.value = "";
                   }}
                 />
+                {files.length > 0 && (
+                  <div className="overflow-hidden rounded-xl border border-slate-200">
+                    {files.map((f, i) => (
+                      <div
+                        key={f.id}
+                        onClick={() => setSel(i)}
+                        className={cn("flex cursor-pointer items-center gap-3 border-b border-slate-100 px-3 py-2 text-xs last:border-0", i === sel ? "bg-sky-50" : "hover:bg-slate-50")}
+                      >
+                        <Clapperboard className={cn("h-4 w-4 shrink-0", i === sel ? "text-sky-600" : "text-slate-400")} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold text-slate-800">{f.name}</span>
+                          <span className="text-[11px] text-slate-500">
+                            {f.doc.cues.length} subtitles · .{f.doc.format}
+                            {f.doc.fps ? ` · ${f.doc.fps} fps` : ""}
+                            {f.doc.meta.LANG_CO ? ` · ${f.doc.meta.LANG_CO}` : ""} · read back byte-for-byte ✓
+                          </span>
+                          {f.error && <span className="block text-[11px] text-red-700">Failed: {f.error}</span>}
+                        </span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", f.state === "done" ? "bg-emerald-100 text-emerald-800" : f.state === "failed" ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-600")}>
+                          {f.state === "done" ? "Done" : f.state === "failed" ? "Failed — will retry" : "Waiting"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeFile(f.id);
+                          }}
+                          className="text-slate-400 hover:text-red-600"
+                          aria-label={`Remove ${f.name}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                    {files.length > 1 && <div className="bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">All {files.length} files use the same languages, notes and glossary. Click a file to preview it or adjust its checks.</div>}
+                  </div>
+                )}
 
                 {file && (
                   <div className="rounded-xl border border-slate-200 p-3">
                     <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-700">Preview</span>
+                      <span className="text-xs font-semibold text-slate-700">Preview{files.length > 1 ? ` — ${file.name}` : ""}</span>
                       <span className="text-[11px] text-slate-500">— if this looks garbled, change the text encoding</span>
                       {file.doc.format === "cip" && (
                         <Select value={file.encoding} onChange={(e) => changeEncoding(e.target.value)} className="ml-auto h-7 w-auto text-[11px]" aria-label="Text encoding">
@@ -380,8 +486,13 @@ export function SubtitleStudio() {
                   </span>
                 </label>
                 <div className="flex justify-end">
-                  <Button onClick={start} disabled={!file || sourceLang === targetLang}>
-                    <Clapperboard /> Start — {lina.name.split(" ")[0]} translates, {adam.name.split(" ")[0]} checks
+                  {files.some((f) => f.state === "done") && (
+                    <Button variant="ghost" onClick={() => setPhase("results")} className="mr-2">
+                      See finished files
+                    </Button>
+                  )}
+                  <Button onClick={start} disabled={!files.some((f) => f.state !== "done") || sourceLang === targetLang}>
+                    <Clapperboard /> Start{files.filter((f) => f.state !== "done").length > 1 ? ` ${files.filter((f) => f.state !== "done").length} files` : ""} — {lina.name.split(" ")[0]} translates, {adam.name.split(" ")[0]} checks
                   </Button>
                 </div>
               </div>
@@ -390,6 +501,11 @@ export function SubtitleStudio() {
             {running && progress && (
               <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
                 <Loader2 className="h-8 w-8 animate-spin text-sky-600" />
+                {files.length > 1 && file && (
+                  <div className="text-xs font-semibold text-sky-700">
+                    File {files.findIndex((f) => f.id === file.id) + 1} of {files.length}: {file.name}
+                  </div>
+                )}
                 <div className="text-sm font-semibold text-slate-800">
                   {progress.stage === "translate" || progress.stage === "fix" ? lina.name.split(" ")[0] : adam.name.split(" ")[0]} is {STAGE[progress.stage]} — {progress.done} / {progress.total}
                 </div>
@@ -408,7 +524,7 @@ export function SubtitleStudio() {
                     );
                   })}
                 </ol>
-                <p className="max-w-sm text-[11px] text-slate-400">Keep this window open — about 1–2 minutes per 100 subtitles.</p>
+                <p className="max-w-sm text-[11px] text-slate-400">Keep this window open — about 1–2 minutes per 100 subtitles{files.length > 1 ? ", one file after another" : ""}.</p>
                 <Button size="sm" variant="ghost" onClick={() => abort.current?.abort()}>
                   <X /> Cancel
                 </Button>
@@ -417,6 +533,26 @@ export function SubtitleStudio() {
 
             {result && file && (
               <div className="flex min-h-0 flex-1 flex-col">
+                {files.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-5 py-2">
+                    {files.map((f, i) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        disabled={!f.result}
+                        onClick={() => setSel(i)}
+                        className={cn("max-w-[14rem] truncate rounded-lg px-2.5 py-1 text-[11px] font-semibold ring-1 disabled:opacity-40", i === sel ? "bg-navy text-white ring-navy" : "bg-panel text-slate-700 ring-slate-200 hover:bg-slate-50")}
+                        title={f.state === "failed" ? `Failed: ${f.error}` : f.name}
+                      >
+                        {f.state === "failed" ? "⚠ " : ""}
+                        {f.name}
+                      </button>
+                    ))}
+                    <Button size="sm" variant="outline" className="ml-auto" onClick={saveAll}>
+                      <Download /> Download all (.zip)
+                    </Button>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-2 text-xs">
                   {(["ok", "fixed", "check", "attention"] as RowStatus[]).map((k) => (
                     <span key={k} className={cn("rounded-full px-2 py-0.5 font-semibold", STATUS[k].cls)}>
@@ -449,7 +585,19 @@ export function SubtitleStudio() {
                     <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                     <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search text or subtitle #" className="h-7 w-full rounded-md border border-slate-200 bg-panel pl-7 pr-2 text-[11px]" />
                   </label>
-                  <button onClick={() => { setResult(null); setProgress(null); }} className="text-[11px] font-medium text-slate-500 hover:underline">
+                  {files.some((f) => f.state !== "done") && (
+                    <button onClick={() => setPhase("setup")} className="text-[11px] font-medium text-sky-700 hover:underline">
+                      Retry the failed file{files.filter((f) => f.state === "failed").length > 1 ? "s" : ""}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      setFiles([]);
+                      setPhase("setup");
+                      setProgress(null);
+                    }}
+                    className="text-[11px] font-medium text-slate-500 hover:underline"
+                  >
                     New job
                   </button>
                 </div>

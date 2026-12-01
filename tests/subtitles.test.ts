@@ -87,3 +87,34 @@ test(".cip: Chinese GBK text is decoded, and written back in GBK", () => {
   // manual override
   assert.notDeepEqual(parseSubtitle(zhCip(134), "cip", { encoding: "windows-1252" }).cues[1].lines, ["这是百里香"]);
 });
+
+test(".srt from other tools: UTF-16, short milliseconds, no milliseconds, odd arrows and line endings", async () => {
+  const { decodeText } = await import("../lib/subtitles/index.ts");
+  const body = "1\r\n00:00:01,000 --> 00:00:02,500\r\nHello\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nBye\r\n";
+  // "Unicode" (UTF-16 LE with BOM) as Windows Notepad saves it
+  const u16 = new Uint8Array(2 + body.length * 2);
+  u16[0] = 0xff;
+  u16[1] = 0xfe;
+  for (let i = 0; i < body.length; i++) u16[2 + i * 2] = body.charCodeAt(i);
+  assert.equal(parseSubtitle(decodeText(u16), "srt").cues.length, 2);
+  // without the BOM too
+  assert.equal(parseSubtitle(decodeText(u16.slice(2)), "srt").cues.length, 2);
+  // UTF-8 with BOM
+  assert.equal(parseSubtitle(decodeText(new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(body)])), "srt").cues[0].lines[0], "Hello");
+  // two-digit / missing milliseconds, spaces, a different arrow
+  const loose = "1\n0:00:01,5 -> 00:00:02\nHi\n\n2\n00:00:03.25 → 00:00:04 , 000\nBye\n";
+  const d = parseSubtitle(loose, "srt");
+  assert.deepEqual(d.cues.map((c) => [c.startMs, c.endMs]), [[1500, 2000], [3250, 4000]]);
+  // old Mac line endings and doubled CRs
+  assert.equal(parseSubtitle(body.replace(/\r\n/g, "\r"), "srt").cues.length, 2);
+  assert.equal(parseSubtitle(body.replace(/\r\n/g, "\r\r\n"), "srt").cues.length, 2);
+});
+
+test("odd line endings still read back byte for byte", () => {
+  const body = "1\r\n00:00:01,000 --> 00:00:02,500\r\nHello\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nBye\r\n";
+  for (const raw of [body.replace(/\r\n/g, "\r"), body.replace(/\r\n/g, "\r\r\n")]) {
+    const d = parseSubtitle(raw, "srt");
+    assert.equal(d.write(new Map()), raw);
+    assert.equal(d.write(new Map([[2, ["Selamat tinggal"]]])), raw.replace("Bye", "Selamat tinggal"));
+  }
+});

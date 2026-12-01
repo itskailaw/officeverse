@@ -4,9 +4,9 @@ import { SubtitleError, type Cue, type SubDoc } from "./types.ts";
 const nlOf = (raw: string) => (raw.includes("\r\n") ? "\r\n" : "\n");
 
 function hmsMs(tc: string): number {
-  const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})$/.exec(tc.trim());
+  const m = /^(?:(\d+):)?(\d{1,2}):(\d{2})(?:\s*[.,:]\s*(\d{1,3}))?$/.exec(tc.trim());
   if (!m) throw new SubtitleError(`Unreadable timecode "${tc}".`);
-  const frac = m[4].padEnd(3, "0");
+  const frac = (m[4] ?? "0").padEnd(3, "0");
   return ((Number(m[1] ?? 0) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 + Number(frac.slice(0, 3));
 }
 
@@ -19,7 +19,7 @@ function blockFormat(raw: string, format: "srt" | "vtt" | "sbv"): SubDoc {
   const timing =
     format === "sbv"
       ? /^(\d+:\d{2}:\d{2}\.\d{3}),(\d+:\d{2}:\d{2}\.\d{3})\s*$/
-      : /^((?:\d+:)?\d{2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d+:)?\d{2}:\d{2}[.,]\d{3})(.*)$/;
+      : /^\s*((?:\d+:)?\d{1,2}:\d{2}(?:\s*[.,]\s*\d{1,3})?)\s*(?:-+>|–>|—>|→)\s*((?:\d+:)?\d{1,2}:\d{2}(?:\s*[.,]\s*\d{1,3})?)(.*)$/;
   const cues: Cue[] = [];
   const ranges: { s: number; e: number }[] = [];
   // walk line by line keeping absolute offsets
@@ -52,7 +52,12 @@ function blockFormat(raw: string, format: "srt" | "vtt" | "sbv"): SubDoc {
     cues.push({ n, startMs: hmsMs(m[1]), endMs: hmsMs(m[2]), lines: text.map((t) => t.trim()), inTC: m[1], outTC: m[2] });
     i = j;
   }
-  if (!cues.length) throw new SubtitleError(`No subtitles found in this .${format} file.`);
+  if (!cues.length) {
+    const first = lines.map((l) => l.text.trim()).find((t) => t && !/^\d+$/.test(t)) ?? "";
+    throw new SubtitleError(
+      `No subtitles found in this .${format} file — there are no timing lines like "00:00:01,000 --> 00:00:04,000"${first ? `. It starts with: "${first.slice(0, 60)}"` : " (the file looks empty)"}. Is it really a subtitle file?`,
+    );
+  }
   // duplicate / missing numbers: use positions instead
   if (new Set(cues.map((c) => c.n)).size !== cues.length) cues.forEach((c, k) => (c.n = k + 1));
   const write: SubDoc["write"] = (tr) => {
@@ -111,10 +116,25 @@ function assFormat(raw: string): SubDoc {
   return { format: "ass", cues, meta: {}, write };
 }
 
-export const parseSrt = (raw: string) => blockFormat(raw, "srt");
+/** Read strictly first (so the file round-trips byte for byte); if nothing is found, retry with old Mac / doubled line endings fixed. */
+function tolerant(raw: string, format: "srt" | "vtt" | "sbv") {
+  try {
+    return blockFormat(raw, format);
+  } catch (e) {
+    const bom = raw.startsWith("\uFEFF") ? "\uFEFF" : "";
+    const fixed = raw.replace(/^\uFEFF/, "").replace(/\r+\n/g, "\r\n").replace(/\r(?!\n)/g, "\n");
+    if (fixed === raw) throw e;
+    const doc = blockFormat(fixed, format);
+    // write back with the file's own line endings, so it stays byte-for-byte the same apart from the text
+    const nl = /\r\r\n/.test(raw) ? "\r\r\n" : /\r(?!\n)/.test(raw) ? "\r" : "\r\n";
+    const write = doc.write;
+    return { ...doc, write: ((tr, o) => bom + write(tr, o).replace(/\r\n|\n/g, nl)) as typeof doc.write };
+  }
+}
+export const parseSrt = (raw: string) => tolerant(raw, "srt");
 export const parseVtt = (raw: string) => {
   if (!/^﻿?WEBVTT/.test(raw)) throw new SubtitleError("This .vtt file doesn't start with WEBVTT.");
-  return blockFormat(raw, "vtt");
+  return tolerant(raw, "vtt");
 };
 export const parseSbv = (raw: string) => blockFormat(raw, "sbv");
 export const parseAss = assFormat;
