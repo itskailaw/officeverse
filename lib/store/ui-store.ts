@@ -28,6 +28,8 @@ interface UIState {
   companyFilter: string | "all";
   /** first-person walk mode (WASD) */
   firstPerson: boolean;
+  /** open the employee panel on this tab (e.g. "chat" when you walk up to someone) */
+  panelTab: string | null;
   cameraCommand: { kind: "rotate"; dir: 1 | -1; n: number } | { kind: "zoom"; dir: 1 | -1; n: number } | { kind: "reset"; n: number } | { kind: "save"; n: number } | { kind: "focus"; x: number; z: number; zoom?: number; n: number } | null;
   toasts: Toast[];
   set(patch: Partial<UIState>): void;
@@ -55,6 +57,7 @@ export const useUI = create<UIState>()((set) => ({
   notificationsOpen: false,
   companyFilter: "all",
   firstPerson: false,
+  panelTab: null,
   cameraCommand: null,
   toasts: [],
   set: (patch) => set(patch),

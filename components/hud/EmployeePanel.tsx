@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Bot,
@@ -62,6 +62,12 @@ export function EmployeePanel() {
   const activity = useMemo(() => allActivity.filter((a) => a.employeeId === id).slice(0, 40), [allActivity, id]);
 
   const [tab, setTab] = useState("overview");
+  const wantTab = useUI((s) => s.panelTab);
+  useEffect(() => {
+    if (!wantTab) return;
+    setTab(wantTab);
+    useUI.getState().set({ panelTab: null });
+  }, [wantTab, id]);
   const ai = useAIEnabled();
 
   if (!emp) return null;

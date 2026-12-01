@@ -76,11 +76,42 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = "sin
   o.start(ctx.currentTime + at);
   o.stop(ctx.currentTime + at + dur + 0.05);
 }
-export function playSound(kind: "ding" | "chaching" | "pop", enabled: boolean | undefined) {
+/** A short filtered noise burst — footsteps and keyboard clicks. */
+function noise(at: number, dur: number, freq: number, vol: number) {
+  if (!ctx) return;
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.value = freq;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(ctx.currentTime + at);
+}
+
+export function playSound(kind: "ding" | "chaching" | "pop" | "step" | "keys" | "pour", enabled: boolean | undefined) {
   if (!enabled || typeof window === "undefined") return;
   try {
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume();
+    if (kind === "step") {
+      noise(0, 0.09, 380 + Math.random() * 120, 0.35);
+      return;
+    }
+    if (kind === "keys") {
+      for (let i = 0; i < 4; i++) noise(i * (0.06 + Math.random() * 0.05), 0.02, 2600, 0.05);
+      return;
+    }
+    if (kind === "pour") {
+      noise(0, 0.9, 1400, 0.06);
+      tone(523, 0.85, 0.12, "sine", 0.06);
+      return;
+    }
     if (kind === "ding") {
       tone(1318.5, 0, 0.5);
       tone(1975.5, 0.06, 0.45, "sine", 0.08);

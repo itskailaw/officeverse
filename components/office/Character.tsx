@@ -767,7 +767,13 @@ export const Character = memo(function Character(props: Props) {
       badge.current.rotation.y = t * 1.5;
     }
     // name tag: hide the name when zoomed far out; emote above it
-    if (tagEl.current) tagEl.current.dataset.far = zoom < 22 ? "1" : "0";
+    if (tagEl.current) {
+      tagEl.current.dataset.far = zoom < 22 ? "1" : "0";
+      // walk mode: name tags show through walls, so only show the people near you
+      const near = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera || camera.position.distanceTo(root.current.position) < 9;
+      const vis = near ? "" : "hidden";
+      if (tagEl.current.style.visibility !== vis) tagEl.current.style.visibility = vis;
+    }
     if (emoteEl.current) {
       const em = mo.emotes[id];
       const want = em && em.until > nowMs ? em.emoji : cheering ? "🎉" : dancing ? "🎵" : resting ? "💤" : "";

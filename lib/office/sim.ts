@@ -554,6 +554,17 @@ export class OfficeSim {
   moveManual(id: string, dx: number, dz: number, heading: number) {
     const a = this.agents.get(id);
     if (!a || !a.manual) return false;
+    if (a.pose === "sit") {
+      // stand up first, at the spot in front of the seat
+      const st = a.seatId ? this.seats.get(a.seatId) : null;
+      if (st) {
+        a.x = st.ax;
+        a.z = st.az;
+      }
+      this.releaseSeat(a);
+      a.pose = "stand";
+      return true;
+    }
     a.heading = heading;
     const R = 0.22;
     const free = (x: number, z: number) =>
@@ -570,6 +581,30 @@ export class OfficeSim {
     const moved = Math.hypot(a.x - sx, a.z - sz) > 1e-4;
     a.pose = moved ? "walk" : "stand";
     return moved;
+  }
+
+  /** Walk mode: sit straight down on a free seat in reach. */
+  sitManual(id: string, seatId: string) {
+    const a = this.agents.get(id);
+    const st = this.seats.get(seatId);
+    if (!a || !a.manual || !st || !this.isSeatFree(seatId, id)) return false;
+    this.releaseSeat(a);
+    a.x = st.x;
+    a.z = st.z;
+    a.heading = st.facing;
+    a.pose = "sit";
+    a.seatId = seatId;
+    this.occupancy.set(seatId, id);
+    return true;
+  }
+
+  /** A path between two points (for the guided tour), or null. */
+  pathBetween(from: Vec2, to: Vec2): Vec2[] | null {
+    const a = nearestWalkable(this.grid, from.x, from.z);
+    const b = nearestWalkable(this.grid, to.x, to.z);
+    if (!a || !b) return null;
+    const p = findPath(this.grid, a, b);
+    return p ? [a, ...p] : null;
   }
 
   /** Friendly wave (e.g. when the CEO clicks an employee). */

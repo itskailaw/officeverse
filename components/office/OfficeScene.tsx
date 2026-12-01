@@ -837,7 +837,7 @@ export default function OfficeScene() {
         <BirthdayDecor />
         <OfficeFx />
         <InteractionPlane />
-        <Labels />
+        {!firstPerson && <Labels />}
       </Suspense>
     </Canvas>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { WalkHud } from "./WalkHud";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -312,11 +313,7 @@ export function CameraControls() {
   if (fp)
     return (
       <>
-        {/* crosshair + controls hint */}
-        <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/80 shadow" />
-        <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-xl bg-slate-950/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur">
-          <b>W A S D</b> walk · <b>Shift</b> run · <b>drag</b> or <b>Q E</b> to look · <b>V</b> / <b>Esc</b> to exit
-        </div>
+        <WalkHud touch={touch} />
         <div className={cn("pointer-events-auto absolute right-3 z-20 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur", touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-3")}>{walkBtn}</div>
       </>
     );
@@ -337,7 +334,7 @@ export function CameraControls() {
           {j.label}
         </button>
       ))}
-      {!touch && walkBtn}
+      {walkBtn}
       <span className="mx-1 h-5 w-px bg-slate-200" />
       <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
         <RotateCcw />
