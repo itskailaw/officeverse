@@ -9,7 +9,7 @@ import { useUI } from "@/lib/store/ui-store";
 import { useOffice } from "@/lib/store/office-store";
 import { useLive } from "@/lib/integrations/client";
 import { CEO_ID } from "@/lib/data/seed";
-import { findTarget, useFp, type FpTarget } from "@/lib/office/fp-input";
+import { findTarget, fpView, useFp, type FpTarget } from "@/lib/office/fp-input";
 import { useMoments } from "@/lib/office/moments";
 import { playSound } from "@/lib/motion";
 import { shootMiniHoop } from "./FunFurniture";
@@ -19,6 +19,8 @@ const SEATED = 1.08;
 const WALK = 2.6;
 const RUN = 4.6;
 const TURN = 2.2;
+/** when the mouse was last freed (Esc frees it; that same Esc shouldn't also leave walk mode) */
+let unlockedAt = 0;
 
 /** What E does for a target. */
 function useTarget(t: FpTarget, look: { yaw: number }) {
@@ -105,6 +107,7 @@ export function FirstPersonRig() {
     if (me) look.current.yaw = me.heading + Math.PI;
     sim.setManual(CEO_ID, true);
     return () => {
+      fpView.on = false;
       sim.setManual(CEO_ID, false);
       useFp.getState().set({ target: null, sitting: null, joy: { x: 0, y: 0 } });
     };
@@ -119,6 +122,7 @@ export function FirstPersonRig() {
     const down = (e: KeyboardEvent) => {
       if (typing(e) || useUI.getState().dialog || useFp.getState().game) return;
       const k = e.key.toLowerCase();
+      if (k === "escape" && (useFp.getState().locked || Date.now() - unlockedAt < 250)) return;
       if (k === "escape" && useUI.getState().selectedEmployeeId) return useUI.getState().set({ selectedEmployeeId: null });
       if (k === "escape" || k === "v") return useUI.getState().set({ firstPerson: false });
       if (k === "e" || k === "enter") {
@@ -142,27 +146,56 @@ export function FirstPersonRig() {
     };
   }, []);
 
-  // drag to look (mouse or a finger on the 3D view)
+  // Look around. Desktop: click once and the mouse turns the view without holding (pointer lock);
+  // a click then uses what's in the crosshair, Esc frees the cursor. Touch (or no lock): drag to look.
   useEffect(() => {
     const el = gl.domElement;
+    const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+    const locked = () => document.pointerLockElement === el;
+    const turn = (dx: number, dy: number, k: number) => {
+      look.current.yaw -= dx * k;
+      look.current.pitch = THREE.MathUtils.clamp(look.current.pitch - dy * k * 0.8, -1.1, 1.0);
+    };
     let drag: { x: number; y: number; id: number } | null = null;
-    const downP = (e: PointerEvent) => (drag = { x: e.clientX, y: e.clientY, id: e.pointerId });
+    const downP = (e: PointerEvent) => {
+      if (locked()) {
+        // click while looking around = use (same as E)
+        if (e.button === 0 && !useUI.getState().dialog && !useFp.getState().game) useFp.getState().set({ use: useFp.getState().use + 1 });
+        return;
+      }
+      if (!coarse && e.pointerType === "mouse" && e.button === 0 && el.requestPointerLock) {
+        try {
+          const r = el.requestPointerLock() as unknown as Promise<void> | undefined;
+          r?.catch?.(() => {});
+        } catch {}
+      }
+      drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    };
     const move = (e: PointerEvent) => {
+      if (locked()) return turn(e.movementX, e.movementY, 0.0024);
       if (!drag || e.pointerId !== drag.id) return;
       const dx = e.clientX - drag.x;
       const dy = e.clientY - drag.y;
       drag = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      look.current.yaw -= dx * 0.0045;
-      look.current.pitch = THREE.MathUtils.clamp(look.current.pitch - dy * 0.0035, -1.1, 1.0);
+      turn(dx, dy, 0.0045);
     };
     const upP = (e: PointerEvent) => drag?.id === e.pointerId && (drag = null);
+    const change = () => {
+      drag = null;
+      if (!locked()) unlockedAt = Date.now();
+      useFp.getState().set({ locked: locked() });
+    };
     el.addEventListener("pointerdown", downP);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", upP);
+    document.addEventListener("pointerlockchange", change);
     return () => {
       el.removeEventListener("pointerdown", downP);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", upP);
+      document.removeEventListener("pointerlockchange", change);
+      if (locked()) document.exitPointerLock();
+      useFp.getState().set({ locked: false });
     };
   }, [gl]);
 
@@ -178,6 +211,7 @@ export function FirstPersonRig() {
     const d = Math.min(dt, 0.05);
     const busy = !!useUI.getState().dialog || !!fp.game;
     if (busy) k.clear();
+    if ((busy || useUI.getState().selectedEmployeeId) && fp.locked) document.exitPointerLock();
     if (k.has("arrowleft")) look.current.yaw += TURN * d;
     if (k.has("arrowright")) look.current.yaw -= TURN * d;
     const yaw = look.current.yaw;
@@ -259,6 +293,8 @@ export function FirstPersonRig() {
     const eye = seated ? SEATED : EYE;
     c.position.set(me.x, c.position.y + (eye + bob - c.position.y) * Math.min(1, d * 10), me.z);
     c.rotation.set(look.current.pitch, yaw, 0, "YXZ");
+    fpView.on = true;
+    fpView.yaw = yaw;
   });
 
   return <PerspectiveCamera ref={cam} makeDefault fov={72} near={0.05} far={400} position={[0, EYE, 0]} />;

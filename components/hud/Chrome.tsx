@@ -335,33 +335,80 @@ export function CameraControls() {
         </button>
       ))}
       {walkBtn}
-      <button
-        className={cn("rounded-xl px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100", touch ? "h-11" : "h-9")}
-        title="Guided tour through every department"
-        onClick={() => setUI({ tour: true, firstPerson: false, selectedEmployeeId: null, mode: "live" })}
-      >
-        🎥 Tour
-      </button>
-      <button className={btn} title="Photo mode — hide the menus for a clean picture (P)" onClick={() => setUI({ photo: true })}>
-        📸
-      </button>
-      <span className="mx-1 h-5 w-px bg-slate-200" />
-      <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
-        <RotateCcw />
-      </button>
-      <button className={btn} title="Rotate right (E)" onClick={() => camera({ kind: "rotate", dir: 1 })}>
-        <RotateCw />
-      </button>
+      {/* phones: the less-used buttons live in a "⋯" menu so the bar fits */}
+      <span className="hidden sm:contents">
+        <button
+          className={cn("rounded-xl px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100", touch ? "h-11" : "h-9")}
+          title="Guided tour through every department"
+          onClick={() => setUI({ tour: true, firstPerson: false, selectedEmployeeId: null, mode: "live" })}
+        >
+          🎥 Tour
+        </button>
+        <button className={btn} title="Photo mode — hide the menus for a clean picture (P)" onClick={() => setUI({ photo: true })}>
+          📸
+        </button>
+        <span className="mx-1 h-5 w-px bg-slate-200" />
+        <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
+          <RotateCcw />
+        </button>
+        <button className={btn} title="Rotate right (E)" onClick={() => camera({ kind: "rotate", dir: 1 })}>
+          <RotateCw />
+        </button>
+      </span>
       <button className={btn} title="Zoom out (-)" onClick={() => camera({ kind: "zoom", dir: -1 })}>
         <Minus />
       </button>
       <button className={btn} title="Zoom in (+)" onClick={() => camera({ kind: "zoom", dir: 1 })}>
         <Plus />
       </button>
-      <button className={btn} title="Back to your start view" onClick={() => camera({ kind: "reset" })}>
-        <Scan />
+      <span className="hidden sm:contents">
+        <button className={btn} title="Back to your start view" onClick={() => camera({ kind: "reset" })}>
+          <Scan />
+        </button>
+        <StartViewButton btn={btn} />
+      </span>
+      <MoreMenu btn={btn} touch={touch} />
+    </div>
+  );
+}
+
+/** Phone-only "⋯" menu: tour, photo, rotate, reset view. */
+function MoreMenu({ btn, touch }: { btn: string; touch: boolean }) {
+  const [open, setOpen] = useState(false);
+  const camera = useUI((s) => s.camera);
+  const setUI = useUI((s) => s.set);
+  const item = cn("flex w-full items-center gap-2 rounded-xl px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-100 [&_svg]:h-4 [&_svg]:w-4", touch ? "h-11" : "h-9");
+  const run = (f: () => void) => () => {
+    f();
+    setOpen(false);
+  };
+  return (
+    <div className="relative sm:hidden">
+      <button className={cn(btn, open && "bg-slate-100")} title="More" aria-label="More" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="text-lg leading-none">⋯</span>
       </button>
-      <StartViewButton btn={btn} />
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="ov-pop absolute bottom-full right-0 z-50 mb-2 w-48 rounded-2xl border border-panel/70 bg-panel p-1 shadow-xl">
+            <button className={item} onClick={run(() => setUI({ tour: true, firstPerson: false, selectedEmployeeId: null, mode: "live" }))}>
+              🎥 Guided tour
+            </button>
+            <button className={item} onClick={run(() => setUI({ photo: true }))}>
+              📸 Photo mode
+            </button>
+            <button className={item} onClick={run(() => camera({ kind: "rotate", dir: -1 }))}>
+              <RotateCcw /> Rotate left
+            </button>
+            <button className={item} onClick={run(() => camera({ kind: "rotate", dir: 1 }))}>
+              <RotateCw /> Rotate right
+            </button>
+            <button className={item} onClick={run(() => camera({ kind: "reset" }))}>
+              <Scan /> Back to start view
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

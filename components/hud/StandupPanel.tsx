@@ -1,6 +1,8 @@
 "use client";
 
-import { stopStandup, useStandup } from "@/lib/hooks/useStaffTalk";
+import { useEffect } from "react";
+import { stopStandup, useStandup, useVisitCard } from "@/lib/hooks/useStaffTalk";
+import { useLive } from "@/lib/integrations/client";
 import { useUI } from "@/lib/store/ui-store";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,49 @@ export function StandupPanel() {
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+const ACTIONS = {
+  labels: { label: "🖨️ Print labels", run: () => useUI.getState().set({ dialog: "fulfil", fulfilStage: useLive.getState().summary?.toPack.readyToShip ? "process" : "ship" }) },
+  approvals: { label: "✅ Review", run: () => useUI.getState().set({ dialog: "dashboard", dashboardTab: "approvals" }) },
+  stock: { label: "📦 Open Stock", run: () => useUI.getState().set({ dialog: "stock" }) },
+  ads: { label: "📈 Open Dashboard", run: () => useUI.getState().set({ dialog: "dashboard", dashboardTab: "overview" }) },
+} as const;
+
+/** A staff member came over about something urgent: what they said, and a button that deals with it. */
+export function VisitCard() {
+  const v = useVisitCard((s) => s.visit);
+  const hidden = useUI((s) => s.photo || s.tour);
+  // free the mouse (walk mode) so the buttons can be clicked
+  useEffect(() => {
+    if (v && document.pointerLockElement) document.exitPointerLock();
+  }, [v]);
+  if (!v || hidden) return null;
+  const a = ACTIONS[v.action];
+  const close = () => useVisitCard.getState().set(null);
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-4">
+      <div key={v.id + v.text} className="ov-pop pointer-events-auto w-[min(420px,100%)] rounded-2xl bg-slate-950/85 p-3 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#7dd3fc]">✋ {v.name} came to see you</div>
+        <div className="mt-1 text-sm leading-snug">{v.text}</div>
+        <div className="mt-2.5 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              a.run();
+              close();
+            }}
+            className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#0f172a] hover:bg-[#f1f5f9]"
+          >
+            {a.label}
+          </button>
+          <button type="button" onClick={close} className="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/20">
+            Later
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

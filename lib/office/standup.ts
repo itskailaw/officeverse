@@ -86,16 +86,18 @@ export interface Visit {
   key: string;
   id: string;
   text: string;
+  /** the button on the visit card */
+  action: "labels" | "approvals" | "stock" | "ads";
 }
 
 /** Things worth walking over to the CEO for, most urgent first. */
 export function visitReasons(f: StandupFacts, present: string[]): Visit[] {
   const here = new Set(present);
   const out: Visit[] = [];
-  if (f.pack?.urgent) out.push({ key: `urgent:${f.pack.urgent}`, id: "emp-orders", text: `Boss, ${plural(f.pack.urgent, "parcel")} must ship today — can you print the labels?` });
-  for (const [id, list] of Object.entries(f.approvals ?? {})) if (list.length) out.push({ key: `approval:${id}:${list.length}`, id, text: `Sorry to disturb — I need your approval: ${list[0]}` });
-  if (f.lowStock) out.push({ key: `stock:${f.lowStock}`, id: "emp-inv", text: `${plural(f.lowStock, "item")} running low. Shall I prepare a restock?` });
-  if (f.adsBalance != null && f.adsBalance < 20) out.push({ key: "ads-low", id: "emp-ads", text: `Ad balance is only ${rm(f.adsBalance)} — ads may stop soon.` });
+  if (f.pack?.urgent) out.push({ key: `urgent:${f.pack.urgent}`, id: "emp-orders", text: `Boss, ${plural(f.pack.urgent, "parcel")} must ship today — can you print the labels?`, action: "labels" });
+  for (const [id, list] of Object.entries(f.approvals ?? {})) if (list.length) out.push({ key: `approval:${id}:${list.length}`, id, text: `Sorry to disturb — I need your approval: ${list[0]}`, action: "approvals" });
+  if (f.lowStock) out.push({ key: `stock:${f.lowStock}`, id: "emp-inv", text: `${plural(f.lowStock, "item")} running low. Shall I prepare a restock?`, action: "stock" });
+  if (f.adsBalance != null && f.adsBalance < 20) out.push({ key: "ads-low", id: "emp-ads", text: `Ad balance is only ${rm(f.adsBalance)} — ads may stop soon.`, action: "ads" });
   return out.filter((v) => here.has(v.id));
 }
 
@@ -106,4 +108,11 @@ export function visitReasons(f: StandupFacts, present: string[]): Visit[] {
 export function pickVisit(reasons: Visit[], last: { at: number; keys: Record<string, number> }, now: number, gapMs = 10 * 60_000, cooldownMs = 60 * 60_000): Visit | null {
   if (now - last.at < gapMs) return null;
   return reasons.find((r) => now - (last.keys[r.key] ?? -Infinity) >= cooldownMs) ?? null;
+}
+
+/** Stand-up window: from the set time for 3 hours (so opening the office in the evening doesn't start one). */
+export function inStandupWindow(clock: string, start = "09:30") {
+  const [h, m] = start.split(":").map(Number);
+  const end = `${String(Math.min(23, (h || 9) + 3)).padStart(2, "0")}:${String(m || 0).padStart(2, "0")}`;
+  return clock >= start && clock < end;
 }

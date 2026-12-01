@@ -44,3 +44,13 @@ test("visits: urgent first, only staff present, rate-limited", () => {
   // urgent already reported within the hour → next reason
   assert.equal(pickVisit(reasons, { at: now - 11 * 60_000, keys: { [reasons[0].key]: now - 11 * 60_000 } }, now)?.id, "emp-cs");
 });
+
+test("stand-up only starts within 3 hours of the set time", async () => {
+  const { inStandupWindow } = await import("../lib/office/standup.ts");
+  assert.equal(inStandupWindow("09:29"), false);
+  assert.equal(inStandupWindow("09:30"), true);
+  assert.equal(inStandupWindow("12:29"), true);
+  assert.equal(inStandupWindow("12:30"), false);
+  assert.equal(inStandupWindow("17:00"), false);
+  assert.equal(inStandupWindow("14:10", "14:00"), true);
+});

@@ -49,25 +49,46 @@ export function TourRig() {
     const sim = getSim();
     const pts: THREE.Vector3[] = [];
     const stopAt: number[] = [];
+    const looks: { x: number; z: number }[] = [];
     let prev: { x: number; z: number } | null = null;
     for (const s of STOPS) {
       const r = ROOMS.find((x) => x.id === s.room);
       if (!r) continue;
-      const to = s.at ? { x: s.at[0], z: s.at[1] } : { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
-      if (!prev) {
-        pts.push(new THREE.Vector3(to.x, EYE, to.z));
-      } else {
-        const p = sim.pathBetween(prev, to) ?? [prev, to];
-        for (const q of p.slice(1)) pts.push(new THREE.Vector3(q.x, EYE, q.z));
+      // what to look at: the middle of the room's furniture (desks, table, counter), else the room centre
+      const inRoom = sim.layout.furniture.filter((f) => f.x > r.x0 && f.x < r.x1 && f.z > r.z0 && f.z < r.z1);
+      const look = inRoom.length
+        ? { x: inRoom.reduce((a, f) => a + f.x, 0) / inRoom.length, z: inRoom.reduce((a, f) => a + f.z, 0) / inRoom.length }
+        : { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+      const to = s.at ? { x: s.at[0], z: s.at[1] } : look;
+      let path: { x: number; z: number }[] = prev ? (sim.pathBetween(prev, to) ?? [prev, to]) : [to];
+      // stop a few steps inside the doorway, so the whole room is in view
+      if (!s.at && path.length > 1) {
+        const back = Math.min(3.2, Math.min(r.x1 - r.x0, r.z1 - r.z0) * 0.45);
+        let left = back;
+        let i = path.length - 1;
+        while (i > 0) {
+          const seg = Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
+          if (seg >= left) {
+            const k = left / seg;
+            const cut = { x: path[i].x + (path[i - 1].x - path[i].x) * k, z: path[i].z + (path[i - 1].z - path[i].z) * k };
+            path = [...path.slice(0, i), cut];
+            break;
+          }
+          left -= seg;
+          i--;
+        }
       }
+      for (const q of prev ? path.slice(1) : path) pts.push(new THREE.Vector3(q.x, EYE, q.z));
       stopAt.push(pts.length - 1);
-      prev = to;
+      looks.push(look);
+      prev = path[path.length - 1];
     }
-    return { pts, stopAt };
+    return { pts, stopAt, looks };
   }, []);
   useEffect(() => {
-    const [a, b] = route.pts;
-    if (a && b) st.current.yaw = st.current.base = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+    const a = route.pts[0];
+    const l = route.looks[0];
+    if (a && l) st.current.yaw = st.current.base = Math.atan2(-(l.x - a.x), -(l.z - a.z));
   }, [route]);
 
   useEffect(() => {
@@ -89,7 +110,7 @@ export function TourRig() {
       c.position.lerp(at, Math.min(1, d * 4));
       // sway gently either side of the way we came in, rather than spinning into a wall
       const k = 1 - s.pause / PAUSE;
-      const want = s.base + Math.sin(k * Math.PI * 2) * 0.55;
+      const want = s.base + Math.sin(k * Math.PI * 2) * 0.4;
       s.yaw += (want - s.yaw) * Math.min(1, d * 2.5);
       if (s.pause <= 0) {
         if (s.stop >= STOPS.length - 1) return useUI.getState().set({ tour: false });
@@ -108,7 +129,10 @@ export function TourRig() {
         s.t = 0;
         if (stopAt[s.stop] === s.seg) {
           s.pause = PAUSE;
-          s.base = s.yaw;
+          // face what's interesting in the room (shortest turn from where we're heading)
+          const l = route.looks[s.stop];
+          const want = l ? Math.atan2(-(l.x - b.x), -(l.z - b.z)) : s.yaw;
+          s.base = s.yaw + Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw));
           useTour.getState().set({ walking: false });
         }
       }

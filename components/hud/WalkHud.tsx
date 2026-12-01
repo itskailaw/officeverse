@@ -12,6 +12,7 @@ export function WalkHud({ touch }: { touch: boolean }) {
   const target = useFp((s) => s.target);
   const game = useFp((s) => s.game);
   const panelOpen = useUI((s) => !!s.selectedEmployeeId);
+  const locked = useFp((s) => s.locked);
   const use = () => useFp.getState().set({ use: useFp.getState().use + 1 });
   return (
     <>
@@ -23,13 +24,21 @@ export function WalkHud({ touch }: { touch: boolean }) {
           className="ov-pop pointer-events-auto absolute left-1/2 top-[calc(50%+28px)] z-20 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur"
           style={{ animationDuration: "0.25s" }}
         >
-          <kbd className="grid h-5 min-w-5 place-items-center rounded-md bg-white px-1 text-[11px] font-bold text-[#0f172a]">{touch ? "Tap" : "E"}</kbd>
+          <kbd className="grid h-5 min-w-5 place-items-center rounded-md bg-white px-1 text-[11px] font-bold text-[#0f172a]">{touch ? "Tap" : locked ? "Click" : "E"}</kbd>
           {target.verb[0].toUpperCase() + target.verb.slice(1)}
         </button>
       )}
       {!touch && !panelOpen && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-xl bg-slate-950/70 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur">
-          <b>W A S D</b> walk · <b>Shift</b> run · <b>drag</b> or <b>← →</b> to look · <b>E</b> talk / use / sit · <b>P</b> photo · <b>V</b> / <b>Esc</b> exit
+          {locked ? (
+            <>
+              <b>W A S D</b> walk · <b>Shift</b> run · <b>mouse</b> to look · <b>click</b> or <b>E</b> talk / use / sit · <b>Esc</b> free the mouse
+            </>
+          ) : (
+            <>
+              <b>Click</b> to look with the mouse · <b>W A S D</b> walk · <b>Shift</b> run · <b>E</b> talk / use / sit · <b>P</b> photo · <b>V</b> / <b>Esc</b> exit
+            </>
+          )}
         </div>
       )}
       {touch && <Joystick />}

@@ -9,6 +9,7 @@ import { CEO_ID } from "@/lib/data/seed";
 import { STATUS_META } from "@/lib/data/types";
 import { OFFICE_D, OFFICE_W, ROOMS } from "@/lib/office/layout";
 import { getSim } from "@/lib/office/runtime";
+import { fpView } from "@/lib/office/fp-input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +104,7 @@ export function Minimap() {
   const set = useUI((s) => s.set);
   const svgRef = useRef<SVGSVGElement>(null);
   const dots = useRef<Map<string, SVGCircleElement>>(new Map());
+  const you = useRef<SVGGElement>(null);
 
   const touch = useTouchLayout();
   useEffect(() => {
@@ -124,6 +126,14 @@ export function Minimap() {
         if (!a) continue;
         el.setAttribute("cx", String(a.x * SCALE));
         el.setAttribute("cy", String(a.z * SCALE));
+      }
+      // "you are here": an arrow pointing where you face (walk mode: where you look)
+      const me = sim.agents.get(CEO_ID);
+      if (you.current && me) {
+        const fx = fpView.on ? -Math.sin(fpView.yaw) : Math.sin(me.heading);
+        const fz = fpView.on ? -Math.cos(fpView.yaw) : Math.cos(me.heading);
+        const deg = (Math.atan2(fx, -fz) * 180) / Math.PI;
+        you.current.setAttribute("transform", `translate(${me.x * SCALE} ${me.z * SCALE}) rotate(${deg})`);
       }
       raf = requestAnimationFrame(loop);
     };
@@ -201,18 +211,11 @@ export function Minimap() {
               <title>{e.name}</title>
             </circle>
           ))}
-        <circle
-          ref={(el) => {
-            if (el) dots.current.set(CEO_ID, el);
-            else dots.current.delete(CEO_ID);
-          }}
-          r={3.4}
-          fill="#d4a017"
-          stroke="#0f172a"
-          strokeWidth={1}
-        >
+        <g ref={you} className="pointer-events-none">
+          <circle r={5.5} fill="#d4a017" opacity={0.25} />
+          <path d="M0,-5.2 L3.6,3.6 L0,1.6 L-3.6,3.6 Z" fill="#d4a017" stroke="#0f172a" strokeWidth={1} strokeLinejoin="round" />
           <title>You</title>
-        </circle>
+        </g>
       </svg>
     </div>
   );

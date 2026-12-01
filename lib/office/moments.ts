@@ -15,6 +15,9 @@ interface Moments {
   /** speech bubbles (stand-up lines, visits): staff id → text */
   says: Record<string, { text: string; until: number }>;
   say: (id: string, text: string, ms?: number) => void;
+  /** stand-up running: everyone else's activity bubbles step aside for the speaker */
+  quiet: boolean;
+  setQuiet: (on: boolean) => void;
   emote: (id: string, emoji: string, ms?: number) => void;
   happy: (id: string, ms?: number) => void;
   cheer: (ms?: number) => void;
@@ -27,6 +30,8 @@ export const useMoments = create<Moments>((set) => ({
   cheerUntil: 0,
   danceUntil: 0,
   says: {},
+  quiet: false,
+  setQuiet: (quiet) => set({ quiet }),
   say: (id, text, ms = 6000) => set((s) => ({ says: { ...s.says, [id]: { text, until: Date.now() + ms } } })),
   emote: (id, emoji, ms = 3200) => set((s) => ({ emotes: { ...s.emotes, [id]: { emoji, until: Date.now() + ms } } })),
   happy: (id, ms = 30_000) => set((s) => ({ happyUntil: { ...s.happyUntil, [id]: Date.now() + ms } })),

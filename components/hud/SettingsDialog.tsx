@@ -132,7 +132,7 @@ export function SettingsDialog() {
               </select>
             </div>
             <Toggle label="👋 Team waves when I arrive" hint="Everyone waves when you open the office, and again when you come back after a couple of hours." checked={st.welcomeWave !== false} onChange={(v) => s.updateSettings({ welcomeWave: v })} />
-            <Toggle label="☀️ Morning stand-up" hint="On weekdays, the first time you open the office after the time below, the team gathers in the boardroom and each gives a one-line update from the live figures." checked={st.standup !== false} onChange={(v) => s.updateSettings({ standup: v })} />
+            <Toggle label="☀️ Morning stand-up" hint="On weekdays, the first time you open the office within 3 hours of the time below, the team gathers in the boardroom and each gives a one-line update from the live figures." checked={st.standup !== false} onChange={(v) => s.updateSettings({ standup: v })} />
             {st.standup !== false && (
               <label className="ml-1 flex items-center gap-2 text-xs text-muted-foreground">
                 Stand-up from

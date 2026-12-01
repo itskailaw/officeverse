@@ -563,12 +563,13 @@ export class OfficeSim {
       }
       this.releaseSeat(a);
       a.pose = "stand";
+      this.unstick(a);
       return true;
     }
     a.heading = heading;
-    const R = 0.22;
-    const free = (x: number, z: number) =>
-      isWalkablePoint(this.grid, x + R, z + R) && isWalkablePoint(this.grid, x - R, z + R) && isWalkablePoint(this.grid, x + R, z - R) && isWalkablePoint(this.grid, x - R, z - R);
+    // never frozen: if we're somehow inside furniture, step out to the nearest open floor first
+    this.unstick(a);
+    const free = (x: number, z: number) => this.roomFor(x, z);
     const sx = a.x;
     const sz = a.z;
     if (free(a.x + dx, a.z + dz)) {
@@ -581,6 +582,22 @@ export class OfficeSim {
     const moved = Math.hypot(a.x - sx, a.z - sz) > 1e-4;
     a.pose = moved ? "walk" : "stand";
     return moved;
+  }
+
+  /** Room for a walking person (radius 0.22 m) at (x, z). */
+  private roomFor(x: number, z: number) {
+    const R = 0.22;
+    return isWalkablePoint(this.grid, x + R, z + R) && isWalkablePoint(this.grid, x - R, z + R) && isWalkablePoint(this.grid, x + R, z - R) && isWalkablePoint(this.grid, x - R, z - R);
+  }
+
+  /** Move a manually walked agent out of furniture/walls onto the nearest open floor. */
+  private unstick(a: Agent) {
+    if (this.roomFor(a.x, a.z)) return;
+    const p = nearestWalkable(this.grid, a.x, a.z);
+    if (p) {
+      a.x = p.x;
+      a.z = p.z;
+    }
   }
 
   /** Walk mode: sit straight down on a free seat in reach. */

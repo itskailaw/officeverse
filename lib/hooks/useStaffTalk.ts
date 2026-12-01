@@ -9,7 +9,8 @@ import { useUI } from "@/lib/store/ui-store";
 import { useMoments } from "@/lib/office/moments";
 import { CEO_ID } from "@/lib/data/seed";
 import { artidesSummary, amareSummary } from "@/lib/data/business";
-import { pickVisit, standupLines, visitReasons, type Line, type StandupFacts } from "@/lib/office/standup";
+import { inStandupWindow, pickVisit, standupLines, visitReasons, type Line, type StandupFacts, type Visit } from "@/lib/office/standup";
+import { ROOMS } from "@/lib/office/layout";
 import { playSound } from "@/lib/motion";
 
 const klToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -89,6 +90,13 @@ export const useStandup = create<{ running: boolean; lines: (Line & { name: stri
 
 let visitBusy = false;
 
+/** The visit card: who came over, what they said, and the button that deals with it. */
+export const useVisitCard = create<{ visit: { id: string; name: string; text: string; action: Visit["action"] } | null; set: (v: { id: string; name: string; text: string; action: Visit["action"] } | null) => void }>((set) => ({
+  visit: null,
+  set: (visit) => set({ visit }),
+}));
+
+
 /** Everyone with something to report gathers at the boardroom table and gives a one-line update. */
 export async function runStandup(opts: { auto?: boolean } = {}) {
   const ui = useUI.getState();
@@ -109,6 +117,9 @@ export async function runStandup(opts: { auto?: boolean } = {}) {
   const seated = sim.callMeeting(ids, ui.firstPerson || ui.tour ? undefined : CEO_ID);
   const speaking = lines.filter((l) => seated[l.id]);
   useStandup.getState().set({ running: true, current: -1, lines: speaking.map((l) => ({ ...l, name: names.get(l.id) ?? "" })) });
+  useMoments.getState().setQuiet(true);
+  const room = ROOMS.find((r) => r.id === "boardroom");
+  if (room && !ui.firstPerson && !ui.tour) ui.camera({ kind: "focus", x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 });
   ui.toast("info", opts.auto ? "☀️ Morning stand-up — the team is gathering in the boardroom" : "☀️ Stand-up — the team is heading to the boardroom");
   try {
     // wait for people to sit down (up to 30 s)
@@ -132,6 +143,7 @@ export async function runStandup(opts: { auto?: boolean } = {}) {
     await wait(2500);
   } finally {
     sim.endMeeting(ids, ui.firstPerson || ui.tour ? undefined : CEO_ID);
+    useMoments.getState().setQuiet(false);
     useStandup.getState().set({ running: false, current: -1 });
   }
 }
@@ -141,7 +153,7 @@ export function stopStandup() {
 }
 
 /** One staff member walks over to the CEO, says what's urgent, and goes back. */
-async function makeVisit(id: string, text: string) {
+async function makeVisit(id: string, text: string, action: Visit["action"] = "labels") {
   const sim = getSim();
   const me = sim.agents.get(CEO_ID);
   if (!me) return;
@@ -155,14 +167,17 @@ async function makeVisit(id: string, text: string) {
       const d = Math.hypot(dx, dz) || 1;
       sim.goToPoint(id, me.x + (dx / d) * 1.2, me.z + (dz / d) * 1.2, "summoned", Math.atan2(-dx, -dz));
     } else if (!sim.summonToCEO(id)) return;
-    for (let i = 0; i < 80 && !arrived(id); i++) await wait(500);
+    for (let i = 0; i < 120 && !arrived(id); i++) await wait(500);
     const name = useOffice.getState().employees.find((e) => e.id === id)?.name.split(" ")[0] ?? "Staff";
-    useMoments.getState().say(id, text, 9000);
+    useMoments.getState().say(id, text, 25_000);
     useMoments.getState().emote(id, "✋", 3000);
     playSound("ding", useOffice.getState().settings.sounds);
-    useUI.getState().toast("info", `${name}: ${text}`);
-    await wait(9000);
+    // wait beside you until you answer the card (or 25 s)
+    useVisitCard.getState().set({ id, name, text, action });
+    for (let i = 0; i < 50 && useVisitCard.getState().visit?.id === id; i++) await wait(500);
   } finally {
+    if (useVisitCard.getState().visit?.id === id) useVisitCard.getState().set(null);
+    useMoments.getState().say(id, "", 0);
     sim.returnToDesk(id);
     visitBusy = false;
   }
@@ -190,7 +205,7 @@ export function useStaffTalk() {
       const ui = useUI.getState();
       if (document.hidden || ui.photo || ui.tour) return;
       // daily stand-up
-      if (st.standup !== false && !["Sat", "Sun"].includes(klWeekday()) && klClock() >= (st.standupTime || "09:30") && klClock() < "18:00") {
+      if (st.standup !== false && !["Sat", "Sun"].includes(klWeekday()) && inStandupWindow(klClock(), st.standupTime || "09:30")) {
         let last = "";
         try {
           last = localStorage.getItem("ov:standup-day") ?? "";
@@ -214,7 +229,7 @@ export function useStaffTalk() {
       try {
         localStorage.setItem(VISIT_KEY, JSON.stringify(last));
       } catch {}
-      void makeVisit(v.id, v.text);
+      void makeVisit(v.id, v.text, v.action);
     };
     const first = setTimeout(tick, 45_000);
     const t = setInterval(tick, 60_000);

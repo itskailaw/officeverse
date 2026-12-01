@@ -19,9 +19,14 @@ interface FpState {
   use: number;
   sitting: string | null;
   game: "parcel" | null;
+  /** the mouse is captured for looking around (desktop) */
+  locked: boolean;
   set(p: Partial<Omit<FpState, "set">>): void;
 }
-export const useFp = create<FpState>((set) => ({ target: null, joy: { x: 0, y: 0 }, use: 0, sitting: null, game: null, set: (p) => set(p) }));
+export const useFp = create<FpState>((set) => ({ target: null, joy: { x: 0, y: 0 }, use: 0, sitting: null, game: null, locked: false, set: (p) => set(p) }));
+
+/** Where the walk-mode / tour camera is looking (yaw, radians; written every frame), for the floor-plan arrow. */
+export const fpView = { on: false, yaw: 0 };
 
 /** Furniture you can use in walk mode, and what E does. */
 export const FURNITURE_ACTIONS: Record<string, string> = {

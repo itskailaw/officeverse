@@ -799,7 +799,7 @@ export const Character = memo(function Character(props: Props) {
         lastSpeech.current = said;
         setSpeech(said);
       }
-      const next = isCEO || props.preview ? null : useOfficeFx.getState().typing[id] ? "💬 typing…" : translateBubble(activityText(ag, status, seat?.kind, seat ? getSim().layout.furniture.find((f) => f.id === seat.furnitureId)?.type : undefined, props.task));
+      const next = isCEO || props.preview || mo.quiet ? null : useOfficeFx.getState().typing[id] ? "💬 typing…" : translateBubble(activityText(ag, status, seat?.kind, seat ? getSim().layout.furniture.find((f) => f.id === seat.furnitureId)?.type : undefined, props.task));
       if (next !== lastBubble.current) {
         lastBubble.current = next;
         setBubble(next);

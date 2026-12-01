@@ -77,3 +77,27 @@ test("breaks send staff to the fun rooms (pantry, game room, garden, nook, Main 
   assert.ok(rooms.size > 0);
   for (const r of rooms) assert.ok(BREAK_ROOMS.includes(r), `unexpected break room ${r}`);
 });
+
+test("walk mode: after sitting on any chair you can stand up and walk away", () => {
+  const sim = new OfficeSim(DEFAULT_LAYOUT);
+  sim.ambientLife = false;
+  sim.addAgent("ceo", CEO_DESK_ID, true);
+  sim.setManual("ceo", true);
+  const stuck: string[] = [];
+  for (const seat of sim.seats.values()) {
+    if (!seat.sit || !sim.sitManual("ceo", seat.id)) continue;
+    sim.moveManual("ceo", 0, 0, 0); // stand up
+    const a = sim.agents.get("ceo")!;
+    const from = { x: a.x, z: a.z };
+    let moved = false;
+    for (let k = 0; k < 8 && !moved; k++) {
+      const ang = (k / 8) * Math.PI * 2;
+      for (let i = 0; i < 10; i++) sim.moveManual("ceo", Math.sin(ang) * 0.05, Math.cos(ang) * 0.05, ang);
+      moved = Math.hypot(a.x - from.x, a.z - from.z) > 0.2;
+      a.x = from.x;
+      a.z = from.z;
+    }
+    if (!moved) stuck.push(seat.id);
+  }
+  assert.deepEqual(stuck, []);
+});
