@@ -12,6 +12,8 @@ export class ShopeeError extends Error {
     public code: string,
     message: string,
     public requestId?: string,
+    /** the `response` part of the reply — batch calls put each order's own error in response.result_list */
+    public response?: unknown,
   ) {
     super(message);
   }
@@ -38,9 +40,9 @@ function apiBase(cfg: ShopeeConfig) {
 }
 
 async function parse<T>(res: Response): Promise<T> {
-  const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string; request_id?: string };
+  const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string; request_id?: string; response?: unknown };
   if (!res.ok || json.error) {
-    throw new ShopeeError(json.error || `http_${res.status}`, json.message || `Shopee request failed (${res.status})`, json.request_id);
+    throw new ShopeeError(json.error || `http_${res.status}`, json.message || `Shopee request failed (${res.status})`, json.request_id, json.response);
   }
   return json as T;
 }

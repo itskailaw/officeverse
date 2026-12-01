@@ -119,6 +119,8 @@ interface Packing {
   rows: PackRow[];
   /** labels a marketplace sent as a web page, printed from a second tab after the main PDF */
   separate?: Plat | null;
+  /** orders that were chosen but got no airway bill (and why) — so nothing silently drops off the list */
+  missing?: { platform: Plat; id: string; reason: string; items: Order["items"] }[];
 }
 const PACK_KEY = "ov:packing-v1";
 const PACKED_KEY = "ov:packed-v1";
@@ -216,6 +218,32 @@ function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void
             </div>
           );
         })}
+        {!!packing.missing?.length && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
+            <div className="text-xs font-semibold text-red-800">
+              Not printed ({packing.missing.length}) — no airway bill came back for these, so they&apos;re not in the PDF
+            </div>
+            {packing.missing.map((m) => (
+              <div key={`${m.platform}:${m.id}`} className="mt-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="h-2 w-2 rounded-full" style={{ background: DOT[m.platform] }} />
+                  <span className="font-semibold text-slate-800">{NAME[m.platform]}</span>
+                  <span className="font-mono text-[11px] text-slate-500">#{m.id}</span>
+                </div>
+                <div className="mt-0.5 text-red-700">{m.reason}</div>
+                {m.items.length > 0 && (
+                  <div className="text-slate-600">
+                    {m.items.map((it, n) => (
+                      <span key={n} className="mr-2">
+                        {it.qty}× {displayOf(it, names).main}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -658,6 +686,7 @@ export function Fulfilment() {
           problems = JSON.parse(decodeURIComponent(r.headers.get("X-OV-Problems") ?? "%5B%5D"));
         } catch {}
         if (problems.length) toast("error", `${problems.length} label${problems.length > 1 ? "s" : ""} not printed — ${problems.join(" · ")}`);
+        allProblems.push(...problems);
         try {
           const raw = JSON.parse(decodeURIComponent(r.headers.get("X-OV-Sequence") ?? "%5B%5D")) as [string, string, string | null][];
           printed.push(...raw.map(([p, id, tracking]) => ({ platform: (p === "s" ? "shopee" : "lazada") as Plat, id, tracking })));
@@ -691,6 +720,7 @@ export function Fulfilment() {
       }
     };
     const printed: { platform: Plat; id: string; tracking: string | null }[] = [];
+    const allProblems: string[] = [];
     // one PDF for everything; if one marketplace only sends web-page labels, open those separately
     const separate = await open(targets);
     if (separate) {
@@ -702,8 +732,16 @@ export function Fulfilment() {
     const rows = printed
       .filter((x) => !seen.has(`${x.platform}:${x.id}`) && seen.add(`${x.platform}:${x.id}`))
       .map((x) => ({ ...x, items: orders?.find((o) => o.platform === x.platform && o.id === x.id)?.items ?? [] }));
-    if (rows.length) {
-      const p: Packing = { at: new Date().toISOString(), rows, separate: separate ?? null };
+    // orders you chose that didn't get a label: keep them on the list with the reason
+    const missing = targets
+      .filter((t) => !seen.has(`${t.platform}:${t.id}`))
+      .map((t) => ({
+        ...t,
+        reason: allProblems.find((x) => x.includes(t.id))?.replace(`${t.id}: `, "") ?? "the marketplace didn't send a label for this order — try Print labels again in a few minutes",
+        items: orders?.find((o) => o.platform === t.platform && o.id === t.id)?.items ?? [],
+      }));
+    if (rows.length || missing.length) {
+      const p: Packing = { at: new Date().toISOString(), rows, separate: separate ?? null, missing };
       setPacking(p);
       writeJSON(PACK_KEY, p);
       setShowPacking(true);
@@ -797,7 +835,8 @@ export function Fulfilment() {
                 {refreshedAt && !refreshing && <span className="self-center text-[10px] text-slate-400">Updated {refreshedAt.toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })}</span>}
                 {packing && (
                   <Button size="sm" variant="outline" onClick={() => setShowPacking(true)} title="What to pack, in the same order as the last airway bills you printed">
-                    <ClipboardCheck /> Packing list ({packing.rows.length})
+                    <ClipboardCheck /> Packing list ({packing.rows.length}
+                    {packing.missing?.length ? <span className="text-red-600"> + {packing.missing.length} not printed</span> : null})
                   </Button>
                 )}
                 {stage === "process" ? (

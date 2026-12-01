@@ -110,6 +110,29 @@ interface DocResult {
   selectable_shipping_document_type?: string[];
 }
 
+/**
+ * Batch label calls: when every order in the batch fails, Shopee answers with an error
+ * (common.batch_api_all_failed) but still lists each order's own reason — read those instead of giving up.
+ */
+async function batchCall(call: () => Promise<{ response?: { result_list?: DocResult[] } }>): Promise<DocResult[]> {
+  try {
+    return (await call()).response?.result_list ?? [];
+  } catch (e) {
+    const list = e instanceof ShopeeError ? (e.response as { result_list?: DocResult[] } | undefined)?.result_list : undefined;
+    if (e instanceof ShopeeError && /batch_api_all_failed/i.test(e.code) && list?.length) return list;
+    throw e;
+  }
+}
+
+/** Shopee's per-order label errors in plain words. */
+function docReason(x: DocResult) {
+  const t = `${x.fail_error ?? ""} ${x.fail_message ?? ""}`;
+  if (/cancel/i.test(t)) return `${x.order_sn}: the order was cancelled`;
+  if (/not.?(yet|ready)|status|tracking|arrange|init/i.test(t)) return `${x.order_sn}: not ready to print yet (${x.fail_message || x.fail_error}) — arrange the shipment first or try again in a few minutes`;
+  if (/shipped|picked|handover|ship_already/i.test(t)) return `${x.order_sn}: already handed to the courier — no label needed`;
+  return `${x.order_sn}: ${x.fail_message || x.fail_error || "not ready"}`;
+}
+
 /** Merge several PDFs into one (labels for different couriers come back separately). */
 export async function mergePdfs(parts: ArrayBuffer[]): Promise<ArrayBuffer> {
   if (parts.length === 1) return parts[0];
@@ -134,7 +157,7 @@ export async function labelsShopee(ws: string, orderSns: string[]): Promise<Labe
   const shopId = Number(row.shop_id);
   const token = await shopeeToken(cfg, row);
   const problems: string[] = [];
-  const reason = (r: DocResult) => `${r.order_sn}: ${r.fail_message || r.fail_error || "not ready"}`;
+  const reason = docReason;
 
   // 1. tracking numbers (only exist once the shipment is arranged)
   const list: { order_sn: string; tracking_number: string }[] = [];
@@ -177,16 +200,12 @@ export async function labelsShopee(ws: string, orderSns: string[]): Promise<Labe
   const bundles: { sns: string[]; pdf: ArrayBuffer }[] = [];
   const single = new Map<string, ArrayBuffer>();
   for (const [type, batch] of groups) {
-    const created = await shopPost<{ response?: { result_list?: DocResult[] } }>(
-      cfg,
-      "/api/v2/logistics/create_shipping_document",
-      { order_list: batch, shipping_document_type: type },
-      token,
-      shopId,
+    const created = await batchCall(() =>
+      shopPost<{ response?: { result_list?: DocResult[] } }>(cfg, "/api/v2/logistics/create_shipping_document", { order_list: batch, shipping_document_type: type }, token, shopId),
     );
-    // a label that was created before is fine — anything else is a real failure
+    // a label that was created before is fine (it's simply downloaded again) — anything else is a real failure
     const failed = new Set(
-      (created.response?.result_list ?? [])
+      created
         .filter((x) => x.fail_error && !/already|exist|created/i.test(`${x.fail_error} ${x.fail_message}`))
         .map((x) => {
           problems.push(reason(x));
@@ -196,18 +215,24 @@ export async function labelsShopee(ws: string, orderSns: string[]): Promise<Labe
     let pending = batch.filter((o) => !failed.has(o.order_sn));
     const ready: string[] = [];
     for (let i = 0; i < 20 && pending.length; i++) {
-      const r = await shopPost<{ response?: { result_list?: DocResult[] } }>(
-        cfg,
-        "/api/v2/logistics/get_shipping_document_result",
-        { order_list: pending.map((o) => ({ order_sn: o.order_sn })), shipping_document_type: type },
-        token,
-        shopId,
+      const results = await batchCall(() =>
+        shopPost<{ response?: { result_list?: DocResult[] } }>(
+          cfg,
+          "/api/v2/logistics/get_shipping_document_result",
+          { order_list: pending.map((o) => ({ order_sn: o.order_sn })), shipping_document_type: type },
+          token,
+          shopId,
+        ),
       );
-      for (const x of r.response?.result_list ?? []) {
+      const gone = new Set<string>();
+      for (const x of results) {
         if (x.status === "READY") ready.push(x.order_sn);
-        else if (x.status === "FAILED") problems.push(reason(x));
+        else if (x.status === "FAILED" || (x.fail_error && x.status !== "PROCESSING")) {
+          problems.push(reason(x));
+          gone.add(x.order_sn);
+        }
       }
-      const done = new Set((r.response?.result_list ?? []).filter((x) => x.status === "READY" || x.status === "FAILED").map((x) => x.order_sn));
+      const done = new Set([...results.filter((x) => x.status === "READY").map((x) => x.order_sn), ...gone]);
       pending = pending.filter((o) => !done.has(o.order_sn));
       if (pending.length) await sleep(1500);
     }

@@ -142,7 +142,15 @@ export async function sendPackingEmail(
         problemsCarry.push(`Not-shipped-yet parcels: ${labelErrText(e)}`);
       }
     }
-    if (todo.length) parts.push(await buildLabels(ws, ref(todo), paper));
+    if (todo.length) {
+      try {
+        parts.push(await buildLabels(ws, ref(todo), paper));
+      } catch (e) {
+        // still send whatever did print (e.g. the not-shipped-yet parcels); say what's missing
+        if (!parts.length) throw e;
+        problemsCarry.push(`New orders: ${labelErrText(e)}`);
+      }
+    }
     const pdfs = parts.map((b) => b.pdf).filter((x): x is ArrayBuffer => !!x);
     const merged = await sortByOrderId(pdfs.length > 1 ? await mergePdfs(pdfs) : (pdfs[0] ?? null), parts.flatMap((b) => b.sequence));
     const bundle = {
