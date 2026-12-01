@@ -30,6 +30,12 @@ interface UIState {
   firstPerson: boolean;
   /** open the employee panel on this tab (e.g. "chat" when you walk up to someone) */
   panelTab: string | null;
+  /** guided tour through every department */
+  tour: boolean;
+  /** photo mode: menus hidden for a clean picture */
+  photo: boolean;
+  /** bump to save a picture of the 3D view */
+  snap: number;
   cameraCommand: { kind: "rotate"; dir: 1 | -1; n: number } | { kind: "zoom"; dir: 1 | -1; n: number } | { kind: "reset"; n: number } | { kind: "save"; n: number } | { kind: "focus"; x: number; z: number; zoom?: number; n: number } | null;
   toasts: Toast[];
   set(patch: Partial<UIState>): void;
@@ -58,6 +64,9 @@ export const useUI = create<UIState>()((set) => ({
   companyFilter: "all",
   firstPerson: false,
   panelTab: null,
+  tour: false,
+  photo: false,
+  snap: 0,
   cameraCommand: null,
   toasts: [],
   set: (patch) => set(patch),

@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoBar, TourCaption } from "@/components/office/Tour";
 import { PayoutCheck } from "@/components/hud/PayoutCheck";
 import { PriceStudio } from "@/components/hud/PriceStudio";
 import { BusinessTracker } from "@/components/hud/BusinessTracker";
@@ -117,6 +118,22 @@ export default function OfficeApp() {
   const [gl, setGl] = useState(true);
   const [email, setEmail] = useState<string | null>(null);
   const selected = useUI((s) => s.selectedEmployeeId);
+  const photo = useUI((s) => s.photo);
+  const tour = useUI((s) => s.tour);
+  // P: photo mode (menus hidden) · Esc: end the tour / photo mode
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      const ui = useUI.getState();
+      if (ui.dialog) return;
+      if (e.key === "p" || e.key === "P") ui.set({ photo: !ui.photo });
+      else if (e.key === "Escape" && ui.photo) ui.set({ photo: false });
+      else if (e.key === "Escape" && ui.tour) ui.set({ tour: false });
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   useSimBridge();
   useThemeClass();
@@ -254,7 +271,9 @@ export default function OfficeApp() {
       <div className="absolute inset-0">
         <OfficeScene />
       </div>
-      <div className="pointer-events-none absolute inset-0">
+      <PhotoBar />
+      <TourCaption />
+      <div className={photo || tour ? "hidden" : "pointer-events-none absolute inset-0"}>
         <TopBar authLabel={authLabel} />
         <Toolbar />
         <NotificationsPanel />

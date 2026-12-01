@@ -1,5 +1,6 @@
 "use client";
 
+import { Snapshot, TourRig } from "./Tour";
 import { FirstPersonRig } from "./FirstPerson";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -284,7 +285,7 @@ function CameraRig() {
       const el = e.target as HTMLElement;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
       const ui = useUI.getState();
-      if ((e.key === "v" || e.key === "V") && !ui.dialog) ui.set({ firstPerson: true, mode: "live", selectedFurnitureId: null });
+      if ((e.key === "v" || e.key === "V") && !ui.dialog) ui.set({ firstPerson: true, tour: false, mode: "live", selectedFurnitureId: null });
       else if (e.key === "q" || e.key === "Q") ui.camera({ kind: "rotate", dir: -1 });
       else if (e.key === "e" || e.key === "E") ui.camera({ kind: "rotate", dir: 1 });
       else if (e.key === "+" || e.key === "=") ui.camera({ kind: "zoom", dir: 1 });
@@ -760,6 +761,7 @@ export default function OfficeScene() {
   const held = useUI((s) => s.heldId);
   const dragging = useUI((s) => s.draggingFurniture);
   const firstPerson = useUI((s) => s.firstPerson);
+  const tour = useUI((s) => s.tour);
   const rotateSelected = useOffice((s) => s.moveFurniture);
   const lm = useLightMode(settings.lighting);
   const night = lm !== "day";
@@ -807,6 +809,8 @@ export default function OfficeScene() {
     >
       {firstPerson ? (
         <FirstPersonRig />
+      ) : tour ? (
+        <TourRig />
       ) : (
         <>
       <OrthographicCamera makeDefault position={CENTER.clone().add(ISO_OFFSET).toArray()} zoom={18} near={-200} far={400} />
@@ -830,14 +834,15 @@ export default function OfficeScene() {
       <Lighting lm={lm} />
       <Rain />
       <Suspense fallback={null}>
-        <Building walls={firstPerson ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
+        <Building walls={firstPerson || tour ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
         <FurnitureLayer night={night} brands={brands} />
         <Agents />
         <FestiveDecor night={night} />
         <BirthdayDecor />
         <OfficeFx />
         <InteractionPlane />
-        {!firstPerson && <Labels />}
+        {!firstPerson && !tour && <Labels />}
+        <Snapshot />
       </Suspense>
     </Canvas>
   );

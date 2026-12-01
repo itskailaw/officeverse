@@ -1,0 +1,204 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { PerspectiveCamera } from "@react-three/drei";
+import { create } from "zustand";
+import { getSim } from "@/lib/office/runtime";
+import { useUI } from "@/lib/store/ui-store";
+import { useOffice } from "@/lib/store/office-store";
+import { ROOMS } from "@/lib/office/layout";
+
+/** Tour stops: where to stand, and what to say about the room. */
+const STOPS: { room: string; title?: string; text: string; at?: [number, number] }[] = [
+  { room: "reception", text: "Welcome! Nadia runs the front desk — visitors, deliveries and the office day.", at: [4.5, 22] },
+  { room: "kopitiam", text: "Kopitiam Pantry — kopi, teh tarik and the best gossip in the building." },
+  { room: "game", text: "Game Room — basketball, ping-pong, foosball and arcade breaks between tasks." },
+  { room: "artides", text: "Artides Home — cabinetry projects, quotations, materials and client follow-ups." },
+  { room: "amare", text: "Amare Localization — translation, subtitles and language QA in English, Chinese and Malay." },
+  { room: "it", text: "IT Lab — Ken keeps the integrations, background jobs and system health running." },
+  { room: "wgs", text: "Water Guardian Solution — Shopee & Lazada orders, packing, stock, ads and customer service." },
+  { room: "finance", text: "Finance & Strategy — profit, payouts, pricing and business analysis." },
+  { room: "marketing", text: "Marketing & Creative Studio — listings, campaigns, social media and video." },
+  { room: "boardroom", text: "Boardroom “Kinabalu” — team meetings, with minutes and action items." },
+  { room: "ceo", title: "CEO Suite", text: "And this is where it all comes together — the CEO's office." },
+];
+const SPEED = 2.2;
+const PAUSE = 4.5;
+const EYE = 2.2; // a little above head height, so the guide sees over desks and partitions
+
+type TourState = { index: number; total: number; title: string; text: string; walking: boolean };
+export const useTour = create<TourState & { set: (p: Partial<TourState>) => void }>((set) => ({
+  index: 0,
+  walking: false,
+  total: STOPS.length,
+  title: "",
+  text: "",
+  set: (p) => set(p),
+}));
+
+/** Guided tour: the camera walks from the lobby through every department to the CEO Suite, pausing at each with a caption. */
+export function TourRig() {
+  const cam = useRef<THREE.PerspectiveCamera>(null);
+  const departments = useOffice((s) => s.departments);
+  const size = useThree((s) => s.size);
+  const st = useRef({ seg: 0, t: 0, pause: PAUSE, stop: 0, yaw: 0, base: 0 });
+  // the whole route, as one polyline with the index where each stop starts
+  const route = useMemo(() => {
+    const sim = getSim();
+    const pts: THREE.Vector3[] = [];
+    const stopAt: number[] = [];
+    let prev: { x: number; z: number } | null = null;
+    for (const s of STOPS) {
+      const r = ROOMS.find((x) => x.id === s.room);
+      if (!r) continue;
+      const to = s.at ? { x: s.at[0], z: s.at[1] } : { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+      if (!prev) {
+        pts.push(new THREE.Vector3(to.x, EYE, to.z));
+      } else {
+        const p = sim.pathBetween(prev, to) ?? [prev, to];
+        for (const q of p.slice(1)) pts.push(new THREE.Vector3(q.x, EYE, q.z));
+      }
+      stopAt.push(pts.length - 1);
+      prev = to;
+    }
+    return { pts, stopAt };
+  }, []);
+  useEffect(() => {
+    const [a, b] = route.pts;
+    if (a && b) st.current.yaw = st.current.base = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+  }, [route]);
+
+  useEffect(() => {
+    const s = STOPS[0];
+    useTour.getState().set({ index: 0, total: STOPS.length, title: titleOf(s, departments), text: s.text, walking: false });
+    return () => useTour.getState().set({ title: "", text: "", walking: false });
+  }, [departments]);
+
+  useFrame((_, dt) => {
+    const c = cam.current;
+    const { pts, stopAt } = route;
+    if (!c || pts.length < 2) return;
+    const s = st.current;
+    const d = Math.min(dt, 0.05);
+    const at = pts[Math.min(s.seg, pts.length - 1)];
+    if (s.pause > 0) {
+      // standing at a stop: look around the room slowly
+      s.pause -= d;
+      c.position.lerp(at, Math.min(1, d * 4));
+      // sway gently either side of the way we came in, rather than spinning into a wall
+      const k = 1 - s.pause / PAUSE;
+      const want = s.base + Math.sin(k * Math.PI * 2) * 0.55;
+      s.yaw += (want - s.yaw) * Math.min(1, d * 2.5);
+      if (s.pause <= 0) {
+        if (s.stop >= STOPS.length - 1) return useUI.getState().set({ tour: false });
+        s.stop++;
+        const n = STOPS[s.stop];
+        useTour.getState().set({ index: s.stop, title: titleOf(n, departments), text: n.text, walking: true });
+      }
+    } else {
+      const a = pts[s.seg];
+      const b = pts[s.seg + 1];
+      if (!b) return useUI.getState().set({ tour: false });
+      const len = Math.max(0.01, a.distanceTo(b));
+      s.t += (SPEED * d) / len;
+      if (s.t >= 1) {
+        s.seg++;
+        s.t = 0;
+        if (stopAt[s.stop] === s.seg) {
+          s.pause = PAUSE;
+          s.base = s.yaw;
+          useTour.getState().set({ walking: false });
+        }
+      }
+      const p = a.clone().lerp(b, Math.min(1, s.t));
+      c.position.lerp(p, Math.min(1, d * 6));
+      const want = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+      let diff = want - s.yaw;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      s.yaw += diff * Math.min(1, d * 3);
+    }
+    c.rotation.set(-0.2, s.yaw, 0, "YXZ");
+  });
+  void size;
+  return <PerspectiveCamera ref={cam} makeDefault fov={70} near={0.05} far={400} position={route.pts[0]?.toArray() ?? [4.5, EYE, 22]} />;
+}
+
+function titleOf(s: (typeof STOPS)[number], departments: { id: string; name: string }[]) {
+  if (s.title) return s.title;
+  const r = ROOMS.find((x) => x.id === s.room);
+  return departments.find((d) => d.id === r?.departmentId)?.name ?? r?.name ?? "";
+}
+
+/** Caption and controls shown during the tour. */
+export function TourCaption() {
+  const on = useUI((s) => s.tour);
+  const { index, total, title, text, walking } = useTour();
+  if (!on || !title) return null;
+  if (walking)
+    return (
+      <div className="pointer-events-none absolute inset-x-0 bottom-20 z-30 flex justify-center px-4">
+        <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-slate-950/70 px-4 py-2 text-sm text-white shadow-xl backdrop-blur">
+          <span className="text-slate-300">Heading to</span>
+          <b>{title}</b>
+          <button type="button" onClick={() => useUI.getState().set({ tour: false })} className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold hover:bg-white/20">
+            End (Esc)
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-20 z-30 flex justify-center px-4">
+      <div key={index} className="ov-rise pointer-events-auto max-w-xl rounded-2xl bg-slate-950/75 px-5 py-3 text-center text-white shadow-2xl backdrop-blur">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-300">
+          Stop {index + 1} of {total}
+        </div>
+        <div className="mt-0.5 text-lg font-bold">{title}</div>
+        <div className="text-sm text-slate-200">{text}</div>
+        <button type="button" onClick={() => useUI.getState().set({ tour: false })} className="mt-2 rounded-lg bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20">
+          End tour (Esc)
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Saves a picture of the 3D view when `snap` changes (renders once more so the frame is there to copy). */
+export function Snapshot() {
+  const { gl, scene, camera } = useThree();
+  const snap = useUI((s) => s.snap);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    gl.render(scene, camera);
+    const url = gl.domElement.toDataURL("image/png");
+    const a = document.createElement("a");
+    const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).replace(/[^0-9]/g, "");
+    a.href = url;
+    a.download = `officeverse-${stamp}.png`;
+    a.click();
+    useUI.getState().toast("success", "📸 Picture saved to your downloads");
+  }, [snap]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+/** Photo mode bar: everything else is hidden. */
+export function PhotoBar() {
+  const on = useUI((s) => s.photo);
+  if (!on) return null;
+  return (
+    <div className="absolute right-3 top-3 z-50 flex items-center gap-2 rounded-2xl bg-slate-950/70 p-1.5 text-xs font-semibold text-white shadow-xl backdrop-blur">
+      <span className="px-2">📸 Photo mode</span>
+      <button type="button" onClick={() => useUI.getState().set({ snap: useUI.getState().snap + 1 })} className="rounded-xl bg-white px-3 py-1.5 text-slate-900 hover:bg-slate-100">
+        Save picture
+      </button>
+      <button type="button" onClick={() => useUI.getState().set({ photo: false })} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/20">
+        Done (P)
+      </button>
+    </div>
+  );
+}

@@ -335,6 +335,16 @@ export function CameraControls() {
         </button>
       ))}
       {walkBtn}
+      <button
+        className={cn("rounded-xl px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100", touch ? "h-11" : "h-9")}
+        title="Guided tour through every department"
+        onClick={() => setUI({ tour: true, firstPerson: false, selectedEmployeeId: null, mode: "live" })}
+      >
+        🎥 Tour
+      </button>
+      <button className={btn} title="Photo mode — hide the menus for a clean picture (P)" onClick={() => setUI({ photo: true })}>
+        📸
+      </button>
       <span className="mx-1 h-5 w-px bg-slate-200" />
       <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
         <RotateCcw />
