@@ -15,7 +15,7 @@ export function WalkHud({ touch }: { touch: boolean }) {
   const use = () => useFp.getState().set({ use: useFp.getState().use + 1 });
   return (
     <>
-      <div className={cn("pointer-events-none absolute left-1/2 top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow transition-colors", target ? "border-emerald-300 bg-emerald-300/40" : "border-white/80")} />
+      <div className={cn("pointer-events-none absolute left-1/2 top-1/2 z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 shadow transition-colors", target ? "border-[#6ee7b7] bg-[#6ee7b7]/40" : "border-white/80")} />
       {target && !game && (
         <button
           type="button"
@@ -23,7 +23,7 @@ export function WalkHud({ touch }: { touch: boolean }) {
           className="ov-pop pointer-events-auto absolute left-1/2 top-[calc(50%+28px)] z-20 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur"
           style={{ animationDuration: "0.25s" }}
         >
-          <kbd className="grid h-5 min-w-5 place-items-center rounded-md bg-white px-1 text-[11px] font-bold text-slate-900">{touch ? "Tap" : "E"}</kbd>
+          <kbd className="grid h-5 min-w-5 place-items-center rounded-md bg-white px-1 text-[11px] font-bold text-[#0f172a]">{touch ? "Tap" : "E"}</kbd>
           {target.verb[0].toUpperCase() + target.verb.slice(1)}
         </button>
       )}
@@ -38,7 +38,7 @@ export function WalkHud({ touch }: { touch: boolean }) {
           type="button"
           onClick={use}
           disabled={!target}
-          className="pointer-events-auto absolute bottom-[calc(10.5rem+env(safe-area-inset-bottom))] right-6 z-20 grid h-16 w-16 place-items-center rounded-full bg-white/85 text-sm font-bold text-slate-900 shadow-xl ring-1 ring-black/10 backdrop-blur active:scale-95 disabled:opacity-40"
+          className="pointer-events-auto absolute bottom-[calc(10.5rem+env(safe-area-inset-bottom))] right-6 z-20 grid h-16 w-16 place-items-center rounded-full bg-white/85 text-sm font-bold text-[#0f172a] shadow-xl ring-1 ring-black/10 backdrop-blur active:scale-95 disabled:opacity-40"
           aria-label="Use"
         >
           Use
@@ -205,12 +205,12 @@ function ParcelCatch({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-slate-950/50 backdrop-blur-[2px]">
-      <div className="ov-pop overflow-hidden rounded-2xl bg-slate-900 p-3 text-white shadow-2xl ring-2 ring-pink-500/60">
+      <div className="ov-pop overflow-hidden rounded-2xl bg-[#0f172a] p-3 text-white shadow-2xl ring-2 ring-pink-500/60">
         <div className="mb-2 flex items-center gap-3 text-sm font-bold">
           <span>📦 Parcel Catch</span>
           <span className="ml-auto tabular-nums">Score {score}</span>
-          <span className="tabular-nums text-pink-300">{left}s</span>
-          <button type="button" onClick={onClose} className="rounded-md px-1.5 text-slate-400 hover:text-white" aria-label="Close">
+          <span className="tabular-nums text-[#f9a8d4]">{left}s</span>
+          <button type="button" onClick={onClose} className="rounded-md px-1.5 text-[#94a3b8] hover:text-white" aria-label="Close">
             ✕
           </button>
         </div>
@@ -220,7 +220,7 @@ function ParcelCatch({ onClose }: { onClose: () => void }) {
             <div className="absolute inset-0 grid place-items-center rounded-xl bg-slate-950/70 text-center">
               <div>
                 <div className="text-3xl font-extrabold">{score} parcels</div>
-                <div className="text-sm text-slate-300">Best: {best}</div>
+                <div className="text-sm text-[#cbd5e1]">Best: {best}</div>
                 <div className="mt-3 flex justify-center gap-2">
                   <button type="button" onClick={() => (setOver(false), setScore(0), setRound((r) => r + 1))} className="rounded-lg bg-pink-500 px-3 py-1.5 text-sm font-bold">
                     Play again
@@ -233,7 +233,7 @@ function ParcelCatch({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </div>
-        <div className="mt-2 text-center text-[11px] text-slate-400">← → or mouse / finger to move · catch 🟧 Shopee and 🟦 Lazada parcels · dodge 💣 returns (−3)</div>
+        <div className="mt-2 text-center text-[11px] text-[#94a3b8]">← → or mouse / finger to move · catch 🟧 Shopee and 🟦 Lazada parcels · dodge 💣 returns (−3)</div>
       </div>
     </div>
   );
