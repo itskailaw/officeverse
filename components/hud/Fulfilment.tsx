@@ -164,12 +164,18 @@ function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void
         <div className="min-w-0 flex-1">
           <div className="text-sm font-semibold text-slate-900">Packing list — same order as your airway bills</div>
           <div className="text-[11px] text-slate-500">
-            Label #1 is the first page of the PDF. Click a parcel once it&apos;s packed. Printed{" "}
-            {new Date(packing.at).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+            {packing.rows.length ? (
+              <>
+                Label #1 is the first page of the PDF. Click a parcel once it&apos;s packed. Printed{" "}
+                {new Date(packing.at).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+              </>
+            ) : (
+              "No airway bills printed for these yet — go back and press Print labels."
+            )}
           </div>
         </div>
         <div className={cn("rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums", all ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700")}>
-          {all ? "All packed ✓" : `${done} / ${packing.rows.length} packed`}
+          {packing.rows.length ? (all ? "All packed ✓" : `${done} / ${packing.rows.length} packed`) : `${packing.missing?.length ?? 0} to print`}
         </div>
       </div>
       <div className="h-1 bg-slate-100">
@@ -221,7 +227,7 @@ function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void
         {!!packing.missing?.length && (
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
             <div className="text-xs font-semibold text-red-800">
-              Not printed ({packing.missing.length}) — no airway bill came back for these, so they&apos;re not in the PDF
+              No airway bill yet ({packing.missing.length}) — these aren&apos;t in your printed labels; print them before packing
             </div>
             {packing.missing.map((m) => (
               <div key={`${m.platform}:${m.id}`} className="mt-2 text-xs">
@@ -234,8 +240,9 @@ function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void
                 {m.items.length > 0 && (
                   <div className="text-slate-600">
                     {m.items.map((it, n) => (
-                      <span key={n} className="mr-2">
-                        {it.qty}× {displayOf(it, names).main}
+                      <span key={n} className="mr-3">
+                        <b>{it.qty}×</b> {displayOf(it, names).main}
+                        {displayOf(it, names).sub ? <span className="text-slate-400"> · {displayOf(it, names).sub}</span> : null}
                       </span>
                     ))}
                   </div>
@@ -554,6 +561,29 @@ export function Fulfilment() {
   const [packing, setPacking] = useState<Packing | null>(null);
   const [showPacking, setShowPacking] = useState(false);
   useEffect(() => setPacking(readJSON<Packing | null>(PACK_KEY, null)), []);
+  /**
+   * The packing list always covers every parcel in To ship: the ones with a printed airway bill first
+   * (in label order), then any without a label yet — so it never shows fewer parcels than you have to pack.
+   */
+  const fullPacking = useMemo<Packing | null>(() => {
+    const ship = (orders ?? []).filter((o) => o.stage === "ship");
+    if (!orders) return packing;
+    if (!ship.length) return null;
+    const inShip = new Set(ship.map((o) => `${o.platform}:${o.id}`));
+    const rows = (packing?.rows ?? [])
+      .filter((r) => inShip.has(`${r.platform}:${r.id}`))
+      .map((r) => ({ ...r, items: ship.find((o) => o.platform === r.platform && o.id === r.id)?.items ?? r.items }));
+    const printed = new Set(rows.map((r) => `${r.platform}:${r.id}`));
+    const missing = ship
+      .filter((o) => !printed.has(`${o.platform}:${o.id}`))
+      .map((o) => ({
+        platform: o.platform,
+        id: o.id,
+        items: o.items,
+        reason: packing?.missing?.find((m) => m.platform === o.platform && m.id === o.id)?.reason ?? "No airway bill printed yet — tick it and press Print labels",
+      }));
+    return { at: packing?.at ?? new Date().toISOString(), rows, separate: packing?.separate ?? null, missing };
+  }, [orders, packing]);
   const chooseSort = (v: Sort) => {
     setSort(v);
     try {
@@ -761,8 +791,8 @@ export function Fulfilment() {
         {role !== "owner" ? (
           <p className="p-6 text-sm text-slate-600">Only the workspace owner can arrange shipments and print labels.</p>
         ) : (
-          showPacking && packing ? (
-          <PackingList packing={packing} onBack={() => setShowPacking(false)} />
+          showPacking && fullPacking ? (
+          <PackingList packing={fullPacking} onBack={() => setShowPacking(false)} />
           ) : (
           <div className="flex h-full min-h-0 flex-col">
             <AutoArrangeBar />
@@ -833,10 +863,10 @@ export function Fulfilment() {
                   <RefreshCw className={cn(refreshing && "animate-spin")} /> {refreshing ? "Checking scans…" : "Refresh"}
                 </Button>
                 {refreshedAt && !refreshing && <span className="self-center text-[10px] text-slate-400">Updated {refreshedAt.toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })}</span>}
-                {packing && (
-                  <Button size="sm" variant="outline" onClick={() => setShowPacking(true)} title="What to pack, in the same order as the last airway bills you printed">
-                    <ClipboardCheck /> Packing list ({packing.rows.length}
-                    {packing.missing?.length ? <span className="text-red-600"> + {packing.missing.length} not printed</span> : null})
+                {fullPacking && (
+                  <Button size="sm" variant="outline" onClick={() => setShowPacking(true)} title="Everything in To ship — parcels with a printed airway bill first, in label order">
+                    <ClipboardCheck /> Packing list ({fullPacking.rows.length + (fullPacking.missing?.length ?? 0)}
+                    {fullPacking.missing?.length ? <span className="text-red-600"> · {fullPacking.missing.length} no label</span> : null})
                   </Button>
                 )}
                 {stage === "process" ? (
