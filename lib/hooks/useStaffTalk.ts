@@ -165,7 +165,7 @@ async function makeVisit(id: string, text: string, action: Visit["action"] = "la
       const dx = (a?.x ?? me.x) - me.x;
       const dz = (a?.z ?? me.z) - me.z;
       const d = Math.hypot(dx, dz) || 1;
-      sim.goToPoint(id, me.x + (dx / d) * 1.2, me.z + (dz / d) * 1.2, "summoned", Math.atan2(-dx, -dz));
+      sim.goToPoint(id, me.x + (dx / d) * 2, me.z + (dz / d) * 2, "summoned", Math.atan2(-dx, -dz));
     } else if (!sim.summonToCEO(id)) return;
     for (let i = 0; i < 120 && !arrived(id); i++) await wait(500);
     const name = useOffice.getState().employees.find((e) => e.id === id)?.name.split(" ")[0] ?? "Staff";
