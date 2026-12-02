@@ -54,3 +54,20 @@ test("invoices: made separately from stock in, from chosen deliveries plus manua
   assert.deepEqual(uninvoiced(inv, "BOTORU").map((r) => r.id), ["r2"]);
   assert.equal(invoiceOf(inv, "r1")?.no, "INV-202612-001");
 });
+
+test("invoice lines keep boxes as boxes (priced per box) and old pcs-only lines still work", async () => {
+  const { invoiceLines, invLine, invoiceTotal, makeLine } = await import("../lib/data/inventory.ts");
+  const lines = invoiceLines([
+    { id: "r1", date: "2026-12-01", supplier: "S", lines: [{ sku: "WFR", qty: 2, unit: "box", pcs: 40, price: 3.4 }, { sku: "WF", qty: 10, unit: "pcs", pcs: 10, price: 21 }] },
+    { id: "r2", date: "2026-12-02", supplier: "S", lines: [{ sku: "WFR", qty: 3, unit: "box", pcs: 60, price: 3.4 }] },
+  ]);
+  const wfr = invLine(lines.find((l) => l.sku === "WFR")!);
+  assert.deepEqual([wfr.qty, wfr.unit, wfr.unitPrice, wfr.pcs, wfr.amount], [5, "box", 68, 100, 340]);
+  assert.equal(invoiceTotal({ lines }), 550);
+  // an invoice made before units existed
+  assert.deepEqual(invLine({ sku: "MB", pcs: 60, price: 13 }), { unit: "pcs", qty: 60, unitPrice: 13, pcs: 60, amount: 780 });
+  // keyed in by box without knowing the box size
+  const l = makeLine("SEAL TAPE", 2, "box", 27.5);
+  assert.deepEqual([invLine(l).amount, invLine(l).pcs], [55, null]);
+  assert.equal(invLine(makeLine("SH", 3, "box", 190, 10)).pcs, 30);
+});

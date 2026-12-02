@@ -37,6 +37,14 @@ export interface InvoiceLine {
   sku: string;
   /** description (optional) */
   desc?: string;
+  /** quantity in its unit (pcs or boxes); older invoices only have pcs */
+  qty?: number;
+  unit?: Unit;
+  /** pieces in one box (box lines) */
+  perBox?: number;
+  /** RM per unit (per piece, or per box) */
+  unitPrice?: number;
+  /** pieces (0 when boxes of unknown size) */
   pcs: number;
   /** RM per piece */
   price: number;
@@ -131,22 +139,41 @@ export function invoiceOf(inv: Inventory, receiptId: string) {
   return (inv.invoices ?? []).find((i) => i.receiptIds.includes(receiptId));
 }
 
-/** Invoice lines from deliveries (same SKU at the same price merged) plus lines keyed in by hand. */
+/** A line as shown on the invoice: quantity in its own unit, the price per that unit, the amount. */
+export function invLine(l: InvoiceLine) {
+  const unit: Unit = l.unit ?? "pcs";
+  const qty = l.qty ?? l.pcs;
+  const unitPrice = l.unitPrice ?? (unit === "box" && l.perBox ? l.price * l.perBox : l.price);
+  const pcs = unit === "box" ? (l.perBox ? Math.round(qty * l.perBox) : l.pcs || null) : qty;
+  return { unit, qty, unitPrice, pcs, amount: money(qty * unitPrice) };
+}
+
+/** Build a line from what's typed: quantity + unit (+ pcs per box) and the price per unit. */
+export function makeLine(sku: string, qty: number, unit: Unit, unitPrice: number, perBox?: number, desc?: string): InvoiceLine {
+  const pb = unit === "box" && perBox && perBox > 0 ? perBox : undefined;
+  const pcs = unit === "box" ? (pb ? Math.round(qty * pb) : 0) : qty;
+  const price = unit === "box" ? (pb ? unitPrice / pb : 0) : unitPrice;
+  return { sku: sku.trim(), desc: desc?.trim() || undefined, qty, unit, perBox: pb, unitPrice, pcs, price };
+}
+
+/** Invoice lines from deliveries (same SKU, unit, box size and price merged) plus lines keyed in by hand. */
 export function invoiceLines(receipts: Receipt[], manual: InvoiceLine[] = [], skus: InvSku[] = []): InvoiceLine[] {
   const rows = new Map<string, InvoiceLine>();
   for (const r of receipts)
     for (const l of r.lines) {
-      const k = `${l.sku}|${l.price}`;
-      const row = rows.get(k) ?? { sku: l.sku, desc: skus.find((s) => s.sku === l.sku)?.name, pcs: 0, price: l.price };
+      const perBox = l.unit === "box" && l.qty > 0 ? l.pcs / l.qty : undefined;
+      const k = `${l.sku}|${l.unit}|${perBox ?? ""}|${l.price}`;
+      const row = rows.get(k) ?? { sku: l.sku, desc: skus.find((s) => s.sku === l.sku)?.name, qty: 0, unit: l.unit, perBox, unitPrice: perBox ? money(l.price * perBox) : l.price, pcs: 0, price: l.price };
+      row.qty = (row.qty ?? 0) + l.qty;
       row.pcs += l.pcs;
       rows.set(k, row);
     }
   const order = new Map(skus.map((s, i) => [s.sku, i]));
   const fromStock = [...rows.values()].sort((a, b) => (order.get(a.sku) ?? 999) - (order.get(b.sku) ?? 999) || a.price - b.price);
-  return [...fromStock, ...manual.filter((l) => l.sku.trim() && l.pcs > 0).map((l) => ({ ...l, sku: l.sku.trim() }))];
+  return [...fromStock, ...manual.filter((l) => l.sku.trim() && invLine(l).qty > 0).map((l) => ({ ...l, sku: l.sku.trim() }))];
 }
 
-export const invoiceTotal = (i: Pick<SupplierInvoice, "lines">) => money(i.lines.reduce((a, l) => a + lineAmount(l), 0));
+export const invoiceTotal = (i: Pick<SupplierInvoice, "lines">) => money(i.lines.reduce((a, l) => a + invLine(l).amount, 0));
 
 /** Next invoice number for a date: INV-YYYYMM-001, -002, … */
 export function nextInvoiceNo(inv: Inventory, date: string) {

@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, Download, FileText, PackagePlus, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Download, FileText, PackagePlus, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { emptyInventory, invoiceLines, invoiceOf, invoiceTotal, lineAmount, nextInvoiceNo, receiptTotal, toPcs, uninvoiced, type Inventory, type InvoiceLine, type InvSku, type Receipt, type ReceiptLine, type SupplierInvoice, type Unit } from "@/lib/data/inventory";
+import { emptyInventory, invLine, invoiceLines, invoiceOf, invoiceTotal, makeLine, nextInvoiceNo, receiptTotal, toPcs, uninvoiced, type Inventory, type InvoiceLine, type InvSku, type Receipt, type ReceiptLine, type SupplierInvoice, type Unit } from "@/lib/data/inventory";
 
 const RM = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const klToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -331,8 +331,117 @@ function Invoices({ inv, save, toast }: { inv: Inventory; save: (i: Inventory) =
   );
 }
 
-type ManualDraft = { sku: string; desc: string; pcs: string; price: string };
-const blankManual = (): ManualDraft => ({ sku: "", desc: "", pcs: "", price: "" });
+// one editable invoice line: quantity in pcs or boxes, price per that unit
+type LineDraft = { sku: string; desc: string; qty: string; unit: Unit; perBox: string; unitPrice: string };
+const blankDraft = (): LineDraft => ({ sku: "", desc: "", qty: "", unit: "pcs", perBox: "", unitPrice: "" });
+const toDraft = (l: InvoiceLine): LineDraft => {
+  const v = invLine(l);
+  return { sku: l.sku, desc: l.desc ?? "", qty: String(v.qty), unit: v.unit, perBox: l.perBox ? String(l.perBox) : "", unitPrice: String(Math.round(v.unitPrice * 10000) / 10000) };
+};
+const fromDraft = (d: LineDraft) => makeLine(d.sku, Number(d.qty) || 0, d.unit, Number(d.unitPrice) || 0, Number(d.perBox) || undefined, d.desc);
+const qtyText = (l: InvoiceLine) => {
+  const v = invLine(l);
+  return `${v.qty.toLocaleString("en-MY")} ${v.unit === "box" ? (v.qty === 1 ? "box" : "boxes") : v.qty === 1 ? "pc" : "pcs"}`;
+};
+
+function LinesEditor({ drafts, setDrafts, inv, listId }: { drafts: LineDraft[]; setDrafts: (f: (d: LineDraft[]) => LineDraft[]) => void; inv: Inventory; listId: string }) {
+  const skuOf = (code: string) => inv.skus.find((s) => s.sku.toLowerCase() === code.trim().toLowerCase());
+  const set = (i: number, p: Partial<LineDraft>) => setDrafts((ds) => ds.map((d, j) => (j === i ? { ...d, ...p } : d)));
+  return (
+    <>
+      {drafts.length > 0 && (
+        <table className="mb-1 w-full text-xs">
+          <thead className="text-[10px] uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="pb-1 text-left font-medium">SKU / item</th>
+              <th className="pb-1 text-left font-medium">Description</th>
+              <th className="pb-1 text-left font-medium">Qty</th>
+              <th className="pb-1 text-left font-medium">Unit</th>
+              <th className="pb-1 text-left font-medium">RM / unit</th>
+              <th className="pb-1 text-right font-medium">Amount</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {drafts.map((d, i) => {
+              const s = skuOf(d.sku);
+              const amt = (Number(d.qty) || 0) * (Number(d.unitPrice) || 0);
+              return (
+                <tr key={i}>
+                  <td className="py-1 pr-2">
+                    <input
+                      list={listId}
+                      value={d.sku}
+                      onChange={(e) => {
+                        const k = skuOf(e.target.value);
+                        const perBox = d.perBox || (k?.pcsPerBox ? String(k.pcsPerBox) : "");
+                        const price = k?.price != null ? (d.unit === "box" ? (Number(perBox) ? k.price * Number(perBox) : "") : k.price) : "";
+                        set(i, { sku: e.target.value, desc: d.desc || k?.name || "", perBox, unitPrice: d.unitPrice || (price === "" ? "" : String(Math.round(Number(price) * 100) / 100)) });
+                      }}
+                      placeholder="e.g. WF or Delivery"
+                      className={cn(inp, "w-32")}
+                    />
+                  </td>
+                  <td className="py-1 pr-2">
+                    <input value={d.desc} onChange={(e) => set(i, { desc: e.target.value })} placeholder="optional" className={cn(inp, "w-40")} />
+                  </td>
+                  <td className="py-1 pr-2">
+                    <input type="number" min={0} inputMode="decimal" value={d.qty} onChange={(e) => set(i, { qty: e.target.value })} className={cn(inp, "w-16")} />
+                  </td>
+                  <td className="py-1 pr-2 whitespace-nowrap">
+                    <div className="inline-flex rounded-md border border-slate-200 p-0.5">
+                      {(["pcs", "box"] as const).map((u) => (
+                        <button
+                          type="button"
+                          key={u}
+                          onClick={() => {
+                            if (u === d.unit) return;
+                            const pb = Number(d.perBox || s?.pcsPerBox || 0);
+                            const up = Number(d.unitPrice);
+                            // keep the same money per piece when switching units (if the box size is known)
+                            const unitPrice = up && pb ? String(Math.round((u === "box" ? up * pb : up / pb) * 10000) / 10000) : d.unitPrice;
+                            set(i, { unit: u, perBox: d.perBox || (s?.pcsPerBox ? String(s.pcsPerBox) : ""), unitPrice });
+                          }}
+                          className={cn("rounded px-2 py-0.5 text-[11px] font-medium", d.unit === u ? "bg-sky-500 text-white" : "text-slate-500")}
+                        >
+                          {u}
+                        </button>
+                      ))}
+                    </div>
+                    {d.unit === "box" && (
+                      <label className="ml-1 inline-flex items-center gap-1 text-[10px] text-slate-500">
+                        ×
+                        <input type="number" min={1} inputMode="numeric" value={d.perBox} onChange={(e) => set(i, { perBox: e.target.value })} placeholder="pcs" className={cn(inp, "h-7 w-12 px-1 text-[11px]")} aria-label="Pieces in one box" />
+                        pcs/box
+                      </label>
+                    )}
+                  </td>
+                  <td className="py-1 pr-2">
+                    <input type="number" min={0} step="0.01" inputMode="decimal" value={d.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })} placeholder="0.00" className={cn(inp, "w-20 text-right")} />
+                    <span className="ml-1 text-[10px] text-slate-500">/{d.unit === "box" ? "box" : "pc"}</span>
+                  </td>
+                  <td className="py-1 text-right font-medium tabular-nums">{Number(d.qty) > 0 ? RM(amt) : ""}</td>
+                  <td className="py-1 pl-1 text-right">
+                    <button onClick={() => setDrafts((ds) => ds.filter((_, j) => j !== i))} className="text-slate-300 hover:text-red-600" aria-label="Remove line">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <datalist id={listId}>
+        {inv.skus.map((s) => (
+          <option key={s.sku} value={s.sku}>
+            {s.name ?? ""}
+          </option>
+        ))}
+      </datalist>
+    </>
+  );
+}
 
 function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; save: (i: Inventory) => void; toast: Toast; onDone: (id: string) => void; onCancel: () => void }) {
   const pending = uninvoiced(inv);
@@ -341,14 +450,12 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
   const [date, setDate] = useState(klToday());
   const [no, setNo] = useState("");
   const [skip, setSkip] = useState<Set<string>>(new Set());
-  const [manual, setManual] = useState<ManualDraft[]>([]);
+  const [manual, setManual] = useState<LineDraft[]>([]);
   const deliveries = uninvoiced(inv, supplier.trim());
   const chosen = deliveries.filter((r) => !skip.has(r.id));
-  const manualLines: InvoiceLine[] = manual.map((m) => ({ sku: m.sku, desc: m.desc.trim() || undefined, pcs: Number(m.pcs) || 0, price: Number(m.price) || 0 }));
-  const lines = invoiceLines(chosen, manualLines, inv.skus);
+  const lines = invoiceLines(chosen, manual.map(fromDraft), inv.skus);
   const total = invoiceTotal({ lines });
   const autoNo = nextInvoiceNo(inv, date);
-  const setM = (i: number, p: Partial<ManualDraft>) => setManual((ms) => ms.map((m, j) => (j === i ? { ...m, ...p } : m)));
 
   const create = () => {
     const sup = supplier.trim();
@@ -358,7 +465,7 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
     if ((inv.invoices ?? []).some((i) => i.no === number)) return toast("error", `Invoice ${number} already exists`);
     const invoice: SupplierInvoice = { id: `iv-${Date.now().toString(36)}`, no: number, supplier: sup, date, receiptIds: chosen.map((r) => r.id), lines };
     save({ ...inv, suppliers: inv.suppliers.includes(sup) ? inv.suppliers : [...inv.suppliers, sup], invoices: [...(inv.invoices ?? []), invoice] });
-    toast("success", `Invoice ${number} created — ${RM(total)}`);
+    toast("success", `Invoice ${number} created — ${RM(total)}. You can still edit it.`);
     onDone(invoice.id);
   };
 
@@ -423,7 +530,7 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
                 <span className="w-20 shrink-0 tabular-nums text-slate-500">{new Date(`${r.date}T12:00:00+08:00`).toLocaleDateString("en-MY", { day: "numeric", month: "short" })}</span>
                 <span className="min-w-0 flex-1 text-slate-700">
                   {r.ref && <b className="mr-1">{r.ref}</b>}
-                  {r.lines.map((l) => `${l.sku} ×${l.pcs}`).join(", ")}
+                  {r.lines.map((l) => `${l.sku} ${l.unit === "box" ? `${l.qty} box` : `×${l.pcs}`}`).join(", ")}
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums">{RM(receiptTotal(r))}</span>
               </label>
@@ -432,53 +539,9 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
         )}
 
         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Extra lines (keyed in by hand)</div>
-        {manual.length > 0 && (
-          <table className="mb-1 w-full text-xs">
-            <thead className="text-[10px] uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="pb-1 text-left font-medium">SKU / item</th>
-                <th className="pb-1 text-left font-medium">Description</th>
-                <th className="pb-1 text-left font-medium">Pcs</th>
-                <th className="pb-1 text-left font-medium">RM / pc</th>
-                <th className="pb-1 text-right font-medium">Amount</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {manual.map((m, i) => (
-                <tr key={i}>
-                  <td className="py-1 pr-2">
-                    <input list="ov-skus-inv" value={m.sku} onChange={(e) => setM(i, { sku: e.target.value, price: m.price || String(inv.skus.find((s) => s.sku === e.target.value)?.price ?? "") })} placeholder="e.g. WF or Delivery" className={cn(inp, "w-36")} />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input value={m.desc} onChange={(e) => setM(i, { desc: e.target.value })} placeholder="optional" className={cn(inp, "w-40")} />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input type="number" min={0} inputMode="decimal" value={m.pcs} onChange={(e) => setM(i, { pcs: e.target.value })} className={cn(inp, "w-20")} />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input type="number" min={0} step="0.01" inputMode="decimal" value={m.price} onChange={(e) => setM(i, { price: e.target.value })} placeholder="0.00" className={cn(inp, "w-20 text-right")} />
-                  </td>
-                  <td className="py-1 text-right font-medium tabular-nums">{Number(m.pcs) > 0 ? RM((Number(m.pcs) || 0) * (Number(m.price) || 0)) : ""}</td>
-                  <td className="py-1 pl-1 text-right">
-                    <button onClick={() => setManual((ms) => ms.filter((_, j) => j !== i))} className="text-slate-300 hover:text-red-600" aria-label="Remove line">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <datalist id="ov-skus-inv">
-          {inv.skus.map((s) => (
-            <option key={s.sku} value={s.sku}>
-              {s.name ?? ""}
-            </option>
-          ))}
-        </datalist>
+        <LinesEditor drafts={manual} setDrafts={setManual} inv={inv} listId="ov-skus-inv" />
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={() => setManual((ms) => [...ms, blankManual()])}>
+          <Button size="sm" variant="ghost" onClick={() => setManual((ms) => [...ms, blankDraft()])}>
             <Plus /> Add line
           </Button>
           <span className="ml-auto text-sm font-semibold text-slate-900">
@@ -495,13 +558,25 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
 
 function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: (i: Inventory) => void; invoice: SupplierInvoice; onBack: () => void }) {
   const company = useOffice((s) => s.companies.find((c) => c.id === "co-wgs")?.name) ?? "Water Guardian Solution";
+  const toast = useUI((s) => s.toast);
+  const [edit, setEdit] = useState<{ no: string; date: string; supplier: string; drafts: LineDraft[] } | null>(null);
   const total = invoiceTotal(iv);
-  const pcs = iv.lines.reduce((a, l) => a + l.pcs, 0);
+  const shown = iv.lines.map((l) => ({ l, v: invLine(l) }));
+  const allPcs = shown.every((x) => x.v.pcs != null);
+  const pcs = shown.reduce((a, x) => a + (x.v.pcs ?? 0), 0);
   const deliveries = inv.receipts.filter((r) => iv.receiptIds.includes(r.id)).sort((a, b) => a.date.localeCompare(b.date));
   const patch = (p: Partial<SupplierInvoice>) => save({ ...inv, invoices: (inv.invoices ?? []).map((x) => (x.id === iv.id ? { ...x, ...p } : x)) });
 
   const csv = () => {
-    const rows = [["Invoice", iv.no], ["Supplier", iv.supplier], ["Date", iv.date], [], ["SKU", "Description", "Pcs", "Price per pc (RM)", "Amount (RM)"], ...iv.lines.map((l) => [l.sku, l.desc ?? "", l.pcs, l.price.toFixed(2), lineAmount(l).toFixed(2)]), ["", "", "", "Total", total.toFixed(2)]];
+    const rows = [
+      ["Invoice", iv.no],
+      ["Supplier", iv.supplier],
+      ["Date", iv.date],
+      [],
+      ["SKU", "Description", "Qty", "Unit", "Pcs", "Price per unit (RM)", "Amount (RM)"],
+      ...shown.map(({ l, v }) => [l.sku, l.desc ?? "", v.qty, v.unit, v.pcs ?? "", v.unitPrice.toFixed(2), v.amount.toFixed(2)]),
+      ["", "", "", "", "", "Total", total.toFixed(2)],
+    ];
     const cell = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const url = URL.createObjectURL(new Blob(["﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
@@ -511,13 +586,71 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  if (edit) {
+    const lines = edit.drafts.filter((d) => d.sku.trim() && Number(d.qty) > 0).map(fromDraft);
+    const saveEdit = () => {
+      const no = edit.no.trim();
+      if (!no) return toast("error", "Enter the invoice number");
+      if ((inv.invoices ?? []).some((x) => x.id !== iv.id && x.no === no)) return toast("error", `Invoice ${no} already exists`);
+      if (!edit.supplier.trim()) return toast("error", "Enter the supplier");
+      if (!lines.length) return toast("error", "The invoice needs at least one line");
+      const sup = edit.supplier.trim();
+      save({
+        ...inv,
+        suppliers: inv.suppliers.includes(sup) ? inv.suppliers : [...inv.suppliers, sup],
+        invoices: (inv.invoices ?? []).map((x) => (x.id === iv.id ? { ...x, no, date: edit.date, supplier: sup, lines } : x)),
+      });
+      toast("success", `Invoice ${no} updated`);
+      setEdit(null);
+    };
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => setEdit(null)} className="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="h-3.5 w-3.5" /> Cancel
+          </button>
+          <span className="ml-auto text-sm font-semibold text-slate-900">Total {RM(invoiceTotal({ lines }))}</span>
+          <Button size="sm" onClick={saveEdit}>
+            <CheckCircle2 /> Save changes
+          </Button>
+        </div>
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Pencil className="h-4 w-4 text-sky-600" /> Edit invoice
+          </div>
+          <div className="mb-4 grid gap-2 sm:grid-cols-3">
+            <label className="text-[11px] font-medium text-slate-600">
+              Supplier
+              <input value={edit.supplier} onChange={(e) => setEdit({ ...edit, supplier: e.target.value })} className={cn(inp, "mt-1 w-full")} />
+            </label>
+            <label className="text-[11px] font-medium text-slate-600">
+              Invoice date
+              <input type="date" value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value || edit.date })} className={cn(inp, "mt-1 w-full")} />
+            </label>
+            <label className="text-[11px] font-medium text-slate-600">
+              Invoice no.
+              <input value={edit.no} onChange={(e) => setEdit({ ...edit, no: e.target.value })} className={cn(inp, "mt-1 w-full")} />
+            </label>
+          </div>
+          <LinesEditor drafts={edit.drafts} setDrafts={(f) => setEdit((e) => (e ? { ...e, drafts: f(e.drafts) } : e))} inv={inv} listId="ov-skus-edit" />
+          <Button size="sm" variant="ghost" onClick={() => setEdit({ ...edit, drafts: [...edit.drafts, blankDraft()] })}>
+            <Plus /> Add line
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <button onClick={onBack} className="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900">
           <ArrowLeft className="h-3.5 w-3.5" /> Invoices
         </button>
-        <Button size="sm" variant="outline" className="ml-auto" onClick={csv}>
+        <Button size="sm" variant="outline" className="ml-auto" onClick={() => setEdit({ no: iv.no, date: iv.date, supplier: iv.supplier, drafts: iv.lines.map(toDraft) })}>
+          <Pencil /> Edit
+        </Button>
+        <Button size="sm" variant="outline" onClick={csv}>
           <Download /> CSV
         </Button>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
@@ -560,19 +693,25 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
             <tr>
               <th className="py-1.5 text-left font-semibold">SKU</th>
               <th className="py-1.5 text-left font-semibold">Description</th>
-              <th className="py-1.5 text-right font-semibold">Pcs</th>
-              <th className="py-1.5 text-right font-semibold">RM / pc</th>
+              <th className="py-1.5 text-right font-semibold">Qty</th>
+              <th className="py-1.5 text-right font-semibold">Unit price (RM)</th>
               <th className="py-1.5 text-right font-semibold">Amount</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#e2e8f0]">
-            {iv.lines.map((l, i) => (
+            {shown.map(({ l, v }, i) => (
               <tr key={i}>
                 <td className="py-1.5 font-semibold">{l.sku}</td>
                 <td className="py-1.5 text-[#475569]">{l.desc ?? ""}</td>
-                <td className="py-1.5 text-right tabular-nums">{l.pcs.toLocaleString("en-MY")}</td>
-                <td className="py-1.5 text-right tabular-nums">{l.price.toFixed(2)}</td>
-                <td className="py-1.5 text-right font-medium tabular-nums">{lineAmount(l).toLocaleString("en-MY", { minimumFractionDigits: 2 })}</td>
+                <td className="py-1.5 text-right tabular-nums">
+                  {qtyText(l)}
+                  {v.unit === "box" && v.pcs ? <div className="text-[10px] text-[#94a3b8]">{v.pcs.toLocaleString("en-MY")} pcs</div> : null}
+                </td>
+                <td className="py-1.5 text-right tabular-nums">
+                  {v.unitPrice.toFixed(2)}
+                  <span className="text-[#94a3b8]"> /{v.unit === "box" ? "box" : "pc"}</span>
+                </td>
+                <td className="py-1.5 text-right font-medium tabular-nums">{v.amount.toLocaleString("en-MY", { minimumFractionDigits: 2 })}</td>
               </tr>
             ))}
           </tbody>
@@ -581,7 +720,7 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
               <td colSpan={2} className="py-2 font-semibold">
                 Total
               </td>
-              <td className="py-2 text-right font-semibold tabular-nums">{pcs.toLocaleString("en-MY")}</td>
+              <td className="py-2 text-right text-[11px] font-medium tabular-nums text-[#64748b]">{allPcs ? `${pcs.toLocaleString("en-MY")} pcs` : ""}</td>
               <td />
               <td className="py-2 text-right text-sm font-extrabold tabular-nums">{RM(total)}</td>
             </tr>
@@ -596,7 +735,7 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
                   <tr key={r.id}>
                     <td className="w-24 py-0.5">{new Date(`${r.date}T12:00:00+08:00`).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" })}</td>
                     <td className="py-0.5">{r.ref ?? "—"}</td>
-                    <td className="py-0.5">{r.lines.map((l) => `${l.sku} ×${l.pcs}`).join(", ")}</td>
+                    <td className="py-0.5">{r.lines.map((l) => `${l.sku} ${l.unit === "box" ? `${l.qty} box` : `×${l.pcs}`}`).join(", ")}</td>
                     <td className="py-0.5 text-right tabular-nums">{RM(receiptTotal(r))}</td>
                   </tr>
                 ))}
