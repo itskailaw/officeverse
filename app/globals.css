@@ -120,10 +120,19 @@ body {
   html, body { background: #fff !important; }
 }
 
-/* printing a supplier invoice: only the invoice */
+/* printing a supplier invoice: a copy of it on its own, flowing over as many A4 portrait pages as it needs */
+#ov-print-root { display: none; }
+@page invoice { size: A4 portrait; margin: 12mm; }
 @media print {
-  #ov-invoice, #ov-invoice * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  #ov-invoice { position: fixed; inset: 0; box-shadow: none !important; border: 0 !important; }
+  html.ov-printing body > *:not(#ov-print-root) { display: none !important; }
+  html.ov-printing, html.ov-printing body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  html.ov-printing #ov-print-root { display: block !important; page: invoice; }
+  #ov-print-root, #ov-print-root * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  #ov-print-root #ov-invoice { box-shadow: none !important; border: 0 !important; padding: 0 !important; border-radius: 0 !important; }
+  #ov-print-root tr { break-inside: avoid; }
+  #ov-print-root thead { display: table-header-group; }
+  #ov-print-root #ov-invoice > :last-child { margin-top: 8px !important; break-before: avoid; }
+  #ov-print-root #ov-invoice td, #ov-print-root #ov-invoice th { padding-top: 4px !important; padding-bottom: 4px !important; }
 }
 
 /* ───────── Motion kit ───────── */

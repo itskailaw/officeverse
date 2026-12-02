@@ -331,6 +331,27 @@ function Invoices({ inv, save, toast }: { inv: Inventory; save: (i: Inventory) =
   );
 }
 
+/** Print just the invoice: a copy outside the scrolling window, so long invoices run over several pages. */
+function printInvoice() {
+  const src = document.getElementById("ov-invoice");
+  if (!src) return;
+  const root = document.createElement("div");
+  root.id = "ov-print-root";
+  root.appendChild(src.cloneNode(true));
+  root.querySelectorAll(".print\\:hidden").forEach((el) => el.remove());
+  document.body.appendChild(root);
+  document.documentElement.classList.add("ov-printing");
+  const done = () => {
+    document.documentElement.classList.remove("ov-printing");
+    root.remove();
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  window.print();
+  // some browsers don't fire afterprint reliably
+  setTimeout(() => document.body.contains(root) && !matchMedia("print").matches && done(), 60_000);
+}
+
 // one editable invoice line: quantity in pcs or boxes, price per that unit
 type LineDraft = { sku: string; desc: string; qty: string; unit: Unit; perBox: string; unitPrice: string };
 const blankDraft = (): LineDraft => ({ sku: "", desc: "", qty: "", unit: "pcs", perBox: "", unitPrice: "" });
@@ -653,7 +674,7 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
         <Button size="sm" variant="outline" onClick={csv}>
           <Download /> CSV
         </Button>
-        <Button size="sm" variant="outline" onClick={() => window.print()}>
+        <Button size="sm" variant="outline" onClick={printInvoice}>
           <Printer /> Print / PDF
         </Button>
         <Button
