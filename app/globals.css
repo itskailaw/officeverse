@@ -194,3 +194,74 @@ body {
 }
 @keyframes ov-line-y { from { transform: scaleY(0); } }
 @keyframes ov-line-x { from { transform: scaleX(0); } }
+
+/* ───────── Glass windows: every dialog is a glossy, floating glass surface ─────────
+   Pearl glass in light mode, Midnight glass in dark mode. Cards inside lift on hover. */
+:root {
+  --gl-bg: radial-gradient(900px 500px at 0% -10%, rgba(56, 189, 248, 0.3), transparent 60%),
+    radial-gradient(700px 480px at 100% 0%, rgba(168, 85, 247, 0.22), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(251, 146, 60, 0.22), transparent 60%),
+    linear-gradient(160deg, #eef2fb, #e3e9f7);
+  --gl-card: rgba(255, 255, 255, 0.62);
+  --gl-card-soft: rgba(255, 255, 255, 0.45);
+  --gl-edge: rgba(255, 255, 255, 0.9);
+  --gl-top: rgba(255, 255, 255, 1);
+  --gl-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.2) 38%, rgba(255, 255, 255, 0) 60%);
+  --gl-shadow: 0 22px 44px -24px rgba(30, 58, 138, 0.35), 0 8px 18px -12px rgba(30, 41, 59, 0.18);
+  --gl-shadow-up: 0 34px 60px -24px rgba(30, 58, 138, 0.45), 0 12px 24px -12px rgba(30, 41, 59, 0.22);
+  --gl-header: rgba(255, 255, 255, 0.45);
+}
+:root.dark {
+  --gl-bg: radial-gradient(900px 500px at 0% -10%, rgba(56, 189, 248, 0.32), transparent 60%),
+    radial-gradient(700px 480px at 100% 0%, rgba(168, 85, 247, 0.3), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(235, 104, 52, 0.22), transparent 60%),
+    linear-gradient(160deg, #070b1a, #0c1530);
+  --gl-card: rgba(255, 255, 255, 0.07);
+  --gl-card-soft: rgba(255, 255, 255, 0.05);
+  --gl-edge: rgba(255, 255, 255, 0.14);
+  --gl-top: rgba(255, 255, 255, 0.32);
+  --gl-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 38%, rgba(255, 255, 255, 0) 60%);
+  --gl-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.8), 0 10px 20px -12px rgba(0, 0, 0, 0.5);
+  --gl-shadow-up: 0 38px 70px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --gl-header: rgba(255, 255, 255, 0.04);
+}
+
+/* the window itself */
+.ov-dialog {
+  background: var(--gl-bg) !important;
+  border-color: var(--gl-edge) !important;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.55), inset 0 1px 0 var(--gl-top) !important;
+}
+.ov-dialog > div:first-child { background: var(--gl-header); backdrop-filter: blur(12px); border-color: var(--gl-edge) !important; }
+
+/* cards and boxes inside a window → frosted glass with a shiny top edge */
+.ov-dialog :is(section, div, li, label, a):is(.rounded-2xl, .rounded-xl, .rounded-3xl):is(.bg-panel, .border, .ring-1):not(#ov-invoice, #ov-orgchart, .ov-noglass) {
+  background-color: var(--gl-card) !important;
+  background-image: var(--gl-gloss);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border-color: var(--gl-edge) !important;
+  --tw-ring-color: var(--gl-edge);
+  box-shadow: var(--gl-shadow), inset 0 1px 0 var(--gl-top);
+}
+/* soft fills (empty states, info boxes) become lighter glass too */
+.ov-dialog .bg-slate-50:not(input, select, textarea) { background-color: var(--gl-card-soft) !important; }
+
+/* cards lift towards you on hover; a big section holding other cards (or a form) stays put */
+.ov-dialog :is(section, div):is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-panel, .border, .ring-1):not(#ov-invoice, #ov-orgchart, .ov-noglass) {
+  --gl-lift: -5px;
+  translate: 0 0;
+  transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+}
+.ov-dialog :is(section, div):is(.rounded-xl, .rounded-2xl, .rounded-3xl):has(input, select, textarea, .rounded-xl.border, .rounded-xl.ring-1, .rounded-2xl.border, .rounded-2xl.ring-1, .rounded-xl.bg-panel, .rounded-2xl.bg-panel, .divide-y) {
+  --gl-lift: 0px;
+}
+@media (hover: hover) {
+  .ov-dialog :is(section, div):is(.rounded-xl, .rounded-2xl, .rounded-3xl):is(.bg-panel, .border, .ring-1):not(#ov-invoice, #ov-orgchart, .ov-noglass):hover {
+    translate: 0 var(--gl-lift);
+    box-shadow: var(--gl-shadow-up), inset 0 1px 0 var(--gl-top);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-dialog :is(section, div):hover { translate: none !important; }
+}

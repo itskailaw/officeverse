@@ -385,16 +385,16 @@ function Hero() {
     if (low) items.push({ label: `${low.platform} Ads credit ~${low.daysLeft.toFixed(1)} days left`, tone: "amber", demo: true });
     if (d.lowStock.length) items.push({ label: `${d.lowStock.length} products low on stock`, tone: "amber", demo: true });
   }
-  const tone = { red: "bg-red-500/20 text-red-50 ring-red-300/40", amber: "bg-amber-400/20 text-amber-50 ring-amber-200/40", sky: "bg-sky-400/20 text-sky-50 ring-sky-200/40" };
+  const tone = { red: "bg-red-500/20 text-[#fef2f2] ring-[#fca5a5]/40", amber: "bg-amber-400/20 text-[#fffbeb] ring-[#fde68a]/40", sky: "bg-sky-400/20 text-[#f0f9ff] ring-[#bae6fd]/40" };
   return (
     <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#13263f] via-[#1e3a5f] to-[#2b5a8f] p-5 text-white shadow-lg">
       <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-2xl" />
       <div className="pointer-events-none absolute -bottom-20 right-32 h-40 w-40 rounded-full bg-amber-300/10 blur-2xl" />
-      <div className="text-xs text-sky-200">{klTime(new Date(), { weekday: "long", day: "numeric", month: "long" })} · Malaysia time</div>
+      <div className="text-xs text-[#bae6fd]">{klTime(new Date(), { weekday: "long", day: "numeric", month: "long" })} · Malaysia time</div>
       <div className="mt-1 text-xl font-semibold">
         {greeting()}, {ceoName}
       </div>
-      <div className="mt-0.5 text-sm text-sky-100/90">
+      <div className="mt-0.5 text-sm text-[#e0f2fe]/90">
         {items.length ? `${items.length} thing${items.length > 1 ? "s" : ""} need${items.length > 1 ? "" : "s"} your attention today.` : "Nothing needs you right now — the office is running smoothly."}
       </div>
       {items.length > 0 && (
