@@ -33,11 +33,36 @@ export interface Receipt {
   note?: string;
   lines: ReceiptLine[];
 }
+export interface InvoiceLine {
+  sku: string;
+  /** description (optional) */
+  desc?: string;
+  pcs: number;
+  /** RM per piece */
+  price: number;
+}
+/** A supplier invoice the CEO generates when ready, from chosen deliveries plus any lines keyed in by hand. */
+export interface SupplierInvoice {
+  id: string;
+  /** invoice number, e.g. INV-202612-001 */
+  no: string;
+  supplier: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** deliveries (stock-in records) on this invoice */
+  receiptIds: string[];
+  lines: InvoiceLine[];
+  /** date paid */
+  paid?: string;
+  note?: string;
+}
 export interface Inventory {
   skus: InvSku[];
   suppliers: string[];
   receipts: Receipt[];
-  /** "supplier|YYYY-MM" → date paid */
+  /** generated supplier invoices (stock in no longer makes one by itself) */
+  invoices?: SupplierInvoice[];
+  /** old: "supplier|YYYY-MM" → date paid (monthly statements) */
   paid?: Record<string, string>;
 }
 
@@ -47,7 +72,7 @@ export const DEFAULT_SKUS = [
   "MDBC BOX (BIG)", "MDBC BOX (MEDIUM)", "MDBC BOX (SMALL)",
 ];
 
-export const emptyInventory = (): Inventory => ({ skus: DEFAULT_SKUS.map((sku) => ({ sku })), suppliers: [], receipts: [] });
+export const emptyInventory = (): Inventory => ({ skus: DEFAULT_SKUS.map((sku) => ({ sku })), suppliers: [], receipts: [], invoices: [] });
 
 /** Pieces for a quantity entered in pcs or boxes (null when boxes but the box size isn't set). */
 export function toPcs(qty: number, unit: Unit, pcsPerBox?: number): number | null {
@@ -91,4 +116,41 @@ export function receivedBySku(inv: Inventory, from: string, to: string) {
   const m = new Map<string, number>();
   for (const r of inv.receipts) if (r.date >= from && r.date <= to) for (const l of r.lines) m.set(l.sku, (m.get(l.sku) ?? 0) + l.pcs);
   return m;
+}
+
+// ───────────── supplier invoices (generated separately from stock in)
+
+/** Deliveries not yet on any invoice (optionally for one supplier), oldest first. */
+export function uninvoiced(inv: Inventory, supplier?: string) {
+  const used = new Set((inv.invoices ?? []).flatMap((i) => i.receiptIds));
+  return inv.receipts.filter((r) => !used.has(r.id) && (!supplier || r.supplier === supplier)).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** The invoice a delivery is on, if any. */
+export function invoiceOf(inv: Inventory, receiptId: string) {
+  return (inv.invoices ?? []).find((i) => i.receiptIds.includes(receiptId));
+}
+
+/** Invoice lines from deliveries (same SKU at the same price merged) plus lines keyed in by hand. */
+export function invoiceLines(receipts: Receipt[], manual: InvoiceLine[] = [], skus: InvSku[] = []): InvoiceLine[] {
+  const rows = new Map<string, InvoiceLine>();
+  for (const r of receipts)
+    for (const l of r.lines) {
+      const k = `${l.sku}|${l.price}`;
+      const row = rows.get(k) ?? { sku: l.sku, desc: skus.find((s) => s.sku === l.sku)?.name, pcs: 0, price: l.price };
+      row.pcs += l.pcs;
+      rows.set(k, row);
+    }
+  const order = new Map(skus.map((s, i) => [s.sku, i]));
+  const fromStock = [...rows.values()].sort((a, b) => (order.get(a.sku) ?? 999) - (order.get(b.sku) ?? 999) || a.price - b.price);
+  return [...fromStock, ...manual.filter((l) => l.sku.trim() && l.pcs > 0).map((l) => ({ ...l, sku: l.sku.trim() }))];
+}
+
+export const invoiceTotal = (i: Pick<SupplierInvoice, "lines">) => money(i.lines.reduce((a, l) => a + lineAmount(l), 0));
+
+/** Next invoice number for a date: INV-YYYYMM-001, -002, … */
+export function nextInvoiceNo(inv: Inventory, date: string) {
+  const prefix = `INV-${date.slice(0, 4)}${date.slice(5, 7)}-`;
+  const n = (inv.invoices ?? []).filter((i) => i.no.startsWith(prefix)).map((i) => Number(i.no.slice(prefix.length)) || 0);
+  return prefix + String((n.length ? Math.max(...n) : 0) + 1).padStart(3, "0");
 }

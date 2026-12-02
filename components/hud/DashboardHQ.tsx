@@ -8,7 +8,7 @@ import { useUI } from "@/lib/store/ui-store";
 import { useLive, type LiveSummary } from "@/lib/integrations/client";
 import { formatMYR } from "@/lib/data/demo";
 import { upcomingEvents } from "@/lib/marketing/calendar";
-import { emptyInventory, monthStatement } from "@/lib/data/inventory";
+import { emptyInventory, invoiceTotal } from "@/lib/data/inventory";
 import { timeAgo, cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { openMarketing } from "./MarketingStudio";
@@ -374,12 +374,8 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
     for (const e of upcomingEvents(new Date(), 45).filter((e) => e.kind === "mega" || e.kind === "festival").slice(0, 2))
       items.push({ icon: "🛍️", title: e.name, sub: "Marketing Studio → Campaigns", when: e.daysLeft === 0 ? "today" : e.daysLeft === 1 ? "tomorrow" : `${e.daysLeft} days`, sortKey: e.daysLeft, go: () => openMarketing("campaign") });
     const inv = inventory ?? emptyInventory();
-    const month = klDay().slice(0, 7);
-    for (const sup of new Set(inv.receipts.filter((r) => r.date.startsWith(month)).map((r) => r.supplier))) {
-      if (inv.paid?.[`${sup}|${month}`]) continue;
-      const st = monthStatement(inv, sup, month);
-      items.push({ icon: "🧾", title: `Pay ${sup}`, sub: `${RM(st.total)} · ${new Date(`${month}-15`).toLocaleDateString("en-MY", { month: "long" })}`, when: "month end", sortKey: daysInMonth - dayOfMonth, go: () => set({ dialog: "stock" }) });
-    }
+    for (const iv of (inv.invoices ?? []).filter((x) => !x.paid))
+      items.push({ icon: "🧾", title: `Pay ${iv.supplier}`, sub: `${RM(invoiceTotal(iv))} · ${iv.no}`, when: "unpaid", sortKey: daysInMonth - dayOfMonth, go: () => set({ dialog: "stock" }) });
     const md = klDay().slice(5);
     for (const e of employees.filter((x) => x.active)) {
       const b = staffDates?.[e.id]?.birthday;

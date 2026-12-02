@@ -32,3 +32,25 @@ test("monthly statement groups by SKU and price and totals to the sen", () => {
   assert.equal(receiptTotal(inv.receipts[0]), 365);
   assert.equal(receivedBySku(inv, "2026-11-01", "2026-11-30").get("WF"), 36);
 });
+
+test("invoices: made separately from stock in, from chosen deliveries plus manual lines", async () => {
+  const { emptyInventory, uninvoiced, invoiceLines, invoiceTotal, nextInvoiceNo, invoiceOf } = await import("../lib/data/inventory.ts");
+  const inv = emptyInventory();
+  inv.receipts = [
+    { id: "r1", date: "2026-12-01", supplier: "BOTORU", lines: [{ sku: "WF", qty: 10, unit: "pcs", pcs: 10, price: 2 }] },
+    { id: "r2", date: "2026-12-03", supplier: "BOTORU", lines: [{ sku: "WF", qty: 5, unit: "pcs", pcs: 5, price: 2 }, { sku: "WFR", qty: 2, unit: "box", pcs: 40, price: 0.5 }] },
+    { id: "r3", date: "2026-12-02", supplier: "ABC", lines: [{ sku: "MB", qty: 1, unit: "pcs", pcs: 1, price: 9 }] },
+  ];
+  // saving stock in alone puts nothing on an invoice
+  assert.equal(uninvoiced(inv).length, 3);
+  assert.deepEqual(uninvoiced(inv, "BOTORU").map((r) => r.id), ["r1", "r2"]);
+  const lines = invoiceLines(inv.receipts.filter((r) => r.supplier === "BOTORU"), [{ sku: " Courier ", pcs: 1, price: 15 }, { sku: "", pcs: 3, price: 1 }], inv.skus);
+  assert.deepEqual(lines.map((l) => [l.sku, l.pcs, l.price]), [["WF", 15, 2], ["WFR", 40, 0.5], ["Courier", 1, 15]]);
+  assert.equal(invoiceTotal({ lines }), 65);
+  assert.equal(nextInvoiceNo(inv, "2026-12-05"), "INV-202612-001");
+  inv.invoices = [{ id: "i1", no: "INV-202612-001", supplier: "BOTORU", date: "2026-12-05", receiptIds: ["r1"], lines }];
+  assert.equal(nextInvoiceNo(inv, "2026-12-20"), "INV-202612-002");
+  assert.equal(nextInvoiceNo(inv, "2027-01-02"), "INV-202701-001");
+  assert.deepEqual(uninvoiced(inv, "BOTORU").map((r) => r.id), ["r2"]);
+  assert.equal(invoiceOf(inv, "r1")?.no, "INV-202612-001");
+});
