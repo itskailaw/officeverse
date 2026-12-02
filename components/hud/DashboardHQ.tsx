@@ -646,14 +646,20 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
                 const left = label === "Sales" ? 0 : (Math.max(0, start) / (profit.gross || 1)) * 100;
                 return (
                   <div key={label} className="grid grid-cols-[110px_1fr_72px] items-center gap-2">
-                    <span className="text-slate-600">{label}</span>
+                    {label === "Ads" ? (
+                      <button type="button" onClick={() => setAdsOpen(true)} className="text-left text-slate-600 hover:text-navy dark:hover:text-sky-300" title="Key in ad spend (Shopee, Lazada, Facebook…)">
+                        Ads <span className="text-[11px] font-semibold text-navy dark:text-sky-300">＋ add</span>
+                      </button>
+                    ) : (
+                      <span className="text-slate-600">{label}</span>
+                    )}
                     <div className="relative h-3">
                       <div
                         className={cn("absolute h-3 origin-left rounded transition-transform duration-700 ease-[cubic-bezier(.2,.8,.2,1)]", color)}
                         style={{ left: `${left}%`, width: `${Math.min(w, 100 - left)}%`, transform: `scaleX(${grown ? 1 : 0})`, transitionDelay: `${wi * 170}ms` }}
                       />
                     </div>
-                    <span className={cn("text-right tabular-nums", v < 0 ? "text-red-600" : "font-semibold text-slate-900")}>{v < 0 ? `−${Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}` : v.toLocaleString("en-MY", { maximumFractionDigits: 0 })}</span>
+                    <span className={cn("text-right tabular-nums", Math.round(v) < 0 ? "text-red-600" : Math.round(v) === 0 ? "text-slate-400" : "font-semibold text-slate-900")}>{Math.round(v) < 0 ? `−${Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}` : Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}</span>
                   </div>
                 );
               })}

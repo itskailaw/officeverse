@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { CountUp } from "@/components/ui/motion";
+import { useLive } from "@/lib/integrations/client";
 import { AD_CHANNELS, monthAds, type AdChannel, type AdEntry } from "@/lib/data/ads";
 
 const klDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -14,6 +15,11 @@ const RM = (n: number) => `RM ${n.toLocaleString("en-MY", { minimumFractionDigit
 const inp = "h-9 rounded-lg border border-slate-200 bg-panel px-2 text-sm text-slate-900";
 
 /** Key in ad spend by hand: Shopee/Lazada top-ups, Facebook, TikTok… It goes straight into the profit. */
+/** The profit is worked out on the server from the saved entries: re-read it once the change has been saved (~1 s). */
+function reloadProfit() {
+  for (const ms of [3000, 8000]) setTimeout(() => void useLive.getState().loadSummary(), ms);
+}
+
 export function AdSpendDialog({ open, onOpenChange, syncedLazada }: { open: boolean; onOpenChange: (o: boolean) => void; syncedLazada?: number | null }) {
   const entries = useOffice((s) => s.settings.adSpend);
   const update = useOffice((s) => s.updateSettings);
@@ -40,9 +46,13 @@ export function AdSpendDialog({ open, onOpenChange, syncedLazada }: { open: bool
     setAmount("");
     setNote("");
     if (!date.startsWith(month)) setMonth(date.slice(0, 7));
-    toast("success", `${RM(v)} added — profit updates on the next refresh`);
+    toast("success", `${RM(v)} added — profit updates in a few seconds`);
+    reloadProfit();
   };
-  const remove = (id: string) => update({ adSpend: (entries ?? []).filter((e) => e.id !== id) });
+  const remove = (id: string) => {
+    update({ adSpend: (entries ?? []).filter((e) => e.id !== id) });
+    reloadProfit();
+  };
   const label = (c: AdChannel) => AD_CHANNELS.find((x) => x.id === c)?.label ?? c;
 
   return (
