@@ -114,22 +114,18 @@ function ExecDesk({ frames, screen }: { frames: (THREE.Texture | null)[]; screen
   const W = 2.4;
   const D = 1.1;
   const Z = 0.1; // desk centre (chair side at Z - D/2)
-  const N = 9;
-  // one dashboard image spread over the curved panels: panel i shows slice i (as the CEO sees it, left → right)
-  const slices = useMemo(
-    () =>
-      screen
-        ? Array.from({ length: N }, (_, i) => {
-            const t = screen.clone();
-            t.repeat.set(1 / N, 1);
-            t.offset.set((N - 1 - i) / N, 0);
-            t.needsUpdate = true;
-            return t;
-          })
-        : null,
-    [screen],
-  );
-  useEffect(() => () => slices?.forEach((t) => t.dispose()), [slices]);
+  // one curved ultrawide screen (a slice of a cylinder, seen from the inside, so the image is mirrored back)
+  const R = 1.6;
+  const ARC = 0.93; // radians
+  const curved = useMemo(() => {
+    if (!screen) return null;
+    const t = screen.clone();
+    t.repeat.set(-1, 1);
+    t.offset.set(1, 0);
+    t.needsUpdate = true;
+    return t;
+  }, [screen]);
+  useEffect(() => () => curved?.dispose(), [curved]);
   return (
     <group>
       {/* top + brass edge */}
@@ -161,24 +157,19 @@ function ExecDesk({ frames, screen }: { frames: (THREE.Texture | null)[]; screen
       <group position={[0, 0, Z + 0.25]}>
         <B p={[0, 0.79, 0.08]} s={[0.4, 0.03, 0.24]} c="#111827" />
         <B p={[0, 0.98, 0.06]} s={[0.07, 0.36, 0.05]} c="#1f2937" />
-        {Array.from({ length: 9 }).map((_, i) => {
-          // panels on an arc (radius 1.6 m) form one continuous curved screen
-          const R = 1.6;
-          const a = ((i - 4) * 0.165) / R;
-          return (
-            <group key={i} position={[R * Math.sin(a), 0, -R + R * Math.cos(a)]} rotation={[0, a, 0]}>
-              <B p={[0, 1.2, 0]} s={[0.17, 0.46, 0.035]} c="#111827" />
-              <mesh position={[0, 1.2, -0.019]} rotation={[0, Math.PI, 0]}>
-                <planeGeometry args={[0.17, 0.42]} />
-                {slices ? (
-                  <meshBasicMaterial map={slices[i]} toneMapped={false} />
-                ) : (
-                  <meshStandardMaterial color="#0b1220" emissive={new THREE.Color("#1e3a5f")} emissiveIntensity={0.55} />
-                )}
-              </mesh>
-            </group>
-          );
-        })}
+        {/* bezel / back, then the screen just in front of it (toward the CEO) */}
+        <mesh position={[0, 1.2, -R]}>
+          <cylinderGeometry args={[R + 0.02, R + 0.02, 0.46, 48, 1, true, -ARC / 2 - 0.012, ARC + 0.024]} />
+          <meshStandardMaterial color="#111827" side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, 1.2, -R]}>
+          <cylinderGeometry args={[R, R, 0.42, 48, 1, true, -ARC / 2, ARC]} />
+          {curved ? (
+            <meshBasicMaterial map={curved} toneMapped={false} side={THREE.BackSide} />
+          ) : (
+            <meshStandardMaterial color="#0b1220" emissive={new THREE.Color("#1e3a5f")} emissiveIntensity={0.55} side={THREE.BackSide} />
+          )}
+        </mesh>
       </group>
       {/* keyboard, phone, pen holder */}
       <B p={[0, 0.785, Z - 0.2]} s={[0.46, 0.015, 0.14]} c="#1f2937" />
