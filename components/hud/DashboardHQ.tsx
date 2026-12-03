@@ -645,7 +645,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
                 const w = Math.max(0.6, (Math.abs(v) / (profit.gross || 1)) * 100);
                 const left = label === "Sales" ? 0 : (Math.max(0, start) / (profit.gross || 1)) * 100;
                 return (
-                  <div key={label} className="grid grid-cols-[110px_1fr_72px] items-center gap-2">
+                  <div key={label} className="grid grid-cols-[110px_1fr_88px] items-center gap-2">
                     {label === "Ads" ? (
                       <button type="button" onClick={() => setAdsOpen(true)} className="text-left text-slate-600 hover:text-navy dark:hover:text-sky-300" title="Key in ad spend (Shopee, Lazada, Facebook…)">
                         Ads <span className="text-[11px] font-semibold text-navy dark:text-sky-300">＋ add</span>
@@ -659,11 +659,11 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
                         style={{ left: `${left}%`, width: `${Math.min(w, 100 - left)}%`, transform: `scaleX(${grown ? 1 : 0})`, transitionDelay: `${wi * 170}ms` }}
                       />
                     </div>
-                    <span className={cn("text-right tabular-nums", Math.round(v) < 0 ? "text-red-600" : Math.round(v) === 0 ? "text-slate-400" : "font-semibold text-slate-900")}>{Math.round(v) < 0 ? `−${Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}` : Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}</span>
+                    <span className={cn("whitespace-nowrap text-right tabular-nums", Math.round(v) < 0 ? "text-red-600" : Math.round(v) === 0 ? "text-slate-400" : "font-semibold text-slate-900")}>{Math.round(v) < 0 ? "−" : ""}RM {Math.abs(v).toLocaleString("en-MY", { maximumFractionDigits: 0 })}</span>
                   </div>
                 );
               })}
-              <div className="grid grid-cols-[110px_1fr_72px] items-center gap-2 border-t border-slate-100 pt-2">
+              <div className="grid grid-cols-[110px_1fr_88px] items-center gap-2 border-t border-slate-100 pt-2">
                 <b className="text-slate-900">Net profit</b>
                 <div className="relative h-3">
                   <div
@@ -671,7 +671,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
                     style={{ width: `${Math.max(0.6, Math.min(100, (Math.max(0, profit.estProfit) / (profit.gross || 1)) * 100))}%`, transform: `scaleX(${grown ? 1 : 0})`, transitionDelay: "700ms" }}
                   />
                 </div>
-                <b className={cn("text-right tabular-nums", profit.estProfit >= 0 ? "text-emerald-600" : "text-red-600")}>{profit.estProfit.toLocaleString("en-MY", { maximumFractionDigits: 0 })}</b>
+                <b className={cn("whitespace-nowrap text-right tabular-nums", profit.estProfit >= 0 ? "text-emerald-600" : "text-red-600")}>{profit.estProfit < 0 ? "−" : ""}RM {Math.abs(profit.estProfit).toLocaleString("en-MY", { maximumFractionDigits: 0 })}</b>
               </div>
               {!s.profit?.costsEntered ? (
                 <button type="button" onClick={openCosts} className="text-[11px] font-semibold text-navy hover:underline dark:text-sky-300">

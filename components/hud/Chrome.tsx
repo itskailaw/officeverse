@@ -1,6 +1,7 @@
 "use client";
 
 import { WalkHud } from "./WalkHud";
+import { NeedsYouButton } from "./NeedsYou";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -148,7 +149,7 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
         </>
         )}
         <MusicPlayer />
-        <ApprovalsButton />
+        <NeedsYouButton />
         <div className="relative">
           <Button variant="ghost" size="icon" title="Notifications" onClick={() => ui.set({ notificationsOpen: !ui.notificationsOpen })}>
             <Bell key={bellKey} className={bellKey ? "ov-bounce" : undefined} />
@@ -174,25 +175,6 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
         {authLabel}
       </div>
     </header>
-  );
-}
-
-function ApprovalsButton() {
-  const n = useOffice((s) => s.approvals.filter((a) => a.status === "pending").length);
-  const set = useUI((s) => s.set);
-  if (!n) return null;
-  return (
-    <Button
-      key={n}
-      variant="ghost"
-      size="sm"
-      title="Approvals waiting"
-      className="ov-pop bg-purple-100 text-purple-800 hover:bg-purple-200"
-      onClick={() => set({ dialog: "dashboard", dashboardTab: "approvals" })}
-    >
-      <CheckSquare />
-      {n} to approve
-    </Button>
   );
 }
 
@@ -256,12 +238,12 @@ export function Toolbar() {
   const ui = useUI();
   const touch = useTouchLayout();
   const live = useOffice((s) => s.meetings.some((m) => m.status === "in_progress"));
-  const items: { icon: React.ReactNode; label: string; active?: boolean; onClick: () => void; disabled?: boolean }[] = [
-    { icon: <MousePointer2 />, label: "Live mode — click floor to walk", active: ui.mode === "live", onClick: () => ui.set({ mode: "live", selectedFurnitureId: null }) },
-    { icon: <Hammer />, label: "Build mode — move furniture", active: ui.mode === "build", onClick: () => ui.set({ mode: "build", selectedEmployeeId: null }) },
-    { icon: <CalendarPlus />, label: live ? "Meeting in progress" : "Call a meeting", onClick: () => ui.set({ dialog: "meeting-call" }), disabled: live },
-    { icon: <UserPlus />, label: "Hire AI employee", onClick: () => ui.set({ dialog: "hire" }) },
-    { icon: <Users />, label: "Team directory", onClick: () => ui.set({ dialog: "dashboard", dashboardTab: "team" }) },
+  const items: { icon: React.ReactNode; short: string; label: string; active?: boolean; onClick: () => void; disabled?: boolean }[] = [
+    { icon: <MousePointer2 />, short: "Select", label: "Live mode — click floor to walk", active: ui.mode === "live", onClick: () => ui.set({ mode: "live", selectedFurnitureId: null }) },
+    { icon: <Hammer />, short: "Build", label: "Build mode — move furniture", active: ui.mode === "build", onClick: () => ui.set({ mode: "build", selectedEmployeeId: null }) },
+    { icon: <CalendarPlus />, short: "Meeting", label: live ? "Meeting in progress" : "Call a meeting", onClick: () => ui.set({ dialog: "meeting-call" }), disabled: live },
+    { icon: <UserPlus />, short: "Hire", label: "Hire AI employee", onClick: () => ui.set({ dialog: "hire" }) },
+    { icon: <Users />, short: "Team", label: "Team directory", onClick: () => ui.set({ dialog: "dashboard", dashboardTab: "team" }) },
   ];
   return (
     <nav className="pointer-events-auto absolute left-3 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-1 rounded-2xl border border-panel/70 bg-panel/90 p-1.5 shadow-lg backdrop-blur">
@@ -273,13 +255,14 @@ export function Toolbar() {
           disabled={it.disabled}
           onClick={it.onClick}
           className={cn(
-            "group relative grid place-items-center rounded-xl text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 [&_svg]:h-[18px] [&_svg]:w-[18px]",
-            touch ? "h-12 w-12" : "h-10 w-10",
+            "group relative flex flex-col items-center justify-center gap-0.5 rounded-xl text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 [&_svg]:h-[18px] [&_svg]:w-[18px]",
+            touch ? "h-14 w-14" : "h-12 w-12",
             it.active && "bg-navy text-white hover:bg-navy",
           )}
         >
           {it.icon}
-          <span className="pointer-events-none absolute left-12 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-white opacity-0 shadow transition group-hover:opacity-100">
+          <span className="text-[9.5px] font-semibold leading-none">{it.short}</span>
+          <span className="pointer-events-none absolute left-[3.6rem] whitespace-nowrap rounded-md bg-[#0f172a] px-2 py-1 text-[11px] font-normal text-white opacity-0 shadow transition group-hover:opacity-100">
             {it.label}
           </span>
         </button>
@@ -471,15 +454,19 @@ export function Toasts() {
 }
 
 /** One alert card: stacked behind newer ones (fanned out on hover), tap or swipe sideways to dismiss. */
-function ToastCard({ t, i, spread, onDismiss }: { t: { id: number; kind: string; text: string }; i: number; spread: boolean; onDismiss: () => void }) {
+function ToastCard({ t, i, spread, onDismiss }: { t: { id: number; kind: string; text: string; action?: { label: string; run: () => void } }; i: number; spread: boolean; onDismiss: () => void }) {
   const [dx, setDx] = useState(0);
   const start = useRef<number | null>(null);
   const moved = useRef(false);
   const y = spread ? i * 52 : i * 8;
   const scale = spread ? 1 : 1 - i * 0.04;
   return (
-    <button
+    <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " " || e.key === "Escape") && onDismiss()}
       onPointerDown={(e) => {
+        if ((e.target as HTMLElement).closest("[data-toast-action]")) return;
         start.current = e.clientX;
         moved.current = false;
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -490,7 +477,8 @@ function ToastCard({ t, i, spread, onDismiss }: { t: { id: number; kind: string;
         if (Math.abs(d) > 4) moved.current = true;
         setDx(d);
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        if ((e.target as HTMLElement).closest("[data-toast-action]")) return;
         const far = Math.abs(dx) > 90;
         start.current = null;
         if (far || !moved.current) onDismiss();
@@ -515,7 +503,21 @@ function ToastCard({ t, i, spread, onDismiss }: { t: { id: number; kind: string;
     >
       {t.kind === "error" ? <XCircle className="h-4 w-4 shrink-0" /> : t.kind === "success" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Info className="h-4 w-4 shrink-0" />}
       <span className={cn("min-w-0 flex-1", !spread && i > 0 && "truncate")}>{t.text}</span>
-    </button>
+      {t.action && (
+        <button
+          type="button"
+          data-toast-action
+          onClick={(e) => {
+            e.stopPropagation();
+            t.action!.run();
+            onDismiss();
+          }}
+          className="shrink-0 rounded-lg bg-[#0f172a] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1e293b]"
+        >
+          {t.action.label}
+        </button>
+      )}
+    </div>
   );
 }
 

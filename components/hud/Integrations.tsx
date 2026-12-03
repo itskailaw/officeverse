@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, Link2, Loader2, PlugZap, RefreshCw, Send, Unplug, XCircle } from "lucide-react";
 import { useLive, type IntegrationStatus } from "@/lib/integrations/client";
 import { useUI } from "@/lib/store/ui-store";
+import { askConfirm } from "@/lib/confirm";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -125,7 +126,7 @@ function MarketplaceCard({ provider, status }: { provider: keyof typeof MARKETS;
                 variant="ghost"
                 className="text-red-600"
                 onClick={async () => {
-                  if (!confirm(`Disconnect ${m.name}? Stored tokens are deleted; synced orders stay for history.`)) return;
+                  if (!(await askConfirm({ title: `Disconnect ${m.name}?`, message: "Stored tokens are deleted; synced orders stay for history. You'd need to connect again to sync.", confirmLabel: "Disconnect", danger: true }))) return;
                   const r = await fetch(`/api/integrations/${provider}/disconnect`, { method: "POST" });
                   toast(r.ok ? "success" : "error", r.ok ? `${m.name} disconnected` : "Couldn't disconnect");
                   void loadStatus();
@@ -295,7 +296,7 @@ function TelegramCard({ status }: { status: IntegrationStatus }) {
                 variant="ghost"
                 className="text-red-600"
                 onClick={async () => {
-                  if (!confirm("Disconnect Telegram? Briefings will stop.")) return;
+                  if (!(await askConfirm({ title: "Disconnect Telegram?", message: "Briefings and alerts on Telegram will stop.", confirmLabel: "Disconnect", danger: true }))) return;
                   await fetch("/api/integrations/telegram/disconnect", { method: "POST" });
                   toast("success", "Telegram disconnected");
                   void loadStatus();

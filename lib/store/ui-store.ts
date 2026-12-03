@@ -9,6 +9,8 @@ export interface Toast {
   id: number;
   kind: "success" | "error" | "info";
   text: string;
+  /** optional button on the alert, e.g. Undo */
+  action?: { label: string; run: () => void };
 }
 
 interface UIState {
@@ -39,7 +41,7 @@ interface UIState {
   cameraCommand: { kind: "rotate"; dir: 1 | -1; n: number } | { kind: "zoom"; dir: 1 | -1; n: number } | { kind: "reset"; n: number } | { kind: "save"; n: number } | { kind: "focus"; x: number; z: number; zoom?: number; n: number } | null;
   toasts: Toast[];
   set(patch: Partial<UIState>): void;
-  toast(kind: Toast["kind"], text: string): void;
+  toast(kind: Toast["kind"], text: string, opts?: { action?: Toast["action"]; ms?: number }): void;
   dismiss(id: number): void;
   camera(cmd: { kind: "rotate"; dir: 1 | -1 } | { kind: "zoom"; dir: 1 | -1 } | { kind: "reset" } | { kind: "save" } | { kind: "focus"; x: number; z: number; zoom?: number }): void;
 }
@@ -70,10 +72,10 @@ export const useUI = create<UIState>()((set) => ({
   cameraCommand: null,
   toasts: [],
   set: (patch) => set(patch),
-  toast: (kind, text) => {
+  toast: (kind, text, opts) => {
     const id = ++toastId;
-    set((s) => ({ toasts: [...s.toasts, { id, kind, text }] }));
-    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 4200);
+    set((s) => ({ toasts: [...s.toasts, { id, kind, text, action: opts?.action }] }));
+    setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), opts?.ms ?? (opts?.action ? 10_000 : 4200));
   },
   dismiss: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   camera: (cmd) => set({ cameraCommand: { ...cmd, n: ++camN } as UIState["cameraCommand"] }),

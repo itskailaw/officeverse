@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Download, FileText, PackagePlus, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
+import { showNotice } from "@/lib/confirm";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { emptyInventory, invLine, invoiceLines, invoiceOf, invoiceTotal, makeLine, nextInvoiceNo, receiptTotal, toPcs, uninvoiced, type Inventory, type InvoiceLine, type InvSku, type Receipt, type ReceiptLine, type SupplierInvoice, type Unit } from "@/lib/data/inventory";
@@ -28,7 +29,14 @@ const blankLine = (): Draft => ({ sku: "", qty: "", unit: "pcs", price: "", perB
 export function StockIn() {
   const { inv, save } = useInventory();
   const toast = useUI((s) => s.toast);
-  const [tab, setTab] = useState<"in" | "invoice" | "skus">("in");
+  const [tab, setTab] = useState<"in" | "invoice" | "skus">(() => {
+    try {
+      const want = sessionStorage.getItem("ov:stockin-tab");
+      sessionStorage.removeItem("ov:stockin-tab");
+      if (want === "in" || want === "invoice" || want === "skus") return want;
+    } catch {}
+    return "in";
+  });
   const notInvoiced = uninvoiced(inv).length;
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -53,6 +61,19 @@ export function StockIn() {
       </div>
     </div>
   );
+}
+
+/** Show an alert with Undo for 10 s; undo re-applies `restore` to the latest saved inventory. */
+function undoToast(text: string, restore: (cur: Inventory) => Inventory) {
+  useUI.getState().toast("info", text, {
+    action: {
+      label: "Undo",
+      run: () => {
+        const st = useOffice.getState();
+        st.updateSettings({ inventory: restore(st.settings.inventory ?? emptyInventory()) });
+      },
+    },
+  });
 }
 
 // ------------------------------------------------------------------ record stock in
@@ -252,9 +273,9 @@ function RecordIn({ inv, save, toast }: { inv: Inventory; save: (i: Inventory) =
                 <button
                   onClick={() => {
                     const on = invoiceOf(inv, r.id);
-                    if (on) return alert(`This delivery is on invoice ${on.no}. Delete that invoice first (Invoices tab), then you can delete the delivery.`);
-                    if (!confirm(`Delete the ${r.supplier} stock in on ${r.date}?`)) return;
+                    if (on) return void showNotice("This delivery is on an invoice", `It's on invoice ${on.no}. Delete that invoice first (Invoices tab), then you can delete the delivery.`);
                     save({ ...inv, receipts: inv.receipts.filter((x) => x.id !== r.id) });
+                    undoToast(`Deleted the ${r.supplier} stock in (${RM(receiptTotal(r))})`, (cur) => ({ ...cur, receipts: [...cur.receipts, r] }));
                   }}
                   className="shrink-0 text-slate-300 hover:text-red-600"
                   aria-label="Delete"
@@ -683,8 +704,8 @@ function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: 
           className="text-red-600 hover:bg-red-50"
           title="Delete this invoice (the deliveries stay recorded and can go on a new invoice)"
           onClick={() => {
-            if (!confirm(`Delete invoice ${iv.no}? The deliveries stay recorded and can be put on a new invoice.`)) return;
             save({ ...inv, invoices: (inv.invoices ?? []).filter((x) => x.id !== iv.id) });
+            undoToast(`Deleted invoice ${iv.no} — its deliveries can go on a new invoice`, (cur) => ({ ...cur, invoices: [...(cur.invoices ?? []), iv] }));
             onBack();
           }}
         >
@@ -813,7 +834,7 @@ function SkuTable({ inv, save }: { inv: Inventory; save: (i: Inventory) => void 
               <td className="py-1.5 pl-1 text-right">
                 <button
                   onClick={() => {
-                    if (inv.receipts.some((r) => r.lines.some((l) => l.sku === s.sku))) return alert("This SKU has stock-in records, so it can't be removed.");
+                    if (inv.receipts.some((r) => r.lines.some((l) => l.sku === s.sku))) return void showNotice(`${s.sku} can't be removed`, "This SKU has stock-in records. Delete those deliveries first if you really want to remove it.");
                     save({ ...inv, skus: inv.skus.filter((x) => x.sku !== s.sku) });
                   }}
                   className="text-slate-300 hover:text-red-600"

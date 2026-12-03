@@ -41,6 +41,7 @@ import { EmployeeEditor } from "./hud/EmployeeEditor";
 import { MeetingCallDialog, MeetingPanel } from "./hud/Meeting";
 import { SettingsDialog } from "./hud/SettingsDialog";
 import { MobileDashboard } from "./hud/MobileDashboard";
+import { ConfirmHost } from "./hud/ConfirmHost";
 
 const OfficeScene = dynamic(() => import("./office/OfficeScene"), {
   ssr: false,
@@ -251,6 +252,7 @@ export default function OfficeApp() {
       <TeamMoments />
       <CommandPalette />
       <Toasts />
+      <ConfirmHost />
     </>
   );
 

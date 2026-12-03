@@ -4,6 +4,7 @@ import { useOfficeFx } from "@/lib/motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Mail, PackageCheck, Printer, RefreshCw, Send, XCircle } from "lucide-react";
 import { useUI } from "@/lib/store/ui-store";
+import { askConfirm } from "@/lib/confirm";
 import { useOffice } from "@/lib/store/office-store";
 import { useLive } from "@/lib/integrations/client";
 import { formatMYR } from "@/lib/data/demo";
@@ -520,8 +521,12 @@ function AutoArrangeBar() {
       <button
         role="switch"
         aria-checked={auto.enabled}
-        onClick={() => {
-          if (!auto.enabled && !confirm("Turn on automatic order confirmation? New paid orders will be arranged for DROP-OFF on Shopee/Lazada as soon as they arrive (including any waiting in To process now).")) return;
+        onClick={async () => {
+          if (
+            !auto.enabled &&
+            !(await askConfirm({ title: "Turn on automatic confirmation?", message: "New paid orders will be arranged for DROP-OFF on Shopee/Lazada as soon as they arrive, including any waiting in To process now.", confirmLabel: "Turn on" }))
+          )
+            return;
           set({ enabled: !auto.enabled });
           toast("success", auto.enabled ? "Automatic confirmation off" : "Automatic confirmation on — takes effect at the next order update");
         }}
@@ -670,7 +675,7 @@ export function Fulfilment() {
 
   const arrange = async () => {
     if (!chosen.length) return;
-    if (!confirm(`Arrange DROP-OFF for ${chosen.length} order${chosen.length > 1 ? "s" : ""}? This updates your store on Shopee/Lazada — you then drop the parcels at the courier.`)) return;
+    if (!(await askConfirm({ title: `Arrange DROP-OFF for ${chosen.length} order${chosen.length > 1 ? "s" : ""}?`, message: "This updates your store on Shopee/Lazada — you then drop the parcels at the courier.", confirmLabel: "Arrange drop-off" }))) return;
     setBusy("ship");
     const res: Record<string, { ok: boolean; message: string }> = {};
     for (const p of ["shopee", "lazada"] as Plat[]) {

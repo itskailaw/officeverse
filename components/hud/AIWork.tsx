@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Check, ChevronDown, ChevronUp, Copy, FileUp, Loader2, Mic, MicOff, Paperclip, Play, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
+import { askConfirm } from "@/lib/confirm";
 import { useActionCards } from "@/lib/store/action-cards";
 import type { Approval, Employee, Task } from "@/lib/data/types";
 import { checkAI, enqueueTask, MAX_FILES, readUpload, runTask, sendChat } from "@/lib/ai/runner";
@@ -405,7 +406,12 @@ function CancellationButtons({ a }: { a: Approval }) {
   const toast = useUI((s) => s.toast);
   const [busy, setBusy] = useState<"accept" | "reject" | null>(null);
   const send = async (accept: boolean) => {
-    if (!confirm(accept ? "Accept the cancellation? The order is cancelled and the buyer refunded." : "Reject the cancellation? You'll need to ship this order.")) return;
+    const ok = await askConfirm(
+      accept
+        ? { title: "Accept the cancellation?", message: "The order is cancelled and the buyer refunded. This can't be undone.", confirmLabel: "Accept cancellation", danger: true }
+        : { title: "Reject the cancellation?", message: "You'll need to ship this order.", confirmLabel: "Reject" },
+    );
+    if (!ok) return;
     setBusy(accept ? "accept" : "reject");
     try {
       const r = await fetch("/api/fulfil/cancellation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: a.id, accept }) });

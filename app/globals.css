@@ -265,3 +265,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ov-dialog :is(section, div):hover { translate: none !important; }
 }
+
+/* small grey labels read clearly on glass */
+:root { --gl-muted: #475569; --gl-faint: #64748b; }
+:root.dark { --gl-muted: #c3cdda; --gl-faint: #9aa8bb; }
+.ov-dialog .text-slate-500 { color: var(--gl-muted); }
+.ov-dialog .text-slate-400 { color: var(--gl-faint); }
+.ov-dialog .uppercase.text-\[10px\], .ov-dialog .uppercase.text-\[11px\] { letter-spacing: 0.05em; font-weight: 600; }
