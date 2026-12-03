@@ -256,6 +256,8 @@ export interface OfficeSettings {
   sounds?: boolean;
   /** staff wave when the CEO opens the office (default on) */
   welcomeWave?: boolean;
+  /** failed tasks the CEO already looked at and cleared from the Needs you list */
+  clearedFailedTasks?: string[];
   /** daily stand-up in the boardroom (default on) and when (HH:MM, Malaysia time) */
   standup?: boolean;
   standupTime?: string;

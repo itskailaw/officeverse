@@ -9,6 +9,8 @@ export interface NeedItem {
   sub?: string;
   tone: "red" | "amber" | "sky";
   go: NeedGo;
+  /** can be cleared from the list (it reflects something already past, not live work) */
+  clearable?: boolean;
 }
 
 export interface NeedFacts {
@@ -41,6 +43,6 @@ export function needsYou(f: NeedFacts): NeedItem[] {
   if (f.artidesOverdue) out.push({ id: "artides", icon: "🛠️", title: `${plural(f.artidesOverdue, "milestone")} overdue`, sub: "Artides Home projects", tone: "amber", go: "artides" });
   if (f.followUpsDue) out.push({ id: "quotes", icon: "📞", title: `${plural(f.followUpsDue, "quotation")} to follow up`, sub: "Artides Home quotations", tone: "sky", go: "quotes" });
   if (f.amareOverdue) out.push({ id: "amare", icon: "🌐", title: `${plural(f.amareOverdue, "job")} overdue`, sub: "Amare Localization", tone: "amber", go: "amare" });
-  if (f.failedTasks) out.push({ id: "failed", icon: "⚠️", title: `${plural(f.failedTasks, "task")} failed`, sub: "Check what went wrong", tone: "amber", go: "tasks" });
+  if (f.failedTasks) out.push({ id: "failed", icon: "⚠️", title: `${plural(f.failedTasks, "task")} failed`, sub: "Check what went wrong", tone: "amber", go: "tasks", clearable: true });
   return out.sort((a, b) => RANK[a.tone] - RANK[b.tone]);
 }

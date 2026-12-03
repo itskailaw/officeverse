@@ -33,6 +33,17 @@ function useLowStock() {
   return n;
 }
 
+const recentFailed = <T extends { id: string; status: string; createdAt: string; updatedAt?: string }>(tasks: T[], since: number) =>
+  tasks.filter((t) => t.status === "failed" && Date.parse(t.updatedAt ?? t.createdAt) > since);
+
+/** Clear the failed tasks from the list: only tasks that fail after this show up again. */
+export function clearFailedTasks() {
+  const st = useOffice.getState();
+  const ids = st.tasks.filter((t) => t.status === "failed").map((t) => t.id);
+  const keep = [...new Set([...(st.settings.clearedFailedTasks ?? []), ...ids])].slice(-300);
+  st.updateSettings({ clearedFailedTasks: keep });
+}
+
 /** Everything waiting on you, in one list. */
 export function useNeedsYou() {
   const summary = useLive((s) => s.summary);
@@ -41,6 +52,7 @@ export function useNeedsYou() {
   const inventory = useOffice((s) => s.settings.inventory);
   const artides = useOffice((s) => s.settings.artides);
   const amare = useOffice((s) => s.settings.amare);
+  const cleared = useOffice((s) => s.settings.clearedFailedTasks);
   const lowStock = useLowStock();
   return useMemo(() => {
     const today = klToday();
@@ -57,9 +69,9 @@ export function useNeedsYou() {
       artidesOverdue: as?.overdueMilestones ?? 0,
       followUpsDue: as?.followUpsDue.length ?? 0,
       amareOverdue: ms?.overdue.length ?? 0,
-      failedTasks: tasks.filter((t) => t.status === "failed" && Date.parse(t.updatedAt ?? t.createdAt) > weekAgo).length,
+      failedTasks: recentFailed(tasks, weekAgo).filter((t) => !(cleared ?? []).includes(t.id)).length,
     });
-  }, [summary, approvals, tasks, inventory, artides, amare, lowStock]);
+  }, [summary, approvals, tasks, inventory, artides, amare, lowStock, cleared]);
 }
 
 /** Jump to the screen that deals with an item. */
@@ -143,14 +155,14 @@ export function NeedsYouButton() {
           ) : (
             <ul className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
               {items.map((it) => (
-                <li key={it.id}>
+                <li key={it.id} className="flex items-center">
                   <button
                     type="button"
                     onClick={() => {
                       setOpen(false);
                       goTo(it.go);
                     }}
-                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50"
                   >
                     <span className="relative text-lg leading-none">
                       {it.icon}
@@ -162,6 +174,19 @@ export function NeedsYouButton() {
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                   </button>
+                  {it.clearable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearFailedTasks();
+                        useUI.getState().toast("success", "Cleared — only new failures will show here");
+                      }}
+                      title="Clear these from the list (new failures will still show)"
+                      className="mr-3 shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
