@@ -63,7 +63,9 @@ function Clock24() {
       title="Malaysia time — click for today at a glance"
     >
       <Clock className="h-3.5 w-3.5" />
-      {klTime(now, { weekday: "short", hour: "2-digit", minute: "2-digit" })} MYT
+      <span className="hidden lg:inline">{klTime(now, { weekday: "short" })}</span>
+      {klTime(now, { hour: "2-digit", minute: "2-digit" })}
+      <span className="hidden lg:inline">MYT</span>
     </button>
   );
 }
@@ -97,7 +99,7 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
     <header className="pointer-events-auto absolute inset-x-3 top-3 z-40 flex h-12 items-center gap-2 rounded-2xl border border-panel/70 bg-panel/90 px-3 shadow-lg backdrop-blur">
       <div className="flex items-center gap-2 pr-2">
         <Logo size={32} />
-        <div className="hidden whitespace-nowrap leading-tight sm:block">
+        <div className="hidden whitespace-nowrap leading-tight lg:block">
           <div className="text-sm font-semibold text-slate-900">OfficeVerse</div>
           <div className="hidden text-[10px] text-slate-500 xl:block">{t("Your Business. Your People. Your Universe.")}</div>
         </div>
@@ -110,7 +112,11 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
       )}
       {settings.demoMode ? (
         <Badge variant="demo" className="whitespace-nowrap" title={liveShopee ? "Demo mode is on: areas without live data show labelled sample data" : "Business metrics shown are labelled sample data"}>
-          {liveShopee ? "DEMO ON" : "DEMO MODE"}
+          {liveShopee ? "DEMO ON" : (
+            <>
+              DEMO<span className="hidden lg:inline">&nbsp;MODE</span>
+            </>
+          )}
         </Badge>
       ) : (
         !liveShopee && <Badge variant="outline">LIVE · no integrations</Badge>
