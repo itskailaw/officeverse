@@ -1,6 +1,6 @@
 "use client";
 
-import { CityMap } from "./CityMap";
+import { CityMap, useCityMap } from "./CityMap";
 import { ReplayDriver, useReplay } from "./Replay";
 import { useWallTab, WALL_SCREENS } from "@/lib/office/wall-tab";
 import { wallPanel, type WallFacts } from "@/lib/office/wall-screen";
@@ -876,6 +876,7 @@ export default function OfficeScene() {
   const firstPerson = useUI((s) => s.firstPerson);
   const tour = useUI((s) => s.tour);
   const tv = useUI((s) => s.tv);
+  const mapOn = useCityMap((s) => s.on);
   const rotateSelected = useOffice((s) => s.moveFurniture);
   const lm = useLightMode(settings.lighting);
   const night = lm !== "day";
@@ -963,7 +964,7 @@ export default function OfficeScene() {
         <Insights />
         <InteractionPlane />
         <ClickRipples />
-        {!firstPerson && !tour && !tv && <Labels />}
+        {!firstPerson && !tour && !tv && !mapOn && <Labels />}
         <Snapshot />
         <ReplayDriver />
       {!firstPerson && !tour && !tv && <CityMap />}

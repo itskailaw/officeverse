@@ -5,6 +5,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { create } from "zustand";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { useLive } from "@/lib/integrations/client";
@@ -19,6 +20,9 @@ export const MAP_ZOOM = 9;
 
 const DOCK = { x: 35.6, z: -1 };
 const SPH = new THREE.SphereGeometry(0.6, 10, 8);
+
+/** true while the zoomed-out map is showing (labels and name tags hide) */
+export const useCityMap = create<{ on: boolean }>(() => ({ on: false }));
 
 export function CityMap() {
   const [on, setOn] = useState(false);
@@ -52,7 +56,10 @@ export function CityMap() {
   );
   useFrame(({ camera, clock }) => {
     const want = (camera as THREE.OrthographicCamera).isOrthographicCamera && camera.zoom < MAP_ZOOM;
-    if (want !== on) setOn(want);
+    if (want !== on) {
+      setOn(want);
+      useCityMap.setState({ on: want });
+    }
     if (!want || !dots.current) return;
     const t = clock.elapsedTime * 0.12;
     dots.current.children.forEach((d, i) => {

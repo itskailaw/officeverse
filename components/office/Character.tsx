@@ -1,5 +1,6 @@
 "use client";
 
+import { useCityMap } from "./CityMap";
 import { useUI } from "@/lib/store/ui-store";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -822,7 +823,7 @@ export const Character = memo(function Character(props: Props) {
       tagEl.current.dataset.far = zoom < 22 ? "1" : "0";
       // walk mode: name tags show through walls, so only show the people near you
       const near = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera || camera.position.distanceTo(root.current.position) < 9;
-      const vis = near ? "" : "hidden";
+      const vis = near && !useCityMap.getState().on ? "" : "hidden";
       if (tagEl.current.style.visibility !== vis) tagEl.current.style.visibility = vis;
     }
     if (emoteEl.current) {

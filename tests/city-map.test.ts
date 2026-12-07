@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { arcPoint, cityHubs, dotsFor } from "../lib/office/city-map.ts";
 
 test("hubs sit well outside the campus", () => {
-  for (const h of cityHubs(26, 15)) assert.ok(Math.hypot(h.x - 26, h.z - 15) > 60);
+  for (const h of cityHubs(26, 15)) assert.ok(Math.hypot(h.x - 26, h.z - 15) > 40);
 });
 
 test("arcs start and end on the ground and peak in the middle", () => {

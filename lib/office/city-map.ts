@@ -14,10 +14,10 @@ export interface Hub {
 export function cityHubs(cx: number, cz: number): Hub[] {
   const ring = (deg: number, r: number) => ({ x: +(cx + Math.cos((deg * Math.PI) / 180) * r).toFixed(1), z: +(cz + Math.sin((deg * Math.PI) / 180) * r).toFixed(1) });
   return [
-    { id: "spx", label: "Shopee Xpress hub", emoji: "🟠", color: "#ee4d2d", ...ring(-60, 78) },
-    { id: "lex", label: "Lazada LEX hub", emoji: "🔵", color: "#1a5cff", ...ring(-130, 84) },
-    { id: "artides", label: "Artides workshop", emoji: "🪚", color: "#b45309", ...ring(40, 70) },
-    { id: "amare", label: "Amare clients · KL", emoji: "🌐", color: "#7c3aed", ...ring(105, 80) },
+    { id: "spx", label: "Shopee Xpress hub", emoji: "🟠", color: "#ee4d2d", ...ring(-60, 46) },
+    { id: "lex", label: "Lazada LEX hub", emoji: "🔵", color: "#1a5cff", ...ring(-130, 50) },
+    { id: "artides", label: "Artides workshop", emoji: "🪚", color: "#b45309", ...ring(40, 44) },
+    { id: "amare", label: "Amare clients · KL", emoji: "🌐", color: "#7c3aed", ...ring(105, 48) },
   ];
 }
 
