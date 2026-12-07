@@ -334,3 +334,7 @@ body {
 @keyframes ov-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .ov-ticker { animation: ov-ticker 60s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .ov-ticker { animation: none; padding-left: 1rem; } }
+
+/* video call window: fade in (no scale, so the 3D view measures its real size) */
+@keyframes ov-callin { from { opacity: 0; } to { opacity: 1; } }
+.ov-callin { animation: ov-callin 0.3s ease-out both; }

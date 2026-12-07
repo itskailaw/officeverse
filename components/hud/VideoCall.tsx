@@ -137,7 +137,7 @@ export function VideoCall() {
   if (!emp) return null;
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-[#020617]/70 p-4 backdrop-blur-sm" role="dialog" aria-label={`Video call with ${emp.name}`}>
-      <div className="ov-pop relative aspect-[16/10] w-full max-w-4xl overflow-hidden rounded-3xl bg-[#0f172a] text-white shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+      <div className="ov-callin relative aspect-[16/10] w-full max-w-4xl overflow-hidden rounded-3xl bg-[#0f172a] text-white shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
         {/* soft office backdrop */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,#334155_0%,#0f172a_55%,#020617_100%)]" />
         <div className="absolute inset-0 opacity-60 [background:radial-gradient(circle_at_15%_30%,rgba(251,191,36,0.25)_0,transparent_12%),radial-gradient(circle_at_80%_25%,rgba(56,189,248,0.25)_0,transparent_14%),radial-gradient(circle_at_65%_70%,rgba(167,139,250,0.2)_0,transparent_12%)] blur-md" />
