@@ -1,5 +1,10 @@
 "use client";
 
+import { useAchievements } from "@/lib/hooks/useAchievements";
+import { VideoCall } from "@/components/hud/VideoCall";
+import { TvOverlay } from "@/components/office/TvMode";
+import { useAmbienceFeed } from "@/lib/hooks/useAmbienceFeed";
+import { useSeasonAttr } from "@/lib/hooks/useSeason";
 import { PhotoBar, TourCaption } from "@/components/office/Tour";
 import { PayoutCheck } from "@/components/hud/PayoutCheck";
 import { PriceStudio } from "@/components/hud/PriceStudio";
@@ -94,6 +99,9 @@ function useThemeClass() {
 type Phase = "booting" | "auth-required" | "ready" | "error";
 
 export default function OfficeApp() {
+  useSeasonAttr();
+  useAmbienceFeed();
+  useAchievements();
   useServiceWorker();
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("booting");
@@ -124,6 +132,7 @@ export default function OfficeApp() {
   const selected = useUI((s) => s.selectedEmployeeId);
   const photo = useUI((s) => s.photo);
   const tour = useUI((s) => s.tour);
+  const tv = useUI((s) => s.tv);
   // P: photo mode (menus hidden) · Esc: end the tour / photo mode
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -132,6 +141,7 @@ export default function OfficeApp() {
       const ui = useUI.getState();
       if (ui.dialog) return;
       if (e.key === "p" || e.key === "P") ui.set({ photo: !ui.photo });
+      else if ((e.key === "t" || e.key === "T") && !ui.firstPerson && !ui.tour) ui.set({ tv: !ui.tv });
       else if ((e.key === "h" || e.key === "H") && !ui.firstPerson) ui.set({ holo: !ui.holo });
       else if (e.key === "Escape" && ui.photo) ui.set({ photo: false });
       else if (e.key === "Escape" && ui.tour) ui.set({ tour: false });
@@ -255,6 +265,7 @@ export default function OfficeApp() {
       <CommandPalette />
       <Toasts />
       <ConfirmHost />
+      <VideoCall />
     </>
   );
 
@@ -280,10 +291,11 @@ export default function OfficeApp() {
       </div>
       <PhotoBar />
       <TourCaption />
+      <TvOverlay />
       <StandupPanel />
       <EventCamBar />
       <VisitCard />
-      <div className={photo || tour ? "hidden" : "pointer-events-none absolute inset-0"}>
+      <div className={photo || tour || tv ? "hidden" : "pointer-events-none absolute inset-0"}>
         <TopBar authLabel={authLabel} />
         <Toolbar />
         <NotificationsPanel />

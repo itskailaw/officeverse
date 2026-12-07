@@ -1,6 +1,7 @@
 "use client";
 
 import { Snapshot, TourRig } from "./Tour";
+import { TvRig } from "./TvMode";
 import { FirstPersonRig, furnitureAction } from "./FirstPerson";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -835,6 +836,7 @@ export default function OfficeScene() {
   const dragging = useUI((s) => s.draggingFurniture);
   const firstPerson = useUI((s) => s.firstPerson);
   const tour = useUI((s) => s.tour);
+  const tv = useUI((s) => s.tv);
   const rotateSelected = useOffice((s) => s.moveFurniture);
   const lm = useLightMode(settings.lighting);
   const night = lm !== "day";
@@ -884,6 +886,8 @@ export default function OfficeScene() {
         <FirstPersonRig />
       ) : tour ? (
         <TourRig />
+      ) : tv ? (
+        <TvRig />
       ) : (
         <>
       <OrthographicCamera makeDefault position={CENTER.clone().add(ISO_OFFSET).toArray()} zoom={18} near={-200} far={400} />
@@ -905,11 +909,11 @@ export default function OfficeScene() {
         </>
       )}
       <Lighting lm={lm} />
-      <Clouds night={night} overview={!firstPerson && !tour} />
+      <Clouds night={night} overview={!firstPerson && !tour && !tv} />
       <Skyline night={night} />
       <Rain />
       <Suspense fallback={null}>
-        <Building walls={firstPerson || tour ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
+        <Building walls={firstPerson || tour ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} officeStyle={settings.officeStyle} />
         <FurnitureLayer night={night} brands={brands} />
         <Agents />
         <FestiveDecor night={night} />
@@ -920,7 +924,7 @@ export default function OfficeScene() {
         <Insights />
         <InteractionPlane />
         <ClickRipples />
-        {!firstPerson && !tour && <Labels />}
+        {!firstPerson && !tour && !tv && <Labels />}
         <Snapshot />
         <DioramaFx level={level} overview={!firstPerson && !tour} />
       </Suspense>

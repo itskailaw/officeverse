@@ -9,6 +9,10 @@ import { getSim } from "@/lib/office/runtime";
 import { useUI } from "@/lib/store/ui-store";
 import { useOffice } from "@/lib/store/office-store";
 import { ROOMS } from "@/lib/office/layout";
+import { useLive } from "@/lib/integrations/client";
+import { demoEcommerce } from "@/lib/data/demo";
+import { shareCardHeadline, shareCardStats } from "@/lib/office/share-card";
+import { composeShareCard, shareOrDownload } from "./shareCard";
 
 /** Tour stops: where to stand, and what to say about the room. */
 const STOPS: { room: string; title?: string; text: string; at?: [number, number] }[] = [
@@ -201,9 +205,34 @@ export function Snapshot() {
       return;
     }
     gl.render(scene, camera);
+    const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).replace(/[^0-9]/g, "");
+    if (useUI.getState().snapCard) {
+      useUI.getState().set({ snapCard: false });
+      // copy the frame now (the next frame may clear it), then build the card
+      const copy = document.createElement("canvas");
+      copy.width = gl.domElement.width;
+      copy.height = gl.domElement.height;
+      copy.getContext("2d")?.drawImage(gl.domElement, 0, 0);
+      const sum = useLive.getState().summary;
+      const st = useOffice.getState().settings;
+      const e = !sum && st.demoMode ? demoEcommerce() : null;
+      const facts = {
+        salesToday: sum?.today.revenue ?? (e ? e.today.shopee + e.today.lazada : null),
+        ordersToday: sum?.today.orders ?? null,
+        mtd: sum?.monthToDate.revenue ?? e?.mtd ?? null,
+        target: st.salesTarget ?? null,
+        private: st.shareCardPrivate ?? false,
+      };
+      const date = new Intl.DateTimeFormat("en-MY", { timeZone: "Asia/Kuala_Lumpur", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+      void composeShareCard(copy, shareCardHeadline(facts), shareCardStats(facts), date).then(async (blob) => {
+        if (!blob) return useUI.getState().toast("error", "Couldn't make the share card in this browser.");
+        const how = await shareOrDownload(blob, `officeverse-card-${stamp}.png`);
+        useUI.getState().toast("success", how === "shared" ? "🖼️ Share card sent" : "🖼️ Share card saved to your downloads");
+      });
+      return;
+    }
     const url = gl.domElement.toDataURL("image/png");
     const a = document.createElement("a");
-    const stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).replace(/[^0-9]/g, "");
     a.href = url;
     a.download = `officeverse-${stamp}.png`;
     a.click();
@@ -221,6 +250,9 @@ export function PhotoBar() {
       <span className="px-2">📸 Photo mode</span>
       <button type="button" onClick={() => useUI.getState().set({ snap: useUI.getState().snap + 1 })} className="rounded-xl bg-white px-3 py-1.5 text-[#0f172a] hover:bg-[#f1f5f9]">
         Save picture
+      </button>
+      <button type="button" onClick={() => useUI.getState().set({ snapCard: true, snap: useUI.getState().snap + 1 })} className="rounded-xl bg-[#0ea5e9] px-3 py-1.5 text-white hover:bg-[#0284c7]">
+        Share card
       </button>
       <button type="button" onClick={() => useUI.getState().set({ photo: false })} className="rounded-xl bg-white/10 px-3 py-1.5 hover:bg-white/20">
         Done (P)

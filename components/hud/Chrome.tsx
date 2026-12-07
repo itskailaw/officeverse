@@ -46,6 +46,7 @@ import type { LightingMode, WallMode } from "@/lib/data/types";
 import { PriorityDot } from "./ExecutiveDashboard";
 import { CompanySwitcher, Logo } from "./Extras";
 import { useT } from "@/lib/i18n";
+import { SEASON_META, useSeason } from "@/lib/hooks/useSeason";
 import { liveSources, useLive } from "@/lib/integrations/client";
 
 function Clock24() {
@@ -95,10 +96,18 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
   const touch = useTouchLayout();
   const companies = useOffice((s) => s.companies);
   const ui = useUI();
+  const season = useSeason();
   return (
-    <header className="ov-hudglass pointer-events-auto absolute inset-x-3 top-3 z-40 flex h-12 items-center gap-2 rounded-2xl border border-panel/70 bg-panel/90 px-3 shadow-lg backdrop-blur">
+    <header className="ov-hudglass ov-seasonbar pointer-events-auto absolute inset-x-3 top-3 z-40 flex h-12 items-center gap-2 rounded-2xl border border-panel/70 bg-panel/90 px-3 shadow-lg backdrop-blur">
       <div className="flex items-center gap-2 pr-2">
-        <Logo size={32} />
+        <span className="relative inline-flex h-8 w-8 shrink-0">
+          <Logo size={32} />
+          {season && (
+            <span className="ov-ornament absolute -right-1.5 -top-1.5 text-[13px] leading-none" title={`${SEASON_META[season].label} season`} style={{ fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' }}>
+              {SEASON_META[season].emoji}
+            </span>
+          )}
+        </span>
         <div className="hidden whitespace-nowrap leading-tight lg:block">
           <div className="text-sm font-semibold text-slate-900">OfficeVerse</div>
           <div className="hidden text-[10px] text-slate-500 xl:block">{t("Your Business. Your People. Your Universe.")}</div>
@@ -337,6 +346,9 @@ export function CameraControls() {
           📸
         </button>
         <HoloButton btn={btn} />
+        <button className={btn} title="TV mode — big numbers and a slow camera for a wall screen (T)" onClick={() => useUI.getState().set({ tv: true })}>
+          📺
+        </button>
         <span className="mx-1 h-5 w-px bg-slate-200" />
         <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
           <RotateCcw />

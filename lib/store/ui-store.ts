@@ -36,6 +36,12 @@ interface UIState {
   holo: boolean;
   /** guided tour through every department */
   tour: boolean;
+  /** video call with this employee */
+  callWith: string | null;
+  /** TV / big-screen mode: slow camera, big numbers, menus hidden */
+  tv: boolean;
+  /** with the next snap, make a share card (picture + today's numbers) */
+  snapCard: boolean;
   /** photo mode: menus hidden for a clean picture */
   photo: boolean;
   /** bump to save a picture of the 3D view */
@@ -70,6 +76,9 @@ export const useUI = create<UIState>()((set) => ({
   panelTab: null,
   holo: false,
   tour: false,
+  tv: false,
+  callWith: null,
+  snapCard: false,
   photo: false,
   snap: 0,
   cameraCommand: null,

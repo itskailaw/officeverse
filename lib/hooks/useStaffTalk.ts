@@ -1,5 +1,6 @@
 "use client";
 
+import { bumpStat } from "@/lib/hooks/useAchievements";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { getSim } from "@/lib/office/runtime";
@@ -100,6 +101,7 @@ export const useVisitCard = create<{ visit: { id: string; name: string; text: st
 
 /** Everyone with something to report gathers at the Atrium stage (or the boardroom table) and gives a one-line update. */
 export async function runStandup(opts: { auto?: boolean } = {}) {
+  if (!opts.auto) bumpStat("standups");
   const ui = useUI.getState();
   if (useStandup.getState().running) return;
   if (useOffice.getState().meetings.some((m) => m.status === "in_progress")) {

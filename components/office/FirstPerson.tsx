@@ -1,5 +1,6 @@
 "use client";
 
+import { bumpStat } from "@/lib/hooks/useAchievements";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -70,6 +71,7 @@ export function furnitureAction(type: string) {
     case "pallet_rack":
       return ui.set({ dialog: "stock" });
     case "koi_pond":
+      bumpStat("koi");
       playSound("pour", sounds);
       return ui.toast("info", ["🐟 The koi swarm for breakfast", "🐟 A big orange one says hi", "🐟 Feeding frenzy!"][Math.floor(Math.random() * 3)]);
     case "stage":

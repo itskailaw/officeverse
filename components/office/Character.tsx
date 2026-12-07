@@ -15,6 +15,8 @@ import { useMoments, taskEmoji } from "@/lib/office/moments";
 import { useMusic } from "@/lib/audio/music";
 import { currentLang, translate } from "@/lib/i18n";
 import { klHourNow } from "@/lib/office/lighting";
+import { useWeather } from "@/lib/office/weather";
+import { needsUmbrella, wearsCardigan } from "@/lib/office/weather-gear";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CAP = new THREE.CapsuleGeometry(0.5, 1, 4, 10);
@@ -54,6 +56,18 @@ function initialsOf(name?: string) {
 }
 
 /** iris colours (mostly brown, a few hazel/green/blue), picked per person */
+/** cardigan colours for cool days */
+const KNIT = ["#9ca3af", "#d6c7a1", "#7c8a9e", "#b45309", "#475569", "#e7dcc8"];
+const UMB_POLE = mat("#1f2937", { metal: 0.5 });
+const UMB_CANOPY = new THREE.ConeGeometry(0.62, 0.3, 8, 1, true);
+const UMB_COLOURS = ["#0ea5e9", "#f43f5e", "#facc15", "#22c55e", "#a855f7", "#1e3a5f"];
+const umbMats = new Map<string, THREE.Material>();
+function umbMat(id: string) {
+  const c = UMB_COLOURS[Math.floor(hashOf(id + "u") * UMB_COLOURS.length)];
+  let m = umbMats.get(c);
+  if (!m) umbMats.set(c, (m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, side: THREE.DoubleSide })));
+  return m;
+}
 const IRIS = ["#6b3f1f", "#6b3f1f", "#5b3a22", "#7c4a1e", "#4d7c0f", "#1e40af", "#6b3f1f", "#8a5a2b"];
 function hashOf(s: string) {
   let h = 2166136261;
@@ -100,6 +114,10 @@ interface Props {
   photo?: string | null;
   /** standalone preview (character creator): no simulation, slowly turning */
   preview?: boolean;
+  /** preview: face the camera (no turning) — video calls */
+  still?: boolean;
+  /** preview: mouth moves as if speaking — video calls */
+  talking?: boolean;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onHover?: (on: boolean) => void;
@@ -425,6 +443,7 @@ export const Character = memo(function Character(props: Props) {
   const carryRef = useRef<THREE.Group>(null);
   const paddle = useRef<THREE.Group>(null);
   const tumbler = useRef<THREE.Group>(null);
+  const umbrella = useRef<THREE.Group>(null);
   const tagEl = useRef<HTMLDivElement>(null);
   const emoteEl = useRef<HTMLDivElement>(null);
   const fx = useRef({ blinkAt: 2 + Math.random() * 3, greet: 0, greetCd: 0, seatId: "" as string | null, seatType: undefined as string | undefined });
@@ -437,6 +456,9 @@ export const Character = memo(function Character(props: Props) {
   const lastSpeech = useRef<string | null>(null);
   const [photoOk, setPhotoOk] = useState(true);
   const firstPerson = useUI((s) => s.firstPerson);
+  // weather outfits: a cardigan on cool / rainy days (not over a blazer, hoodie or festive outfit)
+  const cool = useWeather((s) => wearsCardigan(s.w));
+  const cardigan = cool && !props.preview && !theme && outfit !== "blazer" && outfit !== "hoodie";
   useEffect(() => setPhotoOk(true), [props.photo]);
 
   const m = useMemo(
@@ -453,6 +475,7 @@ export const Character = memo(function Character(props: Props) {
       dark: mat("#111827"),
       mouth: mat("#7c2d12"),
       blush: mat("#fb7185", { opacity: 0.45 }),
+      knit: vinyl(KNIT[Math.floor(hashOf(id + "k") * KNIT.length)]),
       brow: mat(a.hairStyle === "hijab" ? "#1f2937" : shade(a.hair, -0.05)),
     }),
     [a.skin, a.shirt, a.pants, a.shoes, a.hair, a.hairStyle, a.eyeColor, outfit, id],
@@ -485,7 +508,7 @@ export const Character = memo(function Character(props: Props) {
 
     root.current.position.set(ag.x, 0, ag.z);
     root.current.visible = !(isCEO && useUI.getState().firstPerson);
-    root.current.rotation.y = props.preview ? Math.sin(t * 0.5) * 0.7 : ag.heading;
+    root.current.rotation.y = props.preview ? (props.still ? Math.sin(t * 0.35) * 0.06 : Math.sin(t * 0.5) * 0.7) : ag.heading;
     root.current.scale.setScalar(props.preview ? 1 : sm.scale * 1.06);
 
     const seat = sim.seat(ag.seatId);
@@ -568,7 +591,7 @@ export const Character = memo(function Character(props: Props) {
 
     // arms
     const typing = ag.gesture === "type" || (sitting && ag.working);
-    const talking = ag.gesture === "talk";
+    const talking = props.preview ? !!props.talking : ag.gesture === "talk";
     const waving = ag.waveT > 0 || f.greet > 0;
     const deskStretch = sitting && !typing && !inMeetingSeat && (t * 0.11 + id.length * 0.7) % 7 < 0.3;
     const stretching = (onBreak && !sitting && Math.sin(t * 0.5 + id.length) > 0.82) || deskStretch;
@@ -677,6 +700,14 @@ export const Character = memo(function Character(props: Props) {
       rf = -0.2;
       lz = -0.3;
       rz = 0.3;
+    }
+    // rain: hold an umbrella over your head when outdoors
+    const brolly = !props.preview && needsUmbrella(!!useWeather.getState().w?.raining, ag.x, ag.z, sitting);
+    if (umbrella.current) umbrella.current.visible = brolly;
+    if (brolly && !held && !waving && !cheering) {
+      ra = -0.55;
+      rf = -1.35;
+      rz = -0.12;
     }
     const k = Math.min(1, dt * 12);
     if (lArm.current) {
@@ -845,6 +876,11 @@ export const Character = memo(function Character(props: Props) {
       <mesh position={[0, 0.9, 0]} scale={[0.6, 1.8, 0.6]} geometry={BOX} material={HIT_MAT} />
       <mesh geometry={BLOB_GEO} material={BLOB_MAT} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} scale={0.75} renderOrder={-1} />
       <group ref={body} position={[0, DROP, 0]}>
+        {/* umbrella for walking outdoors in the rain (shown by the frame loop) */}
+        <group ref={umbrella} visible={false} position={[0.2, 0, 0.16]}>
+          <mesh geometry={CYL} material={UMB_POLE} position={[0, chibi ? 1.75 : 1.6, 0]} scale={[0.018, 0.95, 0.018]} />
+          <mesh geometry={UMB_CANOPY} material={umbMat(id)} position={[-0.12, chibi ? 2.25 : 2.1, -0.08]} rotation={[0.08, 0, 0.12]} castShadow />
+        </group>
         <group ref={hips} position={[0, HIP_Y, 0]}>
           {/* legs */}
           {[
@@ -877,6 +913,14 @@ export const Character = memo(function Character(props: Props) {
                 <mesh geometry={BOX} material={m.shirt} position={[0.11, 0.25, 0.005]} scale={[0.15, 0.48, 0.225]} castShadow />
                 <mesh geometry={BOX} material={m.shirt} position={[0, 0.25, -0.06]} scale={[0.36, 0.48, 0.1]} castShadow />
                 <mesh geometry={BOX} material={isCEO ? mat("#b91c1c") : m.shirtDark} position={[0, 0.3, 0.112]} scale={[0.045, 0.26, 0.01]} />
+              </>
+            )}
+            {cardigan && (
+              <>
+                {/* open cardigan for a cool day */}
+                <mesh geometry={BOX} material={m.knit} position={[-0.115, chibi ? 0.02 : 0.25, 0.004]} scale={chibi ? [0.16, 0.42, 0.25] : [0.14, 0.46, 0.27]} castShadow />
+                <mesh geometry={BOX} material={m.knit} position={[0.115, chibi ? 0.02 : 0.25, 0.004]} scale={chibi ? [0.16, 0.42, 0.25] : [0.14, 0.46, 0.27]} castShadow />
+                <mesh geometry={BOX} material={m.knit} position={[0, chibi ? 0.02 : 0.25, -0.065]} scale={chibi ? [0.42, 0.42, 0.12] : [0.38, 0.46, 0.12]} castShadow />
               </>
             )}
             {outfit === "polo" && <mesh geometry={BOX} material={m.shirtDark} position={[0, 0.5, 0.05]} scale={[0.22, 0.04, 0.14]} />}
@@ -969,9 +1013,9 @@ export const Character = memo(function Character(props: Props) {
               [rArm, rFore, chibi ? 0.25 : 0.23],
             ].map(([arm, fore, x], i) => (
               <group key={i} ref={arm as React.RefObject<THREE.Group>} position={[x as number, chibi ? 0.14 : 0.45, 0]} scale={chibi ? [0.95, 0.5, 0.95] : 1}>
-                <Limb len={0.3} w={0.105} m={m.shirt} />
+                <Limb len={0.3} w={0.105} m={cardigan ? m.knit : m.shirt} />
                 <group ref={fore as React.RefObject<THREE.Group>} position={[0, -0.28, 0]}>
-                  <Limb len={0.26} w={0.09} m={outfit === "kurung" || outfit === "blazer" || outfit === "hoodie" ? m.shirt : m.skin} />
+                  <Limb len={0.26} w={0.09} m={cardigan ? m.knit : outfit === "kurung" || outfit === "blazer" || outfit === "hoodie" ? m.shirt : m.skin} />
                   {/* hand */}
                   <mesh geometry={SPH} material={m.skin} position={[0, -0.27, 0]} scale={[0.12, 0.12, 0.12]} castShadow />
                   {isCEO && i === 0 && <mesh geometry={CYL} material={mat("#d4a017", { metal: 0.9, rough: 0.2 })} position={[0, -0.22, 0]} scale={[0.1, 0.03, 0.1]} />}

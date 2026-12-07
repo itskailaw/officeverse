@@ -121,7 +121,10 @@ export function primeSpeech() {
 }
 
 /** Read a staff reply aloud in a voice that roughly fits them. */
-export function speak(text: string, o: { lang: VoiceLang; female: boolean }) {
+export function speak(
+  text: string,
+  o: { lang: VoiceLang; female: boolean; onStart?: () => void; onEnd?: () => void; onWord?: (charIndex: number) => void },
+) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -137,6 +140,12 @@ export function speak(text: string, o: { lang: VoiceLang; female: boolean }) {
   u.lang = u.voice?.lang ?? o.lang;
   u.pitch = o.female ? 1.1 : 0.9;
   u.rate = 1;
+  if (o.onStart) u.onstart = o.onStart;
+  if (o.onEnd) {
+    u.onend = o.onEnd;
+    u.onerror = o.onEnd;
+  }
+  if (o.onWord) u.onboundary = (e) => o.onWord?.(e.charIndex);
   synth.speak(u);
 }
 

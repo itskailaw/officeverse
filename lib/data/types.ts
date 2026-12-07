@@ -258,6 +258,16 @@ export interface OfficeSettings {
   welcomeWave?: boolean;
   /** office pet (default: a cat) */
   pet?: { kind: "cat" | "dog" | "rabbit" | "none"; name?: string };
+  /** festive colours and an ornament on the interface while decorations are up (default on) */
+  seasonalUI?: boolean;
+  /** what the CEO has done in OfficeVerse (for achievements) */
+  ceoStats?: import("../office/achievements.ts").CeoStats;
+  /** unlocked achievement ids */
+  achievements?: string[];
+  /** share cards show counts and % only, no RM amounts */
+  shareCardPrivate?: boolean;
+  /** one-tap office look (colours, floors, lawn, neon) */
+  officeStyle?: import("../office/styles.ts").OfficeStyle;
   /** rooms glow red / amber / green with their live status (default on) */
   roomGlow?: boolean;
   /** milestone trophies on the Hall of Fame shelf */

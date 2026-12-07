@@ -7,6 +7,7 @@ import { Html } from "@react-three/drei";
 import type { Door, Room, WallMode } from "@/lib/data/types";
 import { DOORS, OFFICE_D, OFFICE_W, ROOMS, WALLS, wallSegments } from "@/lib/office/layout";
 import { getSim } from "@/lib/office/runtime";
+import { styleOf, type StyleDef } from "@/lib/office/styles";
 import { StaffCars } from "./OfficeLife";
 import { carpetTexture, makeScreenTexture, mat, plankTexture, tileTexture, PALETTE as P } from "./materials";
 
@@ -36,7 +37,7 @@ function mix(a: string, b: string, t: number) {
 }
 
 // ------------------------------------------------------------------ floors
-function RoomFloor({ room, wood, brand }: { room: Room; wood: string; brand?: Brand }) {
+function RoomFloor({ room, wood, brand, look }: { room: Room; wood: string; brand?: Brand; look: StyleDef }) {
   const w = room.x1 - room.x0;
   const d = room.z1 - room.z0;
   const material = useMemo(() => {
@@ -49,7 +50,7 @@ function RoomFloor({ room, wood, brand }: { room: Room; wood: string; brand?: Br
       tex = plankTexture(room.id === "ceo" ? "#5a3a24" : room.id === "kopitiam" ? "#a0703f" : wood).clone();
       repeat = [w / 4, d / 4];
     } else if (room.floor === "carpet") {
-      const base = CARPET[room.id] ?? "#d4d4d8";
+      const base = mix(CARPET[room.id] ?? "#d4d4d8", look.carpetTint, look.carpetMix);
       tex = carpetTexture(brand ? mix(base, brand.color, 0.14) : base).clone();
       repeat = [w / 2, d / 2];
     } else if (room.floor === "dark") {
@@ -59,13 +60,13 @@ function RoomFloor({ room, wood, brand }: { room: Room; wood: string; brand?: Br
       tex = tileTexture(room.id === "wc-f" ? "#f3e8ef" : "#e3edf5", "rgba(100,116,139,0.35)").clone();
       repeat = [w / 0.4, d / 0.4];
     } else {
-      tex = tileTexture("#f1f5f9").clone();
+      tex = tileTexture(look.tile).clone();
       repeat = [w / 1.2, d / 1.2];
     }
     tex.repeat.set(repeat[0], repeat[1]);
     tex.needsUpdate = true;
     return new THREE.MeshStandardMaterial({ map: tex, roughness: room.floor === "wood" ? 0.5 : 0.9 });
-  }, [room.floor, room.id, w, d, wood, brand]);
+  }, [room.floor, room.id, w, d, wood, brand, look]);
   useEffect(() => () => material.dispose(), [material]);
   return (
     <mesh
@@ -544,15 +545,15 @@ function MovingCar({ color, night }: { color: string; night: boolean }) {
   );
 }
 
-const Exterior = memo(function Exterior({ night }: { night: boolean }) {
+const Exterior = memo(function Exterior({ night, lawn = "#9fbf8f" }: { night: boolean; lawn?: string }) {
   const W = OFFICE_W;
   const D = OFFICE_D;
   const grass = useMemo(() => {
-    const t = carpetTexture("#9fbf8f").clone();
+    const t = carpetTexture(lawn).clone();
     t.repeat.set(60, 48);
     t.needsUpdate = true;
     return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });
-  }, []);
+  }, [lawn]);
   const asphalt = useMemo(() => {
     const t = carpetTexture("#3f4652").clone();
     t.repeat.set(40, 4);
@@ -705,6 +706,30 @@ export function RoomLabels({ labels, onFocus }: { labels: { room: Room; text: st
   );
 }
 
+/** Night-city style: glowing strips along the base and wall tops of the building. */
+function NeonTrim({ color, accent, top }: { color: string; accent: string; top: number }) {
+  const a = useMemo(() => new THREE.MeshBasicMaterial({ color, toneMapped: false }), [color]);
+  const b = useMemo(() => new THREE.MeshBasicMaterial({ color: accent, toneMapped: false }), [accent]);
+  const W = OFFICE_W;
+  const D = OFFICE_D;
+  const strips: [number, number, number, number][] = [
+    [W / 2, -0.25, W + 0.9, 0.06],
+    [W / 2, D + 0.25, W + 0.9, 0.06],
+    [-0.25, D / 2, 0.06, D + 0.5],
+    [W + 0.25, D / 2, 0.06, D + 0.5],
+  ];
+  return (
+    <group>
+      {strips.map(([x, z, sx, sz], i) => (
+        <group key={i}>
+          <mesh geometry={BOX} material={a} position={[x, 0.02, z]} scale={[sx, 0.04, sz]} />
+          <mesh geometry={BOX} material={b} position={[Math.min(W, Math.max(0, x)), top + 0.03, Math.min(D, Math.max(0, z))]} scale={[Math.min(sx, W), 0.035, Math.min(sz, D)]} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export const Building = memo(function Building({
   walls,
   wallColor,
@@ -712,7 +737,9 @@ export const Building = memo(function Building({
   wood,
   night,
   brands,
+  officeStyle,
 }: {
+  officeStyle?: string;
   walls: WallMode;
   wallColor: string;
   accent: string;
@@ -720,12 +747,14 @@ export const Building = memo(function Building({
   night: boolean;
   brands: Record<string, Brand | undefined>;
 }) {
+  const look = styleOf(officeStyle);
   return (
     <group>
-      <Exterior night={night} />
+      <Exterior night={night} lawn={look.grass} />
       {ROOMS.map((r) => (
-        <RoomFloor key={r.id} room={r} wood={wood} brand={brands[r.id]} />
+        <RoomFloor key={r.id} room={r} wood={wood} brand={brands[r.id]} look={look} />
       ))}
+      {look.neon && <NeonTrim color={look.neon} accent={accent} top={WALL_HEIGHT[walls]} />}
       {ROOMS.map((r) => {
         const b = brands[r.id];
         return b ? <BrandBorder key={`b-${r.id}`} room={r} color={b.color} /> : null;

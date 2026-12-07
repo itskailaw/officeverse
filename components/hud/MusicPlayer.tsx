@@ -1,5 +1,6 @@
 "use client";
 
+import { useAmbience } from "@/lib/audio/ambience";
 import { useEffect, useRef, useState } from "react";
 import { ListMusic, Music, Pause, Play, Plus, Repeat, Shuffle, SkipBack, SkipForward, Trash2, Volume2, VolumeX } from "lucide-react";
 import { useMusic } from "@/lib/audio/music";
@@ -85,6 +86,7 @@ export function MusicPlayer() {
             <input type="range" min={0} max={1} step={0.01} value={m.volume} onChange={(e) => m.setVolume(Number(e.target.value))} className="flex-1 accent-sky-600" aria-label="Volume" />
           </div>
           {m.error && <div className="mt-2 rounded-lg bg-red-50 px-2 py-1 text-[11px] text-red-700">{m.error}</div>}
+          <AmbienceRow />
 
           {/* source tabs */}
           <div className="mt-3 inline-flex w-full rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -185,5 +187,28 @@ function EqBars({ small }: { small?: boolean }) {
         <span key={d} className="w-[3px] animate-[ovEq_0.9s_ease-in-out_infinite] rounded-sm bg-current" style={{ animationDelay: `${d}s`, height: "100%" }} />
       ))}
     </span>
+  );
+}
+
+/** Office sounds: murmur, typing, rain, birds / crickets — generated live. */
+function AmbienceRow() {
+  const a = useAmbience();
+  return (
+    <div className="mt-3 rounded-xl border border-slate-200 p-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-slate-800">🌿 Office sounds</div>
+          <div className="text-[10px] text-slate-500">Chatter, typing, rain, birds by day, crickets at night</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => a.toggle()}
+          className={cn("rounded-full px-3 py-1 text-xs font-semibold", a.on ? "bg-emerald-600 text-white" : "border border-slate-300 text-slate-700 hover:bg-slate-50")}
+        >
+          {a.on ? "On" : "Off"}
+        </button>
+      </div>
+      {a.on && <input type="range" min={0} max={1} step={0.01} value={a.volume} onChange={(e) => a.setVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-600" aria-label="Office sounds volume" />}
+    </div>
   );
 }

@@ -20,6 +20,8 @@ import { toProfilePhoto } from "./Avatar";
 import { PLACES, useWeather, weatherIcon } from "@/lib/office/weather";
 import { useT, LANGS } from "@/lib/i18n";
 import { playSound } from "@/lib/motion";
+import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
+import { ACHIEVEMENTS } from "@/lib/office/achievements";
 import { AppInstallCard } from "./AppInstall";
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
@@ -203,6 +205,34 @@ export function SettingsDialog() {
                 ))}
               </div>
             </div>
+            <div>
+              <Label>Office style</Label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {STYLE_IDS.map((id) => {
+                  const d = STYLES[id];
+                  const on = (st.officeStyle ?? "classic") === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => s.updateSettings(applyStyle(id))}
+                      className={`rounded-xl border p-2 text-left transition ${on ? "border-sky-500 ring-2 ring-sky-400/40" : "border-slate-200 hover:border-slate-400"}`}
+                    >
+                      <div className="mb-1.5 flex h-7 overflow-hidden rounded-md">
+                        <span className="flex-1" style={{ background: d.wallColor }} />
+                        <span className="flex-1" style={{ background: d.floorWood }} />
+                        <span className="flex-1" style={{ background: d.neon ?? d.accentColor }} />
+                        <span className="flex-1" style={{ background: d.grass }} />
+                      </div>
+                      <div className="text-[12px] font-semibold text-slate-800">
+                        {d.emoji} {d.label}
+                      </div>
+                      <div className="text-[10.5px] leading-tight text-slate-500">{d.blurb}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <ColorSetting label="Wall colour" value={st.wallColor} onChange={(v) => s.updateSettings({ wallColor: v })} />
               <ColorSetting label="Accent / trim" value={st.accentColor} onChange={(v) => s.updateSettings({ accentColor: v })} />
@@ -286,6 +316,24 @@ export function SettingsDialog() {
               onChange={(v) => s.updateSettings({ festiveOutfits: v })}
             />
             <Toggle
+              label="Seasonal interface"
+              hint="The top bar and windows pick up festive colours (CNY, Raya, Deepavali, Merdeka, Christmas) while decorations are up."
+              checked={st.seasonalUI ?? true}
+              onChange={(v) => s.updateSettings({ seasonalUI: v })}
+            />
+            <Toggle
+              label="Event camera"
+              hint="A small live picture pops up in the corner when something happens (a visitor, the van leaving, a big order)."
+              checked={st.eventCam !== false}
+              onChange={(v) => s.updateSettings({ eventCam: v })}
+            />
+            <Toggle
+              label="Share cards without RM amounts"
+              hint="Share cards (photo mode → Share card) show order counts and goal % only."
+              checked={st.shareCardPrivate ?? false}
+              onChange={(v) => s.updateSettings({ shareCardPrivate: v })}
+            />
+            <Toggle
               label="Team uniforms"
               hint="WGS navy polo, Marketing hoodie, Finance shirt & tie, Amare smart casual, Artides apron. Off = everyone's own clothes."
               checked={st.uniforms ?? true}
@@ -309,6 +357,7 @@ export function SettingsDialog() {
           </TabsContent>
 
           <TabsContent value="ceo" className="space-y-5 p-5">
+            <AchievementsGrid />
             <div>
               <Label>Display name</Label>
               <Input value={st.ceoName} maxLength={40} onChange={(e) => s.updateSettings({ ceoName: e.target.value })} />
@@ -566,3 +615,41 @@ function WeatherSetting() {
     </div>
   );
 }
+
+/** Your achievements: earned badges in colour, the rest greyed with progress. */
+function AchievementsGrid() {
+  const stats = useOffice((x) => x.settings.ceoStats) ?? NO_STATS;
+  const have = useOffice((x) => x.settings.achievements) ?? NO_IDS;
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between">
+        <Label>Your achievements</Label>
+        <span className="text-[11px] text-slate-500">
+          {have.length} of {ACHIEVEMENTS.length}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {ACHIEVEMENTS.map((a) => {
+          const got = have.includes(a.id);
+          const pr = !got && a.progress ? a.progress(stats) : null;
+          return (
+            <div key={a.id} title={a.how} className={`rounded-xl border p-2 text-center ${got ? "border-amber-300 bg-gradient-to-b from-amber-50 to-white" : "border-slate-200 opacity-70"}`}>
+              <div className={`text-2xl ${got ? "" : "grayscale"}`} style={{ fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif' }}>
+                {a.emoji}
+              </div>
+              <div className="text-[11px] font-semibold leading-tight text-slate-800">{a.name}</div>
+              <div className="text-[10px] leading-tight text-slate-500">{a.how}</div>
+              {pr && (
+                <div className="mx-auto mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full bg-amber-500" style={{ width: `${(pr[0] / pr[1]) * 100}%` }} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+const NO_STATS = {};
+const NO_IDS: string[] = [];

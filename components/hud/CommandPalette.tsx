@@ -1,5 +1,6 @@
 "use client";
 
+import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
 import { openTracker } from "./BusinessTracker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
@@ -79,7 +80,11 @@ export function CommandPalette() {
       { id: "campaign", label: "Sale campaigns", hint: "11.11, Raya, payday… with plans", keywords: "campaign festive 11.11 12.12 raya cny voucher calendar", run: () => openMarketing("campaign") },
       { id: "standup", label: "Daily stand-up ☀️", hint: "Everyone gives a one-line update at the Atrium stage", keywords: "standup stand up morning update meeting huddle", run: () => void runStandup() },
       { id: "avatar", label: "Design your avatar 🧑‍💼", hint: "Your look in the office: skin, hair, outfit, accessories", keywords: "avatar character look appearance ceo me outfit hair", run: () => ui().set({ dialog: "settings", settingsTab: "ceo" }) },
+      { id: "achievements", label: "My achievements 🏅", hint: "Badges for walks, calls, streaks and more", keywords: "achievements badges trophies streak", run: () => ui().set({ dialog: "settings", settingsTab: "ceo" }) },
+      { id: "tv", label: "TV mode 📺", hint: "Full screen for a wall TV: slow camera, big numbers, news ticker (T)", keywords: "tv big screen wall display kiosk presentation cinema", run: () => ui().set({ tv: true }) },
+      { id: "share", label: "Share card 🖼️", hint: "A picture of the office with today's numbers, ready to send", keywords: "share card picture image whatsapp instagram post", run: () => ui().set({ snapCard: true, snap: ui().snap + 1 }) },
       { id: "holo", label: "Hologram mode 🔮", hint: "Live charts float above each room (H)", keywords: "hologram holo charts overlay numbers 3d", run: () => ui().set({ holo: !ui().holo }) },
+      ...STYLE_IDS.map((sid) => ({ id: `style-${sid}`, label: `Office style: ${STYLES[sid].label} ${STYLES[sid].emoji}`, hint: STYLES[sid].blurb, keywords: "style theme look decor design modern tropical industrial night city neon", run: () => office().updateSettings(applyStyle(sid)) })),
       { id: "dance", label: "Dance break 💃", hint: "Everyone dances for a few seconds", keywords: "dance party fun celebrate", run: () => startDance() },
       { id: "lite", label: "Switch to Lite view", hint: "Quick, no-3D layout (good on phone)", keywords: "lite mobile phone simple fast light", run: () => window.dispatchEvent(new CustomEvent("ov:lite", { detail: true })) },
       { id: "meeting", label: "Call a meeting", hint: "Gather staff in the boardroom", run: () => ui().set({ dialog: "meeting-call" }) },
@@ -97,7 +102,10 @@ export function CommandPalette() {
     const people = employees
       .filter((e) => e.active)
       .map<Cmd>((e) => ({ id: `emp-${e.id}`, label: `Chat with ${e.name}`, hint: e.title, keywords: e.title, run: () => ui().set({ selectedEmployeeId: e.id }) }));
-    return [...base, ...people];
+    const calls = employees
+      .filter((e) => e.active)
+      .map<Cmd>((e) => ({ id: `call-${e.id}`, label: `Video call ${e.name} 📹`, hint: `${e.title} — face to face, with subtitles`, keywords: "video call facetime zoom meet face voice", run: () => ui().set({ callWith: e.id }) }));
+    return [...base, ...people, ...calls];
   }, [employees, open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = useMemo(() => {

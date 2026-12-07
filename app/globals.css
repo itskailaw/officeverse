@@ -294,3 +294,43 @@ body {
 @keyframes ov-kenburns { 0% { transform: scale(1.08) translate(0, 0); } 50% { transform: scale(1.16) translate(-2%, -1.5%); } 100% { transform: scale(1.08) translate(0, 0); } }
 .ov-kenburns { animation: ov-kenburns 40s ease-in-out infinite; transform-origin: 55% 45%; }
 @media (prefers-reduced-motion: reduce) { .ov-kenburns { animation: none; } }
+
+/* seasonal interface theme (data-season on <html>) */
+:root[data-season="cny"] { --season-a: #dc2626; --season-b: #f59e0b; }
+:root[data-season="raya"] { --season-a: #059669; --season-b: #d4a017; }
+:root[data-season="deepavali"] { --season-a: #ea580c; --season-b: #9333ea; }
+:root[data-season="merdeka"] { --season-a: #1d4ed8; --season-b: #dc2626; }
+:root[data-season="christmas"] { --season-a: #15803d; --season-b: #dc2626; }
+:root[data-season] .ov-seasonbar::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--season-a) 20%, var(--season-b) 50%, var(--season-a) 80%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+:root[data-season] .ov-hudglass {
+  background-image:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--season-a) 12%, transparent) 0%, transparent 45%),
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--season-b) 10%, transparent) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 45%, rgba(255, 255, 255, 0) 70%);
+}
+:root.dark[data-season] .ov-hudglass {
+  background-image:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--season-a) 18%, transparent) 0%, transparent 45%),
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--season-b) 14%, transparent) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.03) 45%, rgba(255, 255, 255, 0) 70%);
+}
+:root[data-season] .ov-dialog { border-top: 2px solid color-mix(in srgb, var(--season-a) 70%, transparent); }
+@keyframes ov-ornament { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.ov-ornament { animation: ov-ornament 3s ease-in-out infinite; transform-origin: 50% 0%; display: inline-block; }
+@media (prefers-reduced-motion: reduce) { .ov-ornament { animation: none; } }
+
+/* TV mode news ticker */
+@keyframes ov-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.ov-ticker { animation: ov-ticker 60s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ov-ticker { animation: none; padding-left: 1rem; } }

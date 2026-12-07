@@ -13,6 +13,7 @@ import {
   Hand,
   ListTodo,
   MessageSquare,
+  Video,
   Pencil,
   Send,
   ShieldCheck,
@@ -108,7 +109,8 @@ export function EmployeePanel() {
             </div>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
+          <QuickAction icon={<Video />} label="Call" onClick={() => useUI.getState().set({ callWith: emp.id })} />
           <QuickAction icon={<Footprints />} label="Visit" onClick={() => sim.visit(CEO_ID, emp.id)} />
           <QuickAction
             icon={<BriefcaseBusiness />}
