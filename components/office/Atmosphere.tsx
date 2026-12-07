@@ -80,44 +80,51 @@ export function Clouds({ night, overview = true }: { night: boolean; overview?: 
   );
 }
 
-/** A ring of distant towers around the site; their windows light up after dark. */
+/** A ring of distant towers around the site; their windows light up after dark. Only the towers on
+ *  the far side of the campus are drawn, so they never stand between the camera and the office. */
 export function Skyline({ night }: { night: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const lit = useRef<THREE.InstancedMesh>(null);
+  const lastAz = useRef<number | null>(null);
   const towers = useMemo(() => {
-    const out: { x: number; z: number; w: number; h: number; d: number }[] = [];
+    const out: { x: number; z: number; w: number; h: number; d: number; a: number }[] = [];
     const cx = OFFICE_W / 2;
     const cz = OFFICE_D / 2;
     for (let i = 0; i < 64; i++) {
       const a = (i / 64) * Math.PI * 2 + ((i * 37) % 7) * 0.01;
       const r = 120 + ((i * 53) % 40);
-      out.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, w: 6 + ((i * 13) % 6), d: 6 + ((i * 7) % 5), h: 14 + ((i * 29) % 46) });
+      out.push({ x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, w: 6 + ((i * 13) % 6), d: 6 + ((i * 7) % 5), h: 14 + ((i * 29) % 46), a: Math.atan2(Math.cos(a), Math.sin(a)) });
     }
     return out;
   }, []);
-  const set = (m: THREE.InstancedMesh | null, grow: number) => {
+  const o = useMemo(() => new THREE.Object3D(), []);
+  const place = (m: THREE.InstancedMesh | null, grow: number, az: number) => {
     if (!m) return;
-    const o = new THREE.Object3D();
     towers.forEach((t, i) => {
+      // angle between the tower's direction and the camera's direction, seen from the campus centre
+      let diff = Math.abs(t.a - az) % (Math.PI * 2);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      const show = diff > Math.PI * 0.55;
       o.position.set(t.x, t.h / 2, t.z);
-      o.scale.set(t.w + grow, t.h + grow * 0.5, t.d + grow);
+      if (show) o.scale.set(t.w + grow, t.h + grow * 0.5, t.d + grow);
+      else o.scale.set(0, 0, 0);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
     });
     m.instanceMatrix.needsUpdate = true;
   };
+  useFrame(({ camera }) => {
+    if (!ref.current) return;
+    const az = Math.atan2(camera.position.x - OFFICE_W / 2, camera.position.z - OFFICE_D / 2);
+    if (lastAz.current != null && Math.abs(az - lastAz.current) < 0.03) return;
+    lastAz.current = az;
+    place(ref.current, 0, az);
+  });
   return (
     <group>
-      <instancedMesh ref={(m) => set((ref.current = m), 0)} args={[undefined, undefined, towers.length]} frustumCulled={false}>
+      <instancedMesh ref={ref} args={[undefined, undefined, towers.length]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={night ? "#1e293b" : "#a9b8cc"} roughness={0.8} />
+        <meshStandardMaterial color={night ? "#1e293b" : "#a9b8cc"} emissive={night ? "#5b4a1a" : "#000000"} emissiveIntensity={night ? 0.35 : 0} roughness={0.8} />
       </instancedMesh>
-      {night && (
-        <instancedMesh ref={(m) => set((lit.current = m), 0.04)} args={[undefined, undefined, towers.length]} frustumCulled={false}>
-          <boxGeometry args={[1, 1, 1]} />
-          <meshBasicMaterial color="#fcd34d" transparent opacity={0.16} toneMapped={false} depthWrite={false} />
-        </instancedMesh>
-      )}
     </group>
   );
 }
