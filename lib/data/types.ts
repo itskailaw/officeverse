@@ -260,6 +260,10 @@ export interface OfficeSettings {
   pet?: { kind: "cat" | "dog" | "rabbit" | "none"; name?: string };
   /** rooms glow red / amber / green with their live status (default on) */
   roomGlow?: boolean;
+  /** milestone trophies on the Hall of Fame shelf */
+  trophies?: import("../office/trophies").Trophy[];
+  /** picture-in-picture event camera (default on) */
+  eventCam?: boolean;
   /** failed tasks the CEO already looked at and cleared from the Needs you list */
   clearedFailedTasks?: string[];
   /** daily stand-up in the boardroom (default on) and when (HH:MM, Malaysia time) */
@@ -404,7 +408,8 @@ export type FurnitureType =
   | "hanging_plant"
   | "sales_tower"
   | "sky_deck"
-  | "deck_stairs";
+  | "deck_stairs"
+  | "trophy_wall";
 
 export interface FurnitureItem {
   id: ID;

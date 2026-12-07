@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { useEventCam } from "./eventcam";
 
 /** The warehouse van's delivery run: parked → out (drives away with the parcels) → back. */
 export interface VanTrip {
@@ -20,6 +21,7 @@ export const useVanTrip = create<VanTrip>((set, get) => ({
   depart: () => {
     if (get().phase !== "parked") return;
     set({ phase: "out", at: Date.now(), doorOpen: true });
+    useEventCam.getState().show(36, 1, "Parcels leaving for the courier 🚚");
   },
   set: (p) => set(p),
 }));

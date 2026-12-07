@@ -224,6 +224,7 @@ export const CATALOG: Record<FurnitureType, CatalogEntry> = {
   sales_tower: { label: "Sales tower", size: [1.3, 1.3], blocks: true, seats: [], movable: true },
   sky_deck: { label: "Sky deck", size: [9, 4], blocks: false, seats: [], movable: true },
   deck_stairs: { label: "Deck stairs", size: [1.8, 1.1], blocks: true, seats: [], movable: true },
+  trophy_wall: { label: "Hall of Fame shelf", size: [2.2, 0.35], blocks: true, seats: [], movable: true },
   mini_hoop: { label: "Mini hoop", size: [0.9, 0.3], blocks: false, seats: [], movable: true },
   aquarium: { label: "Aquarium", size: [3.2, 0.6], blocks: true, seats: [], movable: true },
   neon_sign: { label: "Neon sign", size: [2.2, 0.1], blocks: false, seats: [], movable: true },

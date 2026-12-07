@@ -32,6 +32,8 @@ interface UIState {
   firstPerson: boolean;
   /** open the employee panel on this tab (e.g. "chat" when you walk up to someone) */
   panelTab: string | null;
+  /** hologram mode: live charts float above each room */
+  holo: boolean;
   /** guided tour through every department */
   tour: boolean;
   /** photo mode: menus hidden for a clean picture */
@@ -66,6 +68,7 @@ export const useUI = create<UIState>()((set) => ({
   companyFilter: "all",
   firstPerson: false,
   panelTab: null,
+  holo: false,
   tour: false,
   photo: false,
   snap: 0,

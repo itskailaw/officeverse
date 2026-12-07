@@ -149,7 +149,8 @@ export const FURNITURE: FurnitureItem[] = [
   // ── Executive assistant (Sophia) — the lobby of the executive wing ──
   f("reception-desk", "reception_desk", "ea", 40.6, 12.6, -HALF),
   f("ea-plant-1", "plant", "ea", 38.5, 16.5),
-  f("ea-plant-2", "plant", "ea", 42.5, 10.5),
+  f("ea-plant-2", "plant", "ea", 42.5, 16.4),
+  f("ea-trophies", "trophy_wall", "ea", 41.75, 10.2, 0, { size: [2.2, 0.35] }),
   f("ea-art", "wall_art", "ea", 42.85, 12.6, -HALF, { color: "#7c3aed" }),
 
   // ── Boardroom “Kinabalu” ──
@@ -421,6 +422,7 @@ const MOVED: { id: string; from: [number, number]; to: [number, number] }[] = [
   { id: "atr-table-2", from: [19.7, 10.6], to: [18.6, 10.6] },
   { id: "rec-lamp", from: [0.5, 19.2], to: [11.5, 17.6] },
   { id: "rec-sofa-2", from: [3, 15.55], to: [3, 15.75] },
+  { id: "ea-plant-2", from: [42.5, 10.5], to: [42.5, 16.4] },
   { id: "rec-coffee-2", from: [3, 16.9], to: [3, 17.1] },
   // the bigger CEO desk: guest chairs step back
   { id: "ceo-visitor-1", from: [46.6, 5.4], to: [46.8, 5.85] },

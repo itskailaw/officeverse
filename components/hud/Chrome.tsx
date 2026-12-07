@@ -336,6 +336,7 @@ export function CameraControls() {
         <button className={btn} title="Photo mode — hide the menus for a clean picture (P)" onClick={() => setUI({ photo: true })}>
           📸
         </button>
+        <HoloButton btn={btn} />
         <span className="mx-1 h-5 w-px bg-slate-200" />
         <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>
           <RotateCcw />
@@ -358,6 +359,16 @@ export function CameraControls() {
       </span>
       <MoreMenu btn={btn} touch={touch} />
     </div>
+  );
+}
+
+/** Hologram mode toggle (H). */
+function HoloButton({ btn }: { btn: string }) {
+  const on = useUI((s) => s.holo);
+  return (
+    <button className={cn(btn, on && "bg-[#0ea5e9] text-white hover:bg-[#0284c7]")} title="Hologram mode — live charts above each room (H)" aria-pressed={on} onClick={() => useUI.getState().set({ holo: !on })}>
+      🔮
+    </button>
   );
 }
 

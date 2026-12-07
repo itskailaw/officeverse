@@ -79,6 +79,7 @@ export function CommandPalette() {
       { id: "campaign", label: "Sale campaigns", hint: "11.11, Raya, payday… with plans", keywords: "campaign festive 11.11 12.12 raya cny voucher calendar", run: () => openMarketing("campaign") },
       { id: "standup", label: "Daily stand-up ☀️", hint: "Everyone gives a one-line update at the Atrium stage", keywords: "standup stand up morning update meeting huddle", run: () => void runStandup() },
       { id: "avatar", label: "Design your avatar 🧑‍💼", hint: "Your look in the office: skin, hair, outfit, accessories", keywords: "avatar character look appearance ceo me outfit hair", run: () => ui().set({ dialog: "settings", settingsTab: "ceo" }) },
+      { id: "holo", label: "Hologram mode 🔮", hint: "Live charts float above each room (H)", keywords: "hologram holo charts overlay numbers 3d", run: () => ui().set({ holo: !ui().holo }) },
       { id: "dance", label: "Dance break 💃", hint: "Everyone dances for a few seconds", keywords: "dance party fun celebrate", run: () => startDance() },
       { id: "lite", label: "Switch to Lite view", hint: "Quick, no-3D layout (good on phone)", keywords: "lite mobile phone simple fast light", run: () => window.dispatchEvent(new CustomEvent("ov:lite", { detail: true })) },
       { id: "meeting", label: "Call a meeting", hint: "Gather staff in the boardroom", run: () => ui().set({ dialog: "meeting-call" }) },

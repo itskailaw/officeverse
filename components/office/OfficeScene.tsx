@@ -54,6 +54,7 @@ import { CampusLife } from "./CampusLife";
 import { FURNITURE_ACTIONS } from "@/lib/office/fp-input";
 import { Clouds, DioramaFx, Skyline } from "./Atmosphere";
 import { CampusExtras } from "./CampusExtras";
+import { Insights } from "./Insights";
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
 import { shootMiniHoop } from "./FunFurniture";
 import { QUALITY, graphicsLevel, resolveQuality, setGraphicsLevel } from "@/lib/office/quality";
@@ -916,6 +917,7 @@ export default function OfficeScene() {
         <OfficeFx />
         <CampusLife night={night} />
         <CampusExtras night={night} />
+        <Insights />
         <InteractionPlane />
         <ClickRipples />
         {!firstPerson && !tour && <Labels />}

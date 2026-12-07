@@ -10,6 +10,7 @@ import { useBusinessMoments } from "@/lib/hooks/useBusinessMoments";
 import { useWelcomeWave } from "@/lib/hooks/useWelcomeWave";
 import { useStaffTalk } from "@/lib/hooks/useStaffTalk";
 import { StandupPanel, VisitCard } from "@/components/hud/StandupPanel";
+import { EventCamBar } from "@/components/office/Insights";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
@@ -131,6 +132,7 @@ export default function OfficeApp() {
       const ui = useUI.getState();
       if (ui.dialog) return;
       if (e.key === "p" || e.key === "P") ui.set({ photo: !ui.photo });
+      else if ((e.key === "h" || e.key === "H") && !ui.firstPerson) ui.set({ holo: !ui.holo });
       else if (e.key === "Escape" && ui.photo) ui.set({ photo: false });
       else if (e.key === "Escape" && ui.tour) ui.set({ tour: false });
     };
@@ -279,6 +281,7 @@ export default function OfficeApp() {
       <PhotoBar />
       <TourCaption />
       <StandupPanel />
+      <EventCamBar />
       <VisitCard />
       <div className={photo || tour ? "hidden" : "pointer-events-none absolute inset-0"}>
         <TopBar authLabel={authLabel} />

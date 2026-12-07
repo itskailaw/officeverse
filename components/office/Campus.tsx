@@ -10,6 +10,7 @@ import type { FurnitureItem } from "@/lib/data/types";
 import { useLive } from "@/lib/integrations/client";
 import { mat, makeScreenTexture } from "./materials";
 import { useVanTrip } from "@/lib/office/van";
+import { TrophyWall } from "./Insights";
 import { useOffice } from "@/lib/store/office-store";
 import { towerFill } from "@/lib/office/room-status";
 import { demoEcommerce } from "@/lib/data/demo";
@@ -761,6 +762,8 @@ export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: nu
       return <SkyDeck w={w} d={d} night={night} />;
     case "deck_stairs":
       return <DeckStairs w={w} d={d} />;
+    case "trophy_wall":
+      return <TrophyWall w={w} night={night} />;
     default:
       return null;
   }

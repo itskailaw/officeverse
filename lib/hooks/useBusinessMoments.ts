@@ -5,6 +5,7 @@ import { useLive, type LiveSummary } from "@/lib/integrations/client";
 import { useOffice } from "@/lib/store/office-store";
 import { useMoments } from "@/lib/office/moments";
 import { playSound, useOfficeFx } from "@/lib/motion";
+import { useEventCam } from "@/lib/office/eventcam";
 
 /** A sale over this (RM, one refresh) flashes the TV wall. */
 const BIG_ORDER = 200;
@@ -88,6 +89,7 @@ export function useBusinessMoments() {
       }
       if (s.today.revenue - before.today.revenue >= BIG_ORDER) {
         fx.tvFlash();
+        useEventCam.getState().show(16.5, 4.5, `Big order — ${Math.round(s.today.revenue - before.today.revenue).toLocaleString("en-MY")} RM`);
         // the Water Guardian team cheers a big order
         const m = useMoments.getState();
         for (const e of useOffice.getState().employees.filter((x) => x.active && x.departmentId === "dept-wgs")) {
@@ -106,6 +108,7 @@ export function useBusinessMoments() {
           localStorage.setItem(key, "1");
         } catch {}
         fx.party();
+        useEventCam.getState().show(25, 13, "Monthly target hit! 🎉", 12000);
         useMoments.getState().cheer(8000);
         // high-fives all round
         const m = useMoments.getState();

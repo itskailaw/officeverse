@@ -12,6 +12,7 @@ import { artidesSummary, amareSummary } from "@/lib/data/business";
 import { inStandupWindow, pickVisit, standupLines, visitReasons, type Line, type StandupFacts, type Visit } from "@/lib/office/standup";
 import { ROOMS } from "@/lib/office/layout";
 import { playSound } from "@/lib/motion";
+import { useEventCam } from "@/lib/office/eventcam";
 
 const klToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
 const klClock = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
@@ -191,6 +192,7 @@ async function makeVisit(id: string, text: string, action: Visit["action"] = "la
     playSound("ding", useOffice.getState().settings.sounds);
     // wait beside you until you answer the card (or 25 s)
     useVisitCard.getState().set({ id, name, text, action });
+    if (!useUI.getState().firstPerson) useEventCam.getState().show(me.x, me.z, `${name} came to see you`);
     for (let i = 0; i < 50 && useVisitCard.getState().visit?.id === id; i++) await wait(500);
   } finally {
     if (useVisitCard.getState().visit?.id === id) useVisitCard.getState().set(null);

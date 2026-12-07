@@ -17,6 +17,7 @@ import { roomStatus, type Glow } from "@/lib/office/room-status";
 import { artidesSummary, amareSummary } from "@/lib/data/business";
 import { eventsOfYear } from "@/lib/marketing/calendar";
 import { useLowStock } from "@/components/hud/NeedsYou";
+import { useEventCam } from "@/lib/office/eventcam";
 import { mat } from "./materials";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -130,6 +131,7 @@ function Visitors() {
     const inside = sim.pathBetween(DOOR_IN, spot) ?? [DOOR_IN, spot];
     const v: Visitor = { id: nextId.current++, room, label, path: [GATE, DOOR_IN, ...inside.slice(1)], i: 1, x: GATE.x, z: GATE.z, wait: 22, leaving: false, color: ["#be185d", "#0f766e", "#7c3aed", "#b45309"][Math.floor(Math.random() * 4)] };
     setList((l) => [...l.slice(-3), v]);
+    useEventCam.getState().show(5, 22, label, 10000);
   };
 
   // a new quotation / project (Artides) or job (Amare) → a client walks in
