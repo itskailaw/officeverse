@@ -390,7 +390,14 @@ export type FurnitureType =
   | "koi_pond"
   | "stage"
   | "tree"
-  | "paving";
+  | "paving"
+  | "floor_lines"
+  | "pallet"
+  | "ship_board"
+  | "lamp_post"
+  | "green_wall"
+  | "palm"
+  | "hanging_plant";
 
 export interface FurnitureItem {
   id: ID;

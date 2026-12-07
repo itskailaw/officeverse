@@ -98,6 +98,8 @@ export const DOORS: Door[] = [
   { id: "door-finance", x: 41.5, z: 17, axis: "x", width: 1.6 },
   { id: "door-it", x: 46, z: 18.4, axis: "z", width: 1.4 },
   { id: "door-surau", x: 46, z: 23.6, axis: "z", width: 1 },
+  // loading bay: an opening in the north wall for the roller door and the van
+  { id: "dock-door", x: 35.6, z: 0, axis: "x", width: 3.2, open: true },
   // outside
   { id: "door-entrance", x: 5, z: 25, axis: "x", width: 2.4 },
   { id: "gate-garden", x: 5, z: 30, axis: "x", width: 2.4, open: true },
@@ -184,6 +186,12 @@ export const FURNITURE: FurnitureItem[] = [
   f("wgs-printer", "printer", "warehouse", 22.2, 8.3, PI),
   f("wh-door", "roller_door", "warehouse", 35.6, 0.1, 0),
   f("wh-van", "delivery_van", "warehouse", 35.6, 3.5, PI),
+  f("wh-lines-aisle", "floor_lines", "warehouse", 27, 2.25, 0, { size: [9.4, 1.9] }),
+  f("wh-lines-pack", "floor_lines", "warehouse", 27.3, 6.35, 0, { size: [6.4, 2.1] }),
+  f("wh-lines-bay", "floor_lines", "warehouse", 35.6, 3.6, 0, { size: [3.2, 6.6], color: "hatch" }),
+  f("wh-pallet-1", "pallet", "warehouse", 37.2, 7.6, 0),
+  f("wh-pallet-2", "pallet", "warehouse", 22.7, 5.6, 0),
+  f("wh-board", "ship_board", "warehouse", 21.12, 3.2, HALF, { size: [2.4, 0.1] }),
   f("wh-neon", "neon_sign", "warehouse", 25.2, 8.88, PI, { label: "SHIP IT", color: "#38bdf8", size: [2.4, 0.1] }),
 
   // ── Marketing & Creative Studio ──
@@ -211,6 +219,9 @@ export const FURNITURE: FurnitureItem[] = [
   f("kop-pendant-1", "pendant_light", "kopitiam", 4.4, 12.4),
   f("kop-pendant-2", "pendant_light", "kopitiam", 8.2, 12.4),
   f("kop-cooler", "water_cooler", "kopitiam", 0.45, 14.4, HALF),
+  f("kop-hang-1", "hanging_plant", "kopitiam", 2.2, 14.1),
+  f("kop-hang-2", "hanging_plant", "kopitiam", 6.3, 10.6),
+  f("kop-hang-3", "hanging_plant", "kopitiam", 10.2, 11.9),
   f("kop-neon", "neon_sign", "kopitiam", 2.6, 9.12, 0, { label: "KOPI ☕", color: "#f59e0b", size: [2.4, 0.1] }),
 
   // ── The Atrium (open-air courtyard: koi pond, stand-up stage, trees) ──
@@ -232,22 +243,26 @@ export const FURNITURE: FurnitureItem[] = [
   f("atr-tree-1", "tree", "atrium", 21.4, 9.9),
   f("atr-tree-2", "tree", "atrium", 34.3, 9.8),
   f("atr-tree-3", "tree", "atrium", 20.4, 16.2),
-  f("atr-tree-4", "tree", "atrium", 36.9, 16.2),
+  f("atr-tree-4", "palm", "atrium", 36.9, 16.2),
   f("atr-table-1", "round_table", "atrium", 31.9, 10.7),
-  f("atr-table-2", "round_table", "atrium", 19.7, 10.6),
+  f("atr-table-2", "round_table", "atrium", 18.6, 10.6),
+  f("atr-lamp-1", "lamp_post", "atrium", 21, 10.6),
+  f("atr-lamp-2", "lamp_post", "atrium", 29, 10.6),
+  f("atr-lamp-3", "lamp_post", "atrium", 21, 15.4),
+  f("atr-lamp-4", "lamp_post", "atrium", 29, 15.4),
   f("atr-books", "bookshelf", "atrium", 37.7, 10.9, -HALF),
   f("atr-arm-1", "armchair", "atrium", 35.6, 10.7, HALF),
   f("atr-arm-2", "armchair", "atrium", 35.6, 12.1, HALF),
   f("atr-lamp", "floor_lamp", "atrium", 37.6, 12.1),
   f("atr-bean-1", "bean_bag", "atrium", 32.8, 15.9, PI, { color: "#f59e0b" }),
   f("atr-bean-2", "bean_bag", "atrium", 33.9, 15.9, PI, { color: "#8b5cf6" }),
-  f("atr-plant-1", "plant", "atrium", 12.5, 9.5),
+  f("atr-plant-1", "palm", "atrium", 13.1, 10.1),
   f("atr-plant-2", "plant", "atrium", 37.5, 9.5),
   f("atr-plant-3", "plant", "atrium", 27, 16.5),
 
   // ── Reception & lobby ──
-  f("rec-sofa-2", "sofa", "reception", 3, 15.55, 0, { color: "#1e3a5f" }),
-  f("rec-coffee-2", "coffee_table", "reception", 3, 16.9, 0),
+  f("rec-sofa-2", "sofa", "reception", 3, 15.75, 0, { color: "#1e3a5f" }),
+  f("rec-coffee-2", "coffee_table", "reception", 3, 17.1, 0),
   f("rec-plant-4", "plant", "reception", 0.5, 15.5),
   f("lobby-desk", "reception_desk", "reception", 8, 21, 0),
   f("rec-sofa", "sofa", "reception", 0.6, 22.6, HALF),
@@ -260,7 +275,8 @@ export const FURNITURE: FurnitureItem[] = [
   f("rec-plant-3", "plant", "reception", 11.5, 24.5),
   f("rec-pendant-1", "pendant_light", "reception", 7.2, 21),
   f("rec-pendant-2", "pendant_light", "reception", 8.8, 21),
-  f("rec-lamp", "floor_lamp", "reception", 0.5, 19.2),
+  f("rec-lamp", "floor_lamp", "reception", 11.5, 17.6),
+  f("rec-greenwall", "green_wall", "reception", 3, 15.13, 0, { size: [5.2, 0.25] }),
 
   // ── Artides Home (showroom studio) ──
   ...pod("ws-art", "artides", 14.3, 19.2, 1, 2),
@@ -397,6 +413,11 @@ export function wallSegments(walls: WallLine[], doors: Door[]) {
  * exactly where the old default put it, so anything the CEO placed by hand stays put.
  */
 const MOVED: { id: string; from: [number, number]; to: [number, number] }[] = [
+  // Atrium Campus touches: a table makes room for the lamp posts, the lobby lamp makes room for the green wall
+  { id: "atr-table-2", from: [19.7, 10.6], to: [18.6, 10.6] },
+  { id: "rec-lamp", from: [0.5, 19.2], to: [11.5, 17.6] },
+  { id: "rec-sofa-2", from: [3, 15.55], to: [3, 15.75] },
+  { id: "rec-coffee-2", from: [3, 16.9], to: [3, 17.1] },
   // the bigger CEO desk: guest chairs step back
   { id: "ceo-visitor-1", from: [46.6, 5.4], to: [46.8, 5.85] },
   { id: "ceo-visitor-2", from: [45.4, 5.4], to: [45.2, 5.85] },
@@ -414,6 +435,8 @@ const MOVED: { id: string; from: [number, number]; to: [number, number] }[] = [
 ];
 /** Default pieces that became a different piece of furniture (same id) — e.g. the hallway bikes became sofas. */
 const SWAPPED: { id: string; fromType: string; to: { type: string; x: number; z: number; rot: number; color?: string } }[] = [
+  { id: "atr-tree-4", fromType: "tree", to: { type: "palm", x: 36.9, z: 16.2, rot: 0 } },
+  { id: "atr-plant-1", fromType: "plant", to: { type: "palm", x: 13.1, z: 10.1, rot: 0 } },
   { id: "cor-bike-1", fromType: "bike", to: { type: "sofa", x: 17, z: 14.52, rot: Math.PI, color: "#1e3a5f" } },
   { id: "cor-bike-2", fromType: "bike", to: { type: "sofa", x: 37.6, z: 14.52, rot: Math.PI, color: "#0f766e" } },
   { id: "cor-bike-3", fromType: "bike", to: { type: "sofa", x: 50.6, z: 14.52, rot: Math.PI, color: "#1e3a5f" } },

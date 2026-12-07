@@ -216,7 +216,11 @@ const Walls = memo(function Walls({ mode, wallColor, accent, night }: { mode: Wa
                 </>
               )}
               {h > HEAD && <mesh geometry={BOX} material={wallMat} position={[cx, (HEAD + h) / 2, cz]} scale={[sx, h - HEAD, sz]} castShadow />}
-              <mesh geometry={BOX} material={mat(accent)} position={[cx, h + 0.01, cz]} scale={[sx + 0.01, 0.03, sz + 0.01]} />
+              {h > HEAD ? (
+                <mesh geometry={BOX} material={mat(accent, { rough: 0.5 })} position={[cx, h - 0.09, cz]} scale={[sx + 0.06, 0.22, sz + 0.06]} />
+              ) : (
+                <mesh geometry={BOX} material={mat(accent)} position={[cx, h + 0.01, cz]} scale={[sx + 0.01, 0.03, sz + 0.01]} />
+              )}
               <mesh geometry={BOX} material={mat(accent)} position={[cx, 0.06, cz]} scale={[sx + 0.02, 0.12, sz + 0.02]} />
             </group>
           );
@@ -386,8 +390,8 @@ function Tree({ x, z, s = 1, tone = 0 }: { x: number; z: number; s?: number; ton
 }
 
 /** Strings of warm fairy lights across the garden (sagging between the building and the fence). */
-const GardenLights = memo(function GardenLights({ night }: { night: boolean }) {
-  const garden = ROOMS.find((r) => r.id === "garden");
+const GardenLights = memo(function GardenLights({ night, roomId = "garden" }: { night: boolean; roomId?: string }) {
+  const garden = ROOMS.find((r) => r.id === roomId);
   const ref = useRef<THREE.InstancedMesh>(null);
   const points = useMemo(() => {
     if (!garden) return [];
@@ -590,6 +594,13 @@ const Exterior = memo(function Exterior({ night }: { night: boolean }) {
       <mesh geometry={BOX} material={yellow} position={[lotX, -0.065, D / 2 - 1]} scale={[0.12, 0.01, D - 6]} />
       {/* staff cars arrive in the morning and leave in the evening */}
       <StaffCars lotX={lotX} bays={bays} D={D} />
+      {/* service road: loading bay → car park (the warehouse van uses it) */}
+      <mesh geometry={BOX} material={asphalt} position={[35.6, -0.1, -2.6]} scale={[4.4, 0.06, 5.2]} receiveShadow />
+      <mesh geometry={BOX} material={asphalt} position={[(33.4 + lotX) / 2, -0.1, -4.5]} scale={[lotX - 33.4, 0.06, 4]} receiveShadow />
+      <mesh geometry={BOX} material={asphalt} position={[lotX, -0.1, -1.2]} scale={[5, 0.06, 3]} receiveShadow />
+      {Array.from({ length: 6 }).map((_, i) => (
+        <mesh key={i} geometry={BOX} material={white} position={[38.5 + i * 3.8, -0.065, -4.5]} scale={[1.8, 0.01, 0.12]} />
+      ))}
 
       {/* reserved CEO bay (gold) at the corner of the car park, right outside the CEO suite */}
       <mesh geometry={BOX} material={mat("#2b2f38", { rough: 0.9 })} position={[lotX - 3.9, -0.085, 2.7]} scale={[4.6, 0.04, 2.9]} receiveShadow />
@@ -630,6 +641,8 @@ const Exterior = memo(function Exterior({ night }: { night: boolean }) {
       <Tree x={46} z={-4.2} s={1.1} />
       <Tree x={W + 18} z={6} tone={1} />
       <Tree x={W + 18} z={22} />
+      {/* covered entrance porch over the front door, with the name on its fascia */}
+      <EntrancePorch />
       {/* signage by the gate */}
       <group position={[9, 0, D + 1.4]}>
         <mesh geometry={BOX} material={mat(P.navy)} position={[0, 0.35, 0]} scale={[3.2, 0.7, 0.25]} castShadow />
@@ -638,6 +651,35 @@ const Exterior = memo(function Exterior({ night }: { night: boolean }) {
     </group>
   );
 });
+
+/** Canopy over the front door: two pillars, a slim roof and a lit "OfficeVerse" fascia. */
+function EntrancePorch() {
+  const door = DOORS.find((d) => d.id === "door-entrance");
+  if (!door) return null;
+  const x = door.x;
+  const z = door.z;
+  const navy = mat(P.navy, { rough: 0.5 });
+  const steel = mat("#cbd5e1", { metal: 0.6, rough: 0.35 });
+  return (
+    <group position={[x, 0, z]}>
+      {/* roof slab */}
+      <mesh geometry={BOX} material={navy} position={[0, 2.95, 1.25]} scale={[4.2, 0.16, 2.6]} castShadow receiveShadow />
+      <mesh geometry={BOX} material={mat("#fbbf24", { emissive: "#fbbf24", ei: 0.35 })} position={[0, 2.86, 2.56]} scale={[4.2, 0.04, 0.04]} />
+      {/* pillars */}
+      {[-1.8, 1.8].map((px, i) => (
+        <mesh key={i} geometry={BOX} material={steel} position={[px, 1.45, 2.35]} scale={[0.14, 2.9, 0.14]} castShadow />
+      ))}
+      {/* fascia sign */}
+      <group position={[0, 3.25, 2.5]}>
+        <mesh geometry={BOX} material={navy} position={[0, 0, 0]} scale={[3.4, 0.5, 0.12]} castShadow />
+        <SignText text="OFFICEVERSE" color="#ffffff" width={3.1} height={0.38} position={[0, 0, 0.065]} weight={700} spacing={0.25} />
+      </group>
+      {/* welcome mat + downlight */}
+      <mesh geometry={BOX} material={mat("#334155", { rough: 1 })} position={[0, 0.012, 0.9]} scale={[2, 0.01, 1]} receiveShadow />
+      <mesh geometry={BOX} material={mat("#fef3c7", { emissive: "#fde68a", ei: 1.2 })} position={[0, 2.86, 1.25]} scale={[0.5, 0.02, 0.5]} />
+    </group>
+  );
+}
 
 export function RoomLabels({ labels, onFocus }: { labels: { room: Room; text: string; color?: string }[]; onFocus: (r: Room) => void }) {
   return (
@@ -694,6 +736,7 @@ export const Building = memo(function Building({
       })}
       <Walls mode={walls} wallColor={wallColor} accent={accent} night={night} />
       <GardenLights night={night} />
+      <GardenLights night={night} roomId="atrium" />
       {DOORS.filter((d) => !d.open).map((d) => (
         <SlidingDoor key={d.id} {...d} mode={walls} />
       ))}

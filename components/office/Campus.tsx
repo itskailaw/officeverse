@@ -9,6 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import type { FurnitureItem } from "@/lib/data/types";
 import { useLive } from "@/lib/integrations/client";
 import { mat, makeScreenTexture } from "./materials";
+import { useVanTrip } from "@/lib/office/van";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
@@ -114,6 +115,13 @@ function PalletRack({ w }: { w: number }) {
 
 /** White delivery van backed into the loading bay (cab towards local +z). */
 function DeliveryVan({ d }: { d: number }) {
+  const away = useVanTrip((v) => v.phase !== "parked");
+  if (away) return null;
+  return <VanBody d={d} />;
+}
+
+/** The van itself (also driven around outside by the delivery run). */
+export function VanBody({ d = 5.2 }: { d?: number }) {
   const L = d;
   const body = mat("#f8fafc", { rough: 0.35, metal: 0.15 });
   const glass = mat("#0f172a", { rough: 0.15, metal: 0.4 });
@@ -172,6 +180,15 @@ function DeliveryVan({ d }: { d: number }) {
 
 /** Roll-up loading-bay door on a wall (front = local +z), with hazard stripes and a sign. */
 function RollerDoor({ w }: { w: number }) {
+  const open = useVanTrip((v) => v.doorOpen);
+  const slats = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    const g = slats.current;
+    if (!g) return;
+    const want = open ? 0.12 : 1;
+    g.scale.y += (want - g.scale.y) * Math.min(1, dt * 1.5);
+    g.position.y = (1 - g.scale.y) * 2.6;
+  });
   const sign = useMemo(
     () =>
       makeScreenTexture(
@@ -190,9 +207,11 @@ function RollerDoor({ w }: { w: number }) {
   );
   return (
     <group>
-      {Array.from({ length: 12 }).map((_, i) => (
-        <B key={i} p={[0, 0.2 + i * 0.22, 0.04]} s={[w, 0.18, 0.04]} c={i % 2 ? "#94a3b8" : "#a3b1c4"} shadow={false} />
-      ))}
+      <group ref={slats}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <B key={i} p={[0, 0.2 + i * 0.22, 0.04]} s={[w, 0.18, 0.04]} c={i % 2 ? "#94a3b8" : "#a3b1c4"} shadow={false} />
+        ))}
+      </group>
       <B p={[-w / 2 - 0.08, 1.4, 0.06]} s={[0.12, 2.8, 0.12]} c="#334155" />
       <B p={[w / 2 + 0.08, 1.4, 0.06]} s={[0.12, 2.8, 0.12]} c="#334155" />
       {Array.from({ length: 8 }).map((_, i) => (
@@ -207,12 +226,12 @@ function RollerDoor({ w }: { w: number }) {
 
 // ---------------------------------------------------------------- atrium
 /** Koi pond: stone rim, rippling water, lily pads and fish swimming in loops. */
-function KoiPond({ w, d }: { w: number; d: number }) {
+function KoiPond({ w, d, night }: { w: number; d: number; night?: boolean }) {
   const fish = useRef<THREE.Group>(null);
   const water = useRef<THREE.MeshStandardMaterial>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (water.current) water.current.emissiveIntensity = 0.12 + Math.sin(t * 1.3) * 0.04;
+    if (water.current) water.current.emissiveIntensity = (night ? 0.85 : 0.12) + Math.sin(t * 1.3) * (night ? 0.12 : 0.04);
     fish.current?.children.forEach((f, i) => {
       const a = t * (0.35 + i * 0.07) + i * 1.7;
       const rx = (w / 2 - 0.7) * (0.55 + (i % 3) * 0.15);
@@ -246,6 +265,7 @@ function KoiPond({ w, d }: { w: number; d: number }) {
           </group>
         ))}
       </group>
+      {night && <pointLight position={[0, 0.6, 0]} intensity={3} distance={6} color="#5eead4" />}
       {/* stepping stones across one side */}
       {[-0.9, 0, 0.9].map((x, i) => (
         <mesh key={i} geometry={CYL} position={[x, 0.36, d / 2 - 0.12]} scale={[0.5, 0.06, 0.4]} material={mat("#d6d3d1")} receiveShadow />
@@ -333,6 +353,196 @@ function Paving({ w, d }: { w: number; d: number }) {
   );
 }
 
+
+// ---------------------------------------------------------------- warehouse detail
+/** Painted safety lines on the floor: a yellow border, or a black-and-yellow hatched bay. */
+function FloorLines({ w, d, hatch }: { w: number; d: number; hatch?: boolean }) {
+  const yellow = mat("#facc15", { rough: 0.7 });
+  const lw = 0.1;
+  return (
+    <group position={[0, 0.014, 0]}>
+      {[
+        [0, -d / 2, w, lw],
+        [0, d / 2, w, lw],
+        [-w / 2, 0, lw, d],
+        [w / 2, 0, lw, d],
+      ].map(([x, z, sx, sz], i) => (
+        <mesh key={i} geometry={PLANE} material={yellow} position={[x, 0, z]} rotation={[-Math.PI / 2, 0, 0]} scale={[sx, sz, 1]} receiveShadow />
+      ))}
+      {hatch &&
+        Array.from({ length: Math.floor(w / 0.5) }).map((_, i) => (
+          <mesh key={i} geometry={PLANE} material={i % 2 ? yellow : mat("#111827")} position={[-w / 2 + 0.25 + i * 0.5, 0.001, -d / 2 + 0.3]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.5, 0.45, 1]} />
+        ))}
+    </group>
+  );
+}
+
+/** Wooden pallet with shrink-wrapped cartons. */
+function Pallet() {
+  return (
+    <group>
+      {[-0.45, 0, 0.45].map((z, i) => (
+        <B key={i} p={[0, 0.06, z]} s={[1.2, 0.12, 0.12]} c="#a16207" />
+      ))}
+      <B p={[0, 0.14, 0]} s={[1.2, 0.04, 1.0]} c="#ca8a04" />
+      {[
+        [-0.3, -0.25],
+        [0.3, -0.25],
+        [-0.3, 0.25],
+        [0.3, 0.25],
+      ].map(([x, z], i) => (
+        <B key={i} p={[x, 0.42, z]} s={[0.56, 0.52, 0.46]} c={BOX_COLORS[i]} />
+      ))}
+      <B p={[0, 0.9, 0]} s={[0.56, 0.44, 0.46]} c={BOX_COLORS[2]} />
+      <mesh geometry={BOX} position={[0, 0.6, 0]} scale={[1.16, 1.0, 0.96]} material={mat("#e0f2fe", { opacity: 0.25, rough: 0.1 })} />
+    </group>
+  );
+}
+
+/** Live dispatch board: today's orders and parcels, from the real figures. */
+function ShipBoard({ w, night }: { w: number; night?: boolean }) {
+  const summary = useLive((s) => s.summary);
+  const tex = useMemo(
+    () =>
+      makeScreenTexture(
+        (g, W, H) => {
+          g.fillStyle = "#0b1424";
+          g.fillRect(0, 0, W, H);
+          g.fillStyle = "#38bdf8";
+          g.font = "700 34px system-ui, sans-serif";
+          g.fillText("DISPATCH", 28, 52);
+          g.fillStyle = "#64748b";
+          g.font = "500 22px system-ui, sans-serif";
+          g.fillText(summary ? "live from Shopee & Lazada" : "waiting for live data", 210, 50);
+          const tiles: [string, string, string][] = summary
+            ? [
+                ["Orders today", String(summary.today.orders), "#f8fafc"],
+                ["To arrange", String(summary.toPack.readyToShip), "#fbbf24"],
+                ["To ship", String(summary.toPack.processed), "#38bdf8"],
+                ["Urgent", String(summary.toPack.urgent), summary.toPack.urgent ? "#f87171" : "#34d399"],
+              ]
+            : [
+                ["Orders today", "—", "#f8fafc"],
+                ["To arrange", "—", "#fbbf24"],
+                ["To ship", "—", "#38bdf8"],
+                ["Urgent", "—", "#34d399"],
+              ];
+          tiles.forEach(([label, v, c], i) => {
+            const x = 28 + i * 240;
+            g.fillStyle = "#13294a";
+            g.fillRect(x, 80, 220, 150);
+            g.fillStyle = "#94a3b8";
+            g.font = "500 22px system-ui, sans-serif";
+            g.fillText(label, x + 16, 116);
+            g.fillStyle = c;
+            g.font = "800 64px system-ui, sans-serif";
+            g.fillText(v, x + 16, 196);
+          });
+        },
+        1000,
+        260,
+      ),
+    [summary],
+  );
+  return (
+    <group position={[0, 1.7, 0]}>
+      <B p={[0, 0, -0.03]} s={[w + 0.1, (w / 1000) * 260 + 0.1, 0.06]} c="#111827" shadow={false} />
+      <mesh geometry={PLANE} position={[0, 0, 0.005]} scale={[w, (w / 1000) * 260, 1]}>
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
+      {night && <pointLight position={[0, 0, 0.6]} intensity={1.2} distance={3} color="#7dd3fc" />}
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------- greenery & lights
+/** Courtyard lamp post: warm light after dark. */
+function LampPost({ night }: { night?: boolean }) {
+  return (
+    <group>
+      <C p={[0, 0.08, 0]} s={[0.36, 0.16, 0.36]} c="#1f2937" />
+      <C p={[0, 1.5, 0]} s={[0.08, 2.9, 0.08]} c="#1f2937" />
+      <mesh geometry={CYL} position={[0, 3.05, 0]} scale={[0.34, 0.36, 0.34]} material={mat("#fef3c7", { emissive: "#fcd34d", ei: night ? 2.2 : 0.15 })} />
+      <C p={[0, 3.28, 0]} s={[0.42, 0.08, 0.42]} c="#1f2937" />
+      {night && <pointLight position={[0, 2.9, 0]} intensity={5} distance={9} decay={1.6} color="#ffd59a" castShadow={false} />}
+    </group>
+  );
+}
+
+/** Living green wall: a timber frame full of layered foliage (wall-mounted, front = local +z). */
+function GreenWall({ w }: { w: number }) {
+  const leaves = useMemo(() => {
+    const out: { x: number; y: number; s: number; c: string }[] = [];
+    const tones = ["#2f7d43", "#3f9c55", "#4caf63", "#256b39", "#5bbd6e"];
+    let k = 0;
+    for (let y = 0.45; y < 2.35; y += 0.26)
+      for (let x = -w / 2 + 0.18; x < w / 2 - 0.1; x += 0.24) out.push({ x: x + ((k * 37) % 7) * 0.012, y, s: 0.2 + ((k * 13) % 5) * 0.03, c: tones[k++ % tones.length] });
+    return out;
+  }, [w]);
+  return (
+    <group>
+      <B p={[0, 1.4, 0]} s={[w + 0.12, 2.2, 0.08]} c="#7c5a3c" />
+      {leaves.map((l, i) => (
+        <mesh key={i} position={[l.x, l.y, 0.09]} scale={[l.s, l.s * 0.8, l.s * 0.6]}>
+          <icosahedronGeometry args={[0.6, 0]} />
+          <meshStandardMaterial color={l.c} roughness={0.9} flatShading />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Coconut palm: curved ringed trunk and drooping fronds. */
+function Palm() {
+  const seed = useMemo(() => Math.random(), []);
+  const fronds = 7;
+  return (
+    <group rotation={[0, seed * Math.PI * 2, 0]}>
+      <mesh geometry={CYL} position={[0, 0.06, 0]} scale={[1, 0.12, 1]} material={mat("#78716c", { rough: 0.95 })} receiveShadow />
+      {Array.from({ length: 7 }).map((_, i) => (
+        <C key={i} p={[Math.sin(i * 0.25) * 0.12, 0.25 + i * 0.5, 0]} s={[0.24 - i * 0.012, 0.52, 0.24 - i * 0.012]} c={i % 2 ? "#8b6b4a" : "#7c5a3c"} />
+      ))}
+      <group position={[0.3, 3.65, 0]}>
+        {Array.from({ length: fronds }).map((_, i) => (
+          <group key={i} rotation={[0, (i / fronds) * Math.PI * 2, 0]}>
+            <mesh position={[0.75, -0.18, 0]} rotation={[0, 0, -0.45]} scale={[1.6, 0.05, 0.42]} castShadow>
+              <boxGeometry args={[1, 1, 1]} />
+              <meshStandardMaterial color={i % 2 ? "#3f8f4e" : "#4caf63"} roughness={0.85} />
+            </mesh>
+          </group>
+        ))}
+        {[0, 2.1, 4.2].map((a, i) => (
+          <mesh key={i} geometry={BOX} position={[Math.cos(a) * 0.15, -0.2, Math.sin(a) * 0.15]} scale={0.16} material={mat("#713f12")} />
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** Hanging plant: pot on cords from the ceiling, trailing leaves. */
+function HangingPlant() {
+  const g = useRef<THREE.Group>(null);
+  const seed = useMemo(() => Math.random() * 10, []);
+  useFrame(({ clock }) => {
+    if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 0.7 + seed) * 0.03;
+  });
+  return (
+    <group ref={g} position={[0, 2.7, 0]}>
+      <C p={[0, -0.3, 0]} s={[0.01, 0.6, 0.01]} c="#a8a29e" />
+      <C p={[0, -0.72, 0]} s={[0.36, 0.26, 0.36]} c="#e7e5e4" />
+      <mesh position={[0, -0.6, 0]} scale={[0.32, 0.18, 0.32]}>
+        <icosahedronGeometry args={[0.8, 1]} />
+        <meshStandardMaterial color="#3f9c55" roughness={0.9} flatShading />
+      </mesh>
+      {[0, 1.6, 3.2, 4.6].map((a, i) => (
+        <mesh key={i} position={[Math.cos(a) * 0.2, -0.95 - (i % 2) * 0.15, Math.sin(a) * 0.2]} scale={[0.08, 0.32, 0.08]} material={mat("#4caf63")}>
+          <boxGeometry args={[1, 1, 1]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Models for the campus pieces, or null for other types. */
 export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: number; d: number; night?: boolean }) {
   switch (item.type) {
@@ -345,13 +555,27 @@ export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: nu
     case "roller_door":
       return <RollerDoor w={w} />;
     case "koi_pond":
-      return <KoiPond w={w} d={d} />;
+      return <KoiPond w={w} d={d} night={night} />;
     case "stage":
       return <Stage w={w} d={d} night={night} />;
     case "tree":
       return <Tree color={item.color} />;
     case "paving":
       return <Paving w={w} d={d} />;
+    case "floor_lines":
+      return <FloorLines w={w} d={d} hatch={item.color === "hatch"} />;
+    case "pallet":
+      return <Pallet />;
+    case "ship_board":
+      return <ShipBoard w={w} night={night} />;
+    case "lamp_post":
+      return <LampPost night={night} />;
+    case "green_wall":
+      return <GreenWall w={w} />;
+    case "palm":
+      return <Palm />;
+    case "hanging_plant":
+      return <HangingPlant />;
     default:
       return null;
   }

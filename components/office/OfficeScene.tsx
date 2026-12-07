@@ -50,6 +50,7 @@ import { FurnitureVisual } from "./Furniture";
 import { Character } from "./Character";
 import { festiveTheme } from "@/lib/office/festive";
 import { BirthdayDecor, FestiveDecor } from "./OfficeLife";
+import { CampusLife } from "./CampusLife";
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
 import { shootMiniHoop } from "./FunFurniture";
 import { QUALITY, graphicsLevel, resolveQuality, setGraphicsLevel } from "@/lib/office/quality";
@@ -840,6 +841,7 @@ export default function OfficeScene() {
         <FestiveDecor night={night} />
         <BirthdayDecor />
         <OfficeFx />
+        <CampusLife night={night} />
         <InteractionPlane />
         {!firstPerson && !tour && <Labels />}
         <Snapshot />
