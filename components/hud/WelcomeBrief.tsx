@@ -1,5 +1,6 @@
 "use client";
 
+import { runBriefingShow } from "./BriefingShow";
 import { CountUp, TypeText } from "@/components/ui/motion";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, CheckSquare, Megaphone, Package, PackageCheck, RotateCcw, TrendingDown, TrendingUp, X } from "lucide-react";
@@ -302,6 +303,17 @@ export function WelcomeBrief() {
             Don&apos;t show when I sign in
           </label>
           <div className="ml-auto flex gap-2">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setOpen(false);
+                void runBriefingShow();
+              }}
+              title="Sophia presents this at the Atrium stage, out loud"
+            >
+              ☀️ Watch as a show
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => go({ dialog: "dashboard", dashboardTab: "overview" })}>
               Dashboard
             </Button>

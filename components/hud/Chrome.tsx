@@ -1,5 +1,6 @@
 "use client";
 
+import { openReplay } from "@/components/office/Replay";
 import { WalkHud } from "./WalkHud";
 import { NeedsYouButton } from "./NeedsYou";
 import { useEffect, useRef, useState } from "react";
@@ -348,6 +349,15 @@ export function CameraControls() {
         <HoloButton btn={btn} />
         <button className={btn} title="TV mode — big numbers and a slow camera for a wall screen (T)" onClick={() => useUI.getState().set({ tv: true })}>
           📺
+        </button>
+        <button
+          className={btn}
+          title="Day replay — watch today again"
+          onClick={() => {
+            if (!openReplay()) useUI.getState().toast("info", "Nothing to replay yet — the office records every 2 minutes while it's open.");
+          }}
+        >
+          ⏪
         </button>
         <span className="mx-1 h-5 w-px bg-slate-200" />
         <button className={btn} title="Rotate left (Q)" onClick={() => camera({ kind: "rotate", dir: -1 })}>

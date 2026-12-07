@@ -1,5 +1,7 @@
 "use client";
 
+import { runBriefingShow } from "./BriefingShow";
+import { openReplay } from "@/components/office/Replay";
 import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
 import { openTracker } from "./BusinessTracker";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -81,6 +83,8 @@ export function CommandPalette() {
       { id: "standup", label: "Daily stand-up ☀️", hint: "Everyone gives a one-line update at the Atrium stage", keywords: "standup stand up morning update meeting huddle", run: () => void runStandup() },
       { id: "avatar", label: "Design your avatar 🧑‍💼", hint: "Your look in the office: skin, hair, outfit, accessories", keywords: "avatar character look appearance ceo me outfit hair", run: () => ui().set({ dialog: "settings", settingsTab: "ceo" }) },
       { id: "achievements", label: "My achievements 🏅", hint: "Badges for walks, calls, streaks and more", keywords: "achievements badges trophies streak", run: () => ui().set({ dialog: "settings", settingsTab: "ceo" }) },
+      { id: "show", label: "Morning briefing show 🎙️", hint: "Sophia presents today's numbers at the Atrium stage, out loud", keywords: "briefing show news presenter morning sophia broadcast", run: () => void runBriefingShow() },
+      { id: "replay", label: "Day replay ⏪", hint: "Drag a slider to watch today again (recorded every 2 minutes in this browser)", keywords: "replay rewind history timeline today watch again", run: () => { if (!openReplay()) ui().toast("info", "Nothing to replay yet — the office records every 2 minutes while it's open."); } },
       { id: "tv", label: "TV mode 📺", hint: "Full screen for a wall TV: slow camera, big numbers, news ticker (T)", keywords: "tv big screen wall display kiosk presentation cinema", run: () => ui().set({ tv: true }) },
       { id: "share", label: "Share card 🖼️", hint: "A picture of the office with today's numbers, ready to send", keywords: "share card picture image whatsapp instagram post", run: () => ui().set({ snapCard: true, snap: ui().snap + 1 }) },
       { id: "holo", label: "Hologram mode 🔮", hint: "Live charts float above each room (H)", keywords: "hologram holo charts overlay numbers 3d", run: () => ui().set({ holo: !ui().holo }) },

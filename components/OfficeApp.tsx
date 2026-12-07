@@ -1,5 +1,7 @@
 "use client";
 
+import { BriefingShowOverlay, useShow } from "@/components/hud/BriefingShow";
+import { ReplayBar, useReplay, useReplayRecorder } from "@/components/office/Replay";
 import { useAchievements } from "@/lib/hooks/useAchievements";
 import { VideoCall } from "@/components/hud/VideoCall";
 import { TvOverlay } from "@/components/office/TvMode";
@@ -102,6 +104,7 @@ export default function OfficeApp() {
   useSeasonAttr();
   useAmbienceFeed();
   useAchievements();
+  useReplayRecorder();
   useServiceWorker();
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("booting");
@@ -133,6 +136,8 @@ export default function OfficeApp() {
   const photo = useUI((s) => s.photo);
   const tour = useUI((s) => s.tour);
   const tv = useUI((s) => s.tv);
+  const replaying = useReplay((s) => s.on);
+  const showing = useShow((s) => s.on);
   // P: photo mode (menus hidden) · Esc: end the tour / photo mode
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -292,10 +297,12 @@ export default function OfficeApp() {
       <PhotoBar />
       <TourCaption />
       <TvOverlay />
+      <ReplayBar />
+      <BriefingShowOverlay />
       <StandupPanel />
       <EventCamBar />
       <VisitCard />
-      <div className={photo || tour || tv ? "hidden" : "pointer-events-none absolute inset-0"}>
+      <div className={photo || tour || tv || replaying || showing ? "hidden" : "pointer-events-none absolute inset-0"}>
         <TopBar authLabel={authLabel} />
         <Toolbar />
         <NotificationsPanel />

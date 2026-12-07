@@ -3,6 +3,7 @@
 import type { Company } from "@/lib/data/types";
 import { demoEcommerce, formatMYR } from "@/lib/data/demo";
 import { makeScreenTexture } from "./materials";
+import { WALL_TABS, WALL_TAB_LABEL, type WallPanel, type WallTab } from "@/lib/office/wall-screen";
 import { liveSources, type LiveSummary } from "@/lib/integrations/client";
 
 const NAVY = "#0f1f36";
@@ -333,4 +334,64 @@ export function ceoMonitorTexture(demoMode: boolean, live: LiveSummary | null | 
     1530,
     420,
   );
+}
+
+/** Live wall dashboard (boardroom / finance TVs): page tabs along the top, a big number, bars and rows. */
+export function wallTexture(tab: WallTab, p: WallPanel) {
+  return makeScreenTexture((g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#0b1424");
+    bg.addColorStop(1, "#13284a");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    // tabs
+    let x = 40;
+    g.font = "700 26px system-ui, sans-serif";
+    for (const t of WALL_TABS) {
+      const label = WALL_TAB_LABEL[t];
+      const tw = g.measureText(label).width + 40;
+      g.fillStyle = t === tab ? "#38bdf8" : "rgba(255,255,255,0.08)";
+      g.beginPath();
+      g.roundRect(x, 28, tw, 46, 23);
+      g.fill();
+      g.fillStyle = t === tab ? "#0b1424" : "#cbd5e1";
+      g.fillText(label, x + 20, 60);
+      x += tw + 12;
+    }
+    g.fillStyle = "#64748b";
+    g.font = "22px system-ui, sans-serif";
+    g.fillText("Press E to switch", w - 230, 60);
+    // headline
+    const tone = p.tone === "bad" ? "#f87171" : p.tone === "warn" ? "#fbbf24" : p.tone === "ok" ? "#4ade80" : "#f8fafc";
+    g.fillStyle = "#93c5fd";
+    g.font = "700 26px system-ui, sans-serif";
+    g.fillText(p.title.toUpperCase(), 48, 140);
+    g.fillStyle = tone;
+    g.font = "800 104px system-ui, sans-serif";
+    g.fillText(p.big, 44, 250);
+    g.fillStyle = "#cbd5e1";
+    g.font = "28px system-ui, sans-serif";
+    g.fillText(p.sub, 48, 296);
+    // bars
+    if (p.bars && p.bars.length > 1) {
+      const mx = Math.max(...p.bars, 1);
+      const bw = (w - 96) / p.bars.length;
+      p.bars.forEach((v, i) => {
+        const bh = (v / mx) * 150;
+        g.fillStyle = i === p.bars!.length - 1 ? "#38bdf8" : "rgba(56,189,248,0.45)";
+        g.fillRect(48 + i * bw + 4, h - 60 - bh, bw - 8, bh);
+      });
+    }
+    // rows (right column)
+    g.font = "26px system-ui, sans-serif";
+    p.rows.forEach(([k, v], i) => {
+      const y = 150 + i * 62;
+      g.fillStyle = "#94a3b8";
+      g.fillText(k, w - 380, y);
+      g.fillStyle = "#f8fafc";
+      g.font = "700 34px system-ui, sans-serif";
+      g.fillText(v, w - 380, y + 38);
+      g.font = "26px system-ui, sans-serif";
+    });
+  });
 }

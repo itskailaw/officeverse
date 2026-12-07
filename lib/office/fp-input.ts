@@ -52,6 +52,7 @@ export const FURNITURE_ACTIONS: Record<string, string> = {
   pallet_rack: "open Stock",
   koi_pond: "feed the koi",
   stage: "start the stand-up",
+  tv_screen: "switch the live screen",
 };
 
 interface Agentish {

@@ -1,5 +1,9 @@
 "use client";
 
+import { CityMap } from "./CityMap";
+import { ReplayDriver, useReplay } from "./Replay";
+import { useWallTab, WALL_SCREENS } from "@/lib/office/wall-tab";
+import { wallPanel, type WallFacts } from "@/lib/office/wall-screen";
 import { Snapshot, TourRig } from "./Tour";
 import { TvRig } from "./TvMode";
 import { FirstPersonRig, furnitureAction } from "./FirstPerson";
@@ -61,7 +65,8 @@ import { shootMiniHoop } from "./FunFurniture";
 import { QUALITY, graphicsLevel, resolveQuality, setGraphicsLevel } from "@/lib/office/quality";
 import { useMoments } from "@/lib/office/moments";
 import { translate } from "@/lib/i18n";
-import { ceoMonitorTexture, logoScreenTexture, meetingTexture, perfScreenTexture, receptionTexture } from "./screens";
+import { ceoMonitorTexture, logoScreenTexture, meetingTexture, perfScreenTexture, receptionTexture, wallTexture } from "./screens";
+import { demoEcommerce } from "@/lib/data/demo";
 
 /** Display pieces that zoom the camera in when clicked. */
 const SHOWCASE = new Set(["sneaker_wall", "kobe_cabinet", "jersey_frame", "aquarium"]);
@@ -284,7 +289,7 @@ function CameraRig() {
     let toO = offset.clone();
     let toZ = camera.zoom;
     if (cmd.kind === "rotate") toO = offset.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), (cmd.dir * Math.PI) / 2);
-    if (cmd.kind === "zoom") toZ = THREE.MathUtils.clamp(camera.zoom * (cmd.dir > 0 ? 1.35 : 1 / 1.35), 6, 120);
+    if (cmd.kind === "zoom") toZ = THREE.MathUtils.clamp(camera.zoom * (cmd.dir > 0 ? 1.35 : 1 / 1.35), 2.5, 120);
     if (cmd.kind === "reset") {
       const p = startPose();
       toT = p.t;
@@ -487,6 +492,38 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
   const deskTex = useMemo(() => logoScreenTexture(logo), [logo]);
   useEffect(() => () => deskTex.dispose(), [deskTex]);
   const meetTex = useMemo(() => meetingTexture(liveMeeting), [liveMeeting]);
+  // live wall dashboards (boardroom when no meeting is on, finance)
+  const wallTabs = useWallTab((s) => s.tabs);
+  const target = useOffice((s) => s.settings.salesTarget);
+  const staffNow = useOffice((s) => s.employees);
+  const approvalsN = useOffice((s) => s.approvals.filter((a) => a.status === "pending").length);
+  const wallFacts = useMemo<WallFacts>(() => {
+    const e = !liveSummary && settings.demoMode ? demoEcommerce() : null;
+    const active = staffNow.filter((x) => x.active);
+    return {
+      days: liveSummary ? liveSummary.days.slice(-14).map((d) => d.revenue) : e ? e.days.slice(-14).map((d) => d.shopee + d.lazada) : [],
+      today: liveSummary?.today.revenue ?? (e ? e.today.shopee + e.today.lazada : 0),
+      orders: liveSummary?.today.orders ?? null,
+      mtd: liveSummary?.monthToDate.revenue ?? e?.mtd ?? 0,
+      target,
+      toShip: liveSummary?.toPack.total ?? (e ? e.parcels.shopee + e.parcels.lazada : 0),
+      urgent: liveSummary?.toPack.urgent ?? 0,
+      adsBalance: liveSummary?.ads.shopee?.balance ?? null,
+      adsToday: null,
+      working: active.filter((x) => x.status === "working" || x.status === "in_meeting").length,
+      staff: active.length,
+      approvals: approvalsN,
+    };
+  }, [liveSummary, settings.demoMode, target, staffNow, approvalsN]);
+  const wallTexs = useMemo(() => {
+    const m: Record<string, THREE.Texture> = {};
+    for (const id of WALL_SCREENS) {
+      const tab = wallTabs[id] ?? (id === "fin-chart" ? "sales" : "orders");
+      m[id] = wallTexture(tab, wallPanel(tab, wallFacts));
+    }
+    return m;
+  }, [wallTabs, wallFacts]);
+  useEffect(() => () => Object.values(wallTexs).forEach((t) => t.dispose()), [wallTexs]);
   useEffect(() => () => perfTex.dispose(), [perfTex]);
   useEffect(() => () => recTex.dispose(), [recTex]);
   useEffect(() => () => meetTex.dispose(), [meetTex]);
@@ -524,7 +561,7 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
       if (!live) ui.set({ dialog: "meeting-call" });
     } else if (FURNITURE_ACTIONS[item.type]) {
       e.stopPropagation();
-      furnitureAction(item.type);
+      furnitureAction(item.type, item.id);
     }
   };
 
@@ -534,7 +571,7 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
         const d = drag && drag.id === item.id ? drag : null;
         const x = d ? d.x : item.x;
         const z = d ? d.z : item.z;
-        const tex = item.type === "perf_screen" ? perfTex : item.type === "exec_desk" ? ceoTex : item.id === "rec-logo" ? recTex : item.type === "reception_desk" ? deskTex : item.id === "meet-screen" ? meetTex : null;
+        const tex = item.type === "perf_screen" ? perfTex : item.type === "exec_desk" ? ceoTex : item.id === "rec-logo" ? recTex : item.type === "reception_desk" ? deskTex : item.id === "meet-screen" ? (liveMeeting ? meetTex : wallTexs[item.id]) : WALL_SCREENS.has(item.id) ? wallTexs[item.id] : null;
         const interactive = item.id === CEO_DESK_ID || item.type === "perf_screen" || item.id === MEETING_TABLE_ID || item.type === "mini_hoop" || SHOWCASE.has(item.type) || !!FURNITURE_ACTIONS[item.type] || mode === "build";
         const [w, dd] = sizeOf(item);
         return (
@@ -618,7 +655,9 @@ function Agents() {
     return festiveTheme();
   }, [festiveOn]);
 
-  useFrame((_, dt) => getSim().update(dt));
+  useFrame((_, dt) => {
+    if (!useReplay.getState().on) getSim().update(dt);
+  });
 
   // turn a press-and-move on an employee into a pick-up
   useEffect(() => {
@@ -898,7 +937,7 @@ export default function OfficeScene() {
         enableDamping
         dampingFactor={0.12}
         screenSpacePanning={false}
-        minZoom={6}
+        minZoom={2.5}
         maxZoom={120}
         minPolarAngle={0.25}
         maxPolarAngle={1.25}
@@ -926,7 +965,9 @@ export default function OfficeScene() {
         <ClickRipples />
         {!firstPerson && !tour && !tv && <Labels />}
         <Snapshot />
-        <DioramaFx level={level} overview={!firstPerson && !tour} />
+        <ReplayDriver />
+      {!firstPerson && !tour && !tv && <CityMap />}
+      <DioramaFx level={level} overview={!firstPerson && !tour} />
       </Suspense>
     </Canvas>
   );

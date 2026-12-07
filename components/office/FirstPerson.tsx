@@ -1,5 +1,7 @@
 "use client";
 
+import { useWallTab, WALL_SCREENS } from "@/lib/office/wall-tab";
+import { WALL_TAB_LABEL } from "@/lib/office/wall-screen";
 import { bumpStat } from "@/lib/hooks/useAchievements";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -49,15 +51,21 @@ function useTarget(t: FpTarget, look: { yaw: number }) {
     useFp.getState().set({ sitting: null });
     return;
   }
-  furnitureAction(t.type);
+  furnitureAction(t.type, t.id);
 }
 
 /** What using a piece of furniture does (walk mode E, or a click in the overview). */
-export function furnitureAction(type: string) {
+export function furnitureAction(type: string, id?: string) {
   const ui = useUI.getState();
   const sounds = useOffice.getState().settings.sounds;
   const live = useLive.getState().summary;
   switch (type) {
+    case "tv_screen": {
+      if (!id || !WALL_SCREENS.has(id)) return ui.set({ dialog: "dashboard" });
+      const t = useWallTab.getState().cycle(id);
+      playSound("pop", sounds);
+      return ui.toast("info", `📺 ${WALL_TAB_LABEL[t]}`, { ms: 1200 });
+    }
     case "perf_screen":
     case "exec_desk":
       return ui.set({ dialog: "dashboard", dashboardTab: "overview" });
