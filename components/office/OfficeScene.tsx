@@ -51,6 +51,7 @@ import { Character } from "./Character";
 import { festiveTheme } from "@/lib/office/festive";
 import { BirthdayDecor, FestiveDecor } from "./OfficeLife";
 import { CampusLife } from "./CampusLife";
+import { CampusExtras } from "./CampusExtras";
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
 import { shootMiniHoop } from "./FunFurniture";
 import { QUALITY, graphicsLevel, resolveQuality, setGraphicsLevel } from "@/lib/office/quality";
@@ -216,9 +217,11 @@ function CameraRig() {
   const cmd = useUI((s) => s.cameraCommand);
   const anim = useRef<{ fromT: THREE.Vector3; toT: THREE.Vector3; fromO: THREE.Vector3; toO: THREE.Vector3; fromZ: number; toZ: number; t: number } | null>(null);
   const size = useThree((s) => s.size);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug")) (window as unknown as Record<string, unknown>).__ovCam = { camera, controls };
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug")) Object.assign(window as unknown as Record<string, unknown>, { __ovCam: { camera, controls }, __ovGl: gl, __ovScene: scene });
   }, [camera, controls]);
   const fitZoom = () => Math.max(7, Math.min(size.width / (OFFICE_W + 8), size.height / (OFFICE_D + 12)));
 
@@ -315,6 +318,7 @@ function CameraRig() {
     w.__ovWeather = useWeather;
     w.__ovMoments = useMoments;
     w.__ovFx = useOfficeFx;
+    w.__ovOffice = useOffice;
     w.__ovProject = (x: number, y: number, z: number) => {
       const v = new THREE.Vector3(x, y, z).project(camera);
       return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
@@ -842,6 +846,7 @@ export default function OfficeScene() {
         <BirthdayDecor />
         <OfficeFx />
         <CampusLife night={night} />
+        <CampusExtras night={night} />
         <InteractionPlane />
         {!firstPerson && !tour && <Labels />}
         <Snapshot />

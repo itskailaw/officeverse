@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 const klToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
 
 // items running low, from the stock API (refreshed every 10 minutes)
-function useLowStock() {
+export function useLowStock() {
   const [n, setN] = useState<number | undefined>(undefined);
   useEffect(() => {
     let dead = false;

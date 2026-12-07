@@ -390,7 +390,7 @@ function Tree({ x, z, s = 1, tone = 0 }: { x: number; z: number; s?: number; ton
 }
 
 /** Strings of warm fairy lights across the garden (sagging between the building and the fence). */
-const GardenLights = memo(function GardenLights({ night, roomId = "garden" }: { night: boolean; roomId?: string }) {
+const GardenLights = memo(function GardenLights({ night, roomId = "garden", glow = true }: { night: boolean; roomId?: string; glow?: boolean }) {
   const garden = ROOMS.find((r) => r.id === roomId);
   const ref = useRef<THREE.InstancedMesh>(null);
   const points = useMemo(() => {
@@ -431,6 +431,7 @@ const GardenLights = memo(function GardenLights({ night, roomId = "garden" }: { 
         <sphereGeometry args={[1, 8, 6]} />
       </instancedMesh>
       {night &&
+        glow &&
         [0.2, 0.5, 0.8].map((t, i) => (
           <pointLight key={i} position={[garden.x0 + t * (garden.x1 - garden.x0), 2, (garden.z0 + garden.z1) / 2]} intensity={5} distance={14} decay={1.6} color="#ffcf87" />
         ))}
@@ -736,7 +737,7 @@ export const Building = memo(function Building({
       })}
       <Walls mode={walls} wallColor={wallColor} accent={accent} night={night} />
       <GardenLights night={night} />
-      <GardenLights night={night} roomId="atrium" />
+      <GardenLights night={night} roomId="atrium" glow={false} />
       {DOORS.filter((d) => !d.open).map((d) => (
         <SlidingDoor key={d.id} {...d} mode={walls} />
       ))}

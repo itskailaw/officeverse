@@ -238,6 +238,14 @@ function Kolam({ x, z }: { x: number; z: number }) {
   );
 }
 
+/** Lamp posts in the Atrium (CNY lanterns hang from them). */
+const ATRIUM_LAMPS: [number, number][] = [
+  [21, 10.6],
+  [29, 10.6],
+  [21, 15.4],
+  [29, 15.4],
+];
+
 /** Decorations that go up around Raya, CNY, Deepavali, Merdeka and Christmas (?decor=… previews one). */
 export function FestiveDecor({ night }: { night: boolean }) {
   const on = useOffice((s) => s.settings.festiveOutfits ?? true);
@@ -302,8 +310,23 @@ export function FestiveDecor({ night }: { night: boolean }) {
         <>
           {strings(12, (i) => <Bulb i={i} night={night} />, 2.5)}
           <ChristmasTree x={10.6} z={23.6} night={night} />
+          <ChristmasTree x={14.2} z={14.2} night={night} />
         </>
       )}
+      {/* the Atrium dresses up too */}
+      {theme === "cny" &&
+        ATRIUM_LAMPS.map(([x, z], i) => (
+          <group key={i} position={[x + 0.35, 2.55, z]}>
+            <Lantern />
+          </group>
+        ))}
+      {theme === "raya" &&
+        [19.8, 21.8, 23.8, 26.2, 28.2, 30.2].flatMap((x, i) => [<OilLamp key={`n${i}`} x={x} z={10.35} night={night} tall />, <OilLamp key={`s${i}`} x={x} z={15.65} night={night} tall />])}
+      {theme === "deepavali" &&
+        Array.from({ length: 14 }).map((_, i) => {
+          const a = (i / 14) * Math.PI * 2;
+          return <OilLamp key={i} x={25 + Math.cos(a) * 3.9} z={13 + Math.sin(a) * 2.15} night={night} />;
+        })}
     </group>
   );
 }

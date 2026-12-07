@@ -1073,10 +1073,27 @@ export const Character = memo(function Character(props: Props) {
                   {speech}
                   <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 bg-white ring-0" />
                 </div>
-              ) : showBubble && bubble && (
-                <div className="ov-bubble anim-up relative max-w-[220px] truncate whitespace-nowrap rounded-xl bg-white px-2 py-0.5 text-[11px] font-medium text-[#0f172a] shadow-md ring-1 ring-black/5">
-                  {bubble}
-                </div>
+              ) : status === "working" && props.task && bubble && !isCEO ? (
+                // working on a task: a clickable chip (just the icon when zoomed out) that opens their Tasks tab
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    useUI.getState().set({ selectedEmployeeId: id, panelTab: "tasks" });
+                  }}
+                  title={`Working on: ${props.task} — open their tasks`}
+                  className="anim-up pointer-events-auto flex max-w-[220px] items-center gap-1 whitespace-nowrap rounded-xl bg-white px-2 py-0.5 text-[11px] font-medium text-[#0f172a] shadow-md ring-2 ring-sky-400/70 hover:bg-sky-50"
+                >
+                  <span className="text-[13px] leading-none">{taskEmoji(props.task)}</span>
+                  {showBubble && <span className="ov-tag-name truncate">{bubble.replace(/^\S+\s/, "")}</span>}
+                </button>
+              ) : (
+                showBubble &&
+                bubble && (
+                  <div className="ov-bubble anim-up relative max-w-[220px] truncate whitespace-nowrap rounded-xl bg-white px-2 py-0.5 text-[11px] font-medium text-[#0f172a] shadow-md ring-1 ring-black/5">
+                    {bubble}
+                  </div>
+                )
               )}
               <div
                 className={`flex items-center gap-1 whitespace-nowrap rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-semibold text-white shadow-lg backdrop-blur ${isCEO ? "bg-[#7c5a0a]/90 ring-1 ring-[#fbbf24]" : "bg-[#0f172a]/80"}`}

@@ -259,6 +259,7 @@ export const FURNITURE: FurnitureItem[] = [
   f("atr-plant-1", "palm", "atrium", 13.1, 10.1),
   f("atr-plant-2", "plant", "atrium", 37.5, 9.5),
   f("atr-plant-3", "plant", "atrium", 27, 16.5),
+  f("atr-tower", "sales_tower", "atrium", 35.3, 15.7),
 
   // ── Reception & lobby ──
   f("rec-sofa-2", "sofa", "reception", 3, 15.75, 0, { color: "#1e3a5f" }),
@@ -353,6 +354,9 @@ export const FURNITURE: FurnitureItem[] = [
   f("gar-plant-3", "plant", "garden", 43.5, 27.5),
   f("gar-plant-4", "plant", "garden", 46.5, 28.6),
   f("gar-plant-5", "plant", "garden", 51.4, 27.6),
+  // sky deck on stilts over the east garden, stairs at its west end
+  f("gar-deck", "sky_deck", "garden", 46.8, 27.6, 0, { size: [8.6, 3.8] }),
+  f("gar-deck-stairs", "deck_stairs", "garden", 41.6, 26.4, 0, { size: [1.8, 1.1] }),
 ];
 
 export const DEFAULT_LAYOUT: OfficeLayout = {

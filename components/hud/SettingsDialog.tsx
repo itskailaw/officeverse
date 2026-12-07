@@ -132,6 +132,25 @@ export function SettingsDialog() {
               </select>
             </div>
             <Toggle label="👋 Team waves when I arrive" hint="Everyone waves when you open the office, and again when you come back after a couple of hours." checked={st.welcomeWave !== false} onChange={(v) => s.updateSettings({ welcomeWave: v })} />
+            <Toggle label="🚦 Rooms glow with their status" hint="Each department's floor glows green, amber or red from the live figures — urgent parcels, overdue milestones, low ad balance, approvals waiting." checked={st.roomGlow !== false} onChange={(v) => s.updateSettings({ roomGlow: v })} />
+            <div className="flex flex-wrap items-center gap-2 rounded-xl px-1 py-1 text-sm">
+              <span className="font-medium text-slate-800">🐾 Office pet</span>
+              <select value={st.pet?.kind ?? "cat"} onChange={(e) => s.updateSettings({ pet: { ...(st.pet ?? {}), kind: e.target.value as "cat" | "dog" | "rabbit" | "none" } })} className="h-8 rounded-md border border-slate-200 bg-panel px-2 text-xs text-slate-800" aria-label="Office pet">
+                <option value="cat">Cat</option>
+                <option value="dog">Dog</option>
+                <option value="rabbit">Rabbit</option>
+                <option value="none">No pet</option>
+              </select>
+              {(st.pet?.kind ?? "cat") !== "none" && (
+                <input
+                  defaultValue={st.pet?.name ?? ""}
+                  onBlur={(e) => s.updateSettings({ pet: { kind: st.pet?.kind ?? "cat", name: e.target.value.trim().slice(0, 20) || undefined } })}
+                  placeholder={(st.pet?.kind ?? "cat") === "dog" ? "Lucky" : (st.pet?.kind ?? "cat") === "rabbit" ? "Mochi" : "Oyen"}
+                  className="h-8 w-32 rounded-md border border-slate-200 bg-panel px-2 text-xs text-slate-800"
+                  aria-label="Pet's name"
+                />
+              )}
+            </div>
             <Toggle label="☀️ Morning stand-up" hint="On weekdays, the first time you open the office within 3 hours of the time below, the team gathers at the Atrium stage and each gives a one-line update from the live figures." checked={st.standup !== false} onChange={(v) => s.updateSettings({ standup: v })} />
             {st.standup !== false && (
               <label className="ml-1 flex items-center gap-2 text-xs text-muted-foreground">

@@ -3,13 +3,16 @@
 // Atrium campus + warehouse pieces: conveyor belt, pallet racks, delivery van and roller door
 // for Water Guardian's packing floor; koi pond, stage and trees for the courtyard.
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import type { FurnitureItem } from "@/lib/data/types";
 import { useLive } from "@/lib/integrations/client";
 import { mat, makeScreenTexture } from "./materials";
 import { useVanTrip } from "@/lib/office/van";
+import { useOffice } from "@/lib/store/office-store";
+import { towerFill } from "@/lib/office/room-status";
+import { demoEcommerce } from "@/lib/data/demo";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
@@ -265,7 +268,7 @@ function KoiPond({ w, d, night }: { w: number; d: number; night?: boolean }) {
           </group>
         ))}
       </group>
-      {night && <pointLight position={[0, 0.6, 0]} intensity={3} distance={6} color="#5eead4" />}
+      {night && <pointLight position={[0, 2.4, 0]} intensity={6} distance={13} decay={1.4} color="#ffe2b0" />}
       {/* stepping stones across one side */}
       {[-0.9, 0, 0.9].map((x, i) => (
         <mesh key={i} geometry={CYL} position={[x, 0.36, d / 2 - 0.12]} scale={[0.5, 0.06, 0.4]} material={mat("#d6d3d1")} receiveShadow />
@@ -450,7 +453,6 @@ function ShipBoard({ w, night }: { w: number; night?: boolean }) {
       <mesh geometry={PLANE} position={[0, 0, 0.005]} scale={[w, (w / 1000) * 260, 1]}>
         <meshBasicMaterial map={tex} toneMapped={false} />
       </mesh>
-      {night && <pointLight position={[0, 0, 0.6]} intensity={1.2} distance={3} color="#7dd3fc" />}
     </group>
   );
 }
@@ -464,13 +466,13 @@ function LampPost({ night }: { night?: boolean }) {
       <C p={[0, 1.5, 0]} s={[0.08, 2.9, 0.08]} c="#1f2937" />
       <mesh geometry={CYL} position={[0, 3.05, 0]} scale={[0.34, 0.36, 0.34]} material={mat("#fef3c7", { emissive: "#fcd34d", ei: night ? 2.2 : 0.15 })} />
       <C p={[0, 3.28, 0]} s={[0.42, 0.08, 0.42]} c="#1f2937" />
-      {night && <pointLight position={[0, 2.9, 0]} intensity={5} distance={9} decay={1.6} color="#ffd59a" castShadow={false} />}
     </group>
   );
 }
 
-/** Living green wall: a timber frame full of layered foliage (wall-mounted, front = local +z). */
+/** Living green wall: a timber frame full of layered foliage (wall-mounted, front = local +z). One draw call for all the leaves. */
 function GreenWall({ w }: { w: number }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
   const leaves = useMemo(() => {
     const out: { x: number; y: number; s: number; c: string }[] = [];
     const tones = ["#2f7d43", "#3f9c55", "#4caf63", "#256b39", "#5bbd6e"];
@@ -479,15 +481,28 @@ function GreenWall({ w }: { w: number }) {
       for (let x = -w / 2 + 0.18; x < w / 2 - 0.1; x += 0.24) out.push({ x: x + ((k * 37) % 7) * 0.012, y, s: 0.2 + ((k * 13) % 5) * 0.03, c: tones[k++ % tones.length] });
     return out;
   }, [w]);
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new THREE.Object3D();
+    const c = new THREE.Color();
+    leaves.forEach((l, i) => {
+      o.position.set(l.x, l.y, 0.09);
+      o.scale.set(l.s, l.s * 0.8, l.s * 0.6);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      m.setColorAt(i, c.set(l.c));
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [leaves]);
   return (
     <group>
       <B p={[0, 1.4, 0]} s={[w + 0.12, 2.2, 0.08]} c="#7c5a3c" />
-      {leaves.map((l, i) => (
-        <mesh key={i} position={[l.x, l.y, 0.09]} scale={[l.s, l.s * 0.8, l.s * 0.6]}>
-          <icosahedronGeometry args={[0.6, 0]} />
-          <meshStandardMaterial color={l.c} roughness={0.9} flatShading />
-        </mesh>
-      ))}
+      <instancedMesh ref={ref} args={[undefined, undefined, leaves.length]}>
+        <icosahedronGeometry args={[0.6, 0]} />
+        <meshStandardMaterial roughness={0.9} flatShading />
+      </instancedMesh>
     </group>
   );
 }
@@ -543,6 +558,170 @@ function HangingPlant() {
   );
 }
 
+
+// ---------------------------------------------------------------- money tower & sky deck
+/** Glass column in the Atrium that fills with gold as the month's sales approach the target. */
+function SalesTower({ night }: { night?: boolean }) {
+  const summary = useLive((s) => s.summary);
+  const target = useOffice((s) => s.settings.salesTarget ?? 0);
+  const demo = useOffice((s) => s.settings.demoMode);
+  const mtd = summary?.monthToDate.revenue ?? (demo ? demoEcommerce().mtd : 0);
+  const { fill, hit } = towerFill(mtd, target);
+  const liquid = useRef<THREE.Mesh>(null);
+  const crown = useRef<THREE.MeshStandardMaterial>(null);
+  const H = 3.2;
+  const label = useMemo(
+    () =>
+      makeScreenTexture(
+        (g, W, Hh) => {
+          g.fillStyle = "#0f1f36";
+          g.fillRect(0, 0, W, Hh);
+          g.fillStyle = "#fbbf24";
+          g.font = "800 46px system-ui, sans-serif";
+          g.textAlign = "center";
+          g.fillText(`RM ${Math.round(mtd).toLocaleString("en-MY")}`, W / 2, 62);
+          g.fillStyle = "#cbd5e1";
+          g.font = "600 26px system-ui, sans-serif";
+          g.fillText(target > 0 ? `${Math.round(fill * 100)}% of RM ${Math.round(target).toLocaleString("en-MY")}` : "set a monthly target on the Dashboard", W / 2, 104);
+        },
+        512,
+        128,
+      ),
+    [mtd, target, fill],
+  );
+  useFrame(({ clock }, dt) => {
+    const m = liquid.current;
+    if (m) {
+      const want = Math.max(0.02, fill) * H;
+      m.scale.y += (want - m.scale.y) * Math.min(1, dt * 1.5);
+      m.position.y = 0.3 + m.scale.y / 2;
+    }
+    if (crown.current) crown.current.emissiveIntensity = hit ? 1.5 + Math.sin(clock.elapsedTime * 4) * 0.8 : night ? 0.8 : 0.25;
+  });
+  return (
+    <group>
+      <C p={[0, 0.15, 0]} s={[1.3, 0.3, 1.3]} c="#1f2937" />
+      <mesh ref={liquid} geometry={CYL} position={[0, 0.32, 0]} scale={[0.82, 0.04, 0.82]}>
+        <meshStandardMaterial color="#f59e0b" emissive="#fbbf24" emissiveIntensity={night ? 0.9 : 0.35} metalness={0.5} roughness={0.25} />
+      </mesh>
+      <mesh geometry={CYL} position={[0, 0.3 + H / 2, 0]} scale={[0.95, H, 0.95]}>
+        <meshStandardMaterial color="#e0f2fe" transparent opacity={0.22} roughness={0.05} metalness={0.1} depthWrite={false} />
+      </mesh>
+      {[0.25, 0.5, 0.75].map((k) => (
+        <C key={k} p={[0, 0.3 + H * k, 0]} s={[0.98, 0.02, 0.98]} c="#94a3b8" />
+      ))}
+      <mesh geometry={CYL} position={[0, 0.3 + H + 0.12, 0]} scale={[1.1, 0.22, 1.1]}>
+        <meshStandardMaterial ref={crown} color="#fbbf24" emissive="#fbbf24" emissiveIntensity={0.25} metalness={0.7} roughness={0.25} />
+      </mesh>
+      {/* readout on two sides */}
+      {[0, Math.PI].map((r, i) => (
+        <mesh key={i} geometry={PLANE} position={[Math.sin(r) * 0.66, 0.62, Math.cos(r) * 0.66]} rotation={[0, r, 0]} scale={[1.0, 0.25, 1]}>
+          <meshBasicMaterial map={label} toneMapped={false} />
+        </mesh>
+      ))}
+      {hit && <pointLight position={[0, 1.6, 0]} intensity={4} distance={6} color="#fbbf24" />}
+    </group>
+  );
+}
+
+/** Raised timber deck on stilts over the garden: loungers, a parasol, planters, string lights. Staff walk underneath. */
+function SkyDeck({ w, d, night }: { w: number; d: number; night?: boolean }) {
+  const Y = 2.7;
+  const timber = mat("#a16207", { rough: 0.7 });
+  const post = mat("#57534e", { rough: 0.8 });
+  const rail = mat("#e7e5e4", { rough: 0.5 });
+  const glass = mat("#bae6fd", { opacity: 0.25, rough: 0.05 });
+  return (
+    <group>
+      {/* posts */}
+      {[
+        [-w / 2 + 0.2, -d / 2 + 0.2],
+        [w / 2 - 0.2, -d / 2 + 0.2],
+        [-w / 2 + 0.2, d / 2 - 0.2],
+        [w / 2 - 0.2, d / 2 - 0.2],
+        [0, -d / 2 + 0.2],
+        [0, d / 2 - 0.2],
+      ].map(([x, z], i) => (
+        <mesh key={i} geometry={BOX} material={post} position={[x, Y / 2, z]} scale={[0.22, Y, 0.22]} castShadow />
+      ))}
+      {/* floor + fascia */}
+      <mesh geometry={BOX} material={timber} position={[0, Y, 0]} scale={[w, 0.16, d]} castShadow receiveShadow />
+      <mesh geometry={BOX} material={mat("#78350f")} position={[0, Y - 0.14, 0]} scale={[w + 0.06, 0.12, d + 0.06]} />
+      {/* glass railing */}
+      {[
+        [0, -d / 2 + 0.03, w, 0.04],
+        [0, d / 2 - 0.03, w, 0.04],
+        [w / 2 - 0.03, 0, 0.04, d],
+        [-w / 2 + 0.03, 0.55, 0.04, d - 1.1],
+      ].map(([x, z, sx, sz], i) => (
+        <group key={i}>
+          <mesh geometry={BOX} material={glass} position={[x, Y + 0.5, z]} scale={[sx, 0.85, sz]} />
+          <mesh geometry={BOX} material={rail} position={[x, Y + 0.95, z]} scale={[sx + 0.02, 0.05, sz + 0.02]} />
+        </group>
+      ))}
+      {/* sun loungers */}
+      {[-w / 2 + 1.8, -w / 2 + 3.3].map((x, i) => (
+        <group key={i} position={[x, Y + 0.08, 0.6]}>
+          <mesh geometry={BOX} material={mat("#f8fafc")} position={[0, 0.25, 0]} scale={[0.7, 0.1, 1.8]} castShadow />
+          <mesh geometry={BOX} material={mat("#f8fafc")} position={[0, 0.5, -0.7]} scale={[0.7, 0.1, 0.6]} rotation={[0.9, 0, 0]} />
+          <mesh geometry={BOX} material={mat(i ? "#0ea5e9" : "#f59e0b")} position={[0, 0.31, 0.1]} scale={[0.6, 0.04, 1.3]} />
+          {[-0.28, 0.28].map((lx, k) => (
+            <mesh key={k} geometry={BOX} material={post} position={[lx, 0.1, 0]} scale={[0.05, 0.2, 1.6]} />
+          ))}
+        </group>
+      ))}
+      {/* parasol + round table */}
+      <group position={[-w / 2 + 2.55, Y + 0.08, -0.9]}>
+        <C p={[0, 0.38, 0]} s={[0.7, 0.04, 0.7]} c="#f8fafc" />
+        <C p={[0, 1.2, 0]} s={[0.05, 2.4, 0.05]} c="#57534e" />
+        <mesh position={[0, 2.35, 0]} scale={[1.5, 0.35, 1.5]} castShadow>
+          <coneGeometry args={[1, 1, 8]} />
+          <meshStandardMaterial color="#f97316" roughness={0.7} />
+        </mesh>
+      </group>
+      {/* bar counter + planters at the far end */}
+      <mesh geometry={BOX} material={mat("#1e3a5f")} position={[w / 2 - 1.2, Y + 0.6, 0]} scale={[0.6, 1.0, d - 1.2]} castShadow />
+      <mesh geometry={BOX} material={mat("#fbbf24", { emissive: "#fbbf24", ei: night ? 0.9 : 0.1 })} position={[w / 2 - 1.5, Y + 0.85, 0]} scale={[0.02, 0.06, d - 1.4]} />
+      {[-d / 2 + 0.45, d / 2 - 0.45].map((z, i) => (
+        <group key={i} position={[0.2, Y + 0.08, z]}>
+          <mesh geometry={BOX} material={mat("#78716c")} position={[0, 0.25, 0]} scale={[2.4, 0.5, 0.5]} />
+          {[-0.8, 0, 0.8].map((x, k) => (
+            <mesh key={k} position={[x, 0.68, 0]} scale={0.32}>
+              <icosahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color={k % 2 ? "#3f9c55" : "#4caf63"} flatShading roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* string lights between two masts */}
+      {[-w / 2 + 0.3, w / 2 - 0.3].map((x, i) => (
+        <C key={i} p={[x, Y + 1.4, 0]} s={[0.05, 2.8, 0.05]} c="#57534e" />
+      ))}
+      {Array.from({ length: 14 }).map((_, i) => {
+        const t = i / 13;
+        const x = -w / 2 + 0.3 + t * (w - 0.6);
+        const y = Y + 2.6 - Math.sin(t * Math.PI) * 0.5;
+        return <mesh key={i} geometry={BOX} position={[x, y, 0]} scale={0.09} material={mat("#fff7d6", { emissive: "#ffd58a", ei: night ? 3 : 0.4 })} />;
+      })}
+    </group>
+  );
+}
+
+/** Timber stairs up to the sky deck (rises towards local +x). */
+function DeckStairs({ w, d }: { w: number; d: number }) {
+  const steps = 11;
+  const Y = 2.7;
+  return (
+    <group>
+      {Array.from({ length: steps }).map((_, i) => {
+        const h = ((i + 1) / steps) * Y;
+        return <mesh key={i} geometry={BOX} material={mat(i % 2 ? "#a16207" : "#b45309", { rough: 0.7 })} position={[-w / 2 + (i + 0.5) * (w / steps), h / 2, 0]} scale={[w / steps + 0.01, h, d]} castShadow receiveShadow />;
+      })}
+      <mesh geometry={BOX} material={mat("#e7e5e4")} position={[0, Y / 2 + 0.95, d / 2]} scale={[Math.hypot(w, Y), 0.05, 0.05]} rotation={[0, 0, Math.atan2(Y, w)]} />
+    </group>
+  );
+}
+
 /** Models for the campus pieces, or null for other types. */
 export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: number; d: number; night?: boolean }) {
   switch (item.type) {
@@ -576,6 +755,12 @@ export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: nu
       return <Palm />;
     case "hanging_plant":
       return <HangingPlant />;
+    case "sales_tower":
+      return <SalesTower night={night} />;
+    case "sky_deck":
+      return <SkyDeck w={w} d={d} night={night} />;
+    case "deck_stairs":
+      return <DeckStairs w={w} d={d} />;
     default:
       return null;
   }

@@ -256,6 +256,10 @@ export interface OfficeSettings {
   sounds?: boolean;
   /** staff wave when the CEO opens the office (default on) */
   welcomeWave?: boolean;
+  /** office pet (default: a cat) */
+  pet?: { kind: "cat" | "dog" | "rabbit" | "none"; name?: string };
+  /** rooms glow red / amber / green with their live status (default on) */
+  roomGlow?: boolean;
   /** failed tasks the CEO already looked at and cleared from the Needs you list */
   clearedFailedTasks?: string[];
   /** daily stand-up in the boardroom (default on) and when (HH:MM, Malaysia time) */
@@ -397,7 +401,10 @@ export type FurnitureType =
   | "lamp_post"
   | "green_wall"
   | "palm"
-  | "hanging_plant";
+  | "hanging_plant"
+  | "sales_tower"
+  | "sky_deck"
+  | "deck_stairs";
 
 export interface FurnitureItem {
   id: ID;
