@@ -279,9 +279,9 @@ export function Toolbar() {
 
 /** Quick-jump camera spots (world coordinates of the v3 floor plan). */
 const JUMPS = [
-  { label: "Work", title: "Open work floor", x: 15.5, z: 5.5, zoom: 26 },
-  { label: "Fun", title: "Pantry, game room & garden", x: 19, z: 21, zoom: 26 },
-  { label: "CEO", title: "Your CEO suite", x: 46, z: 5.5, zoom: 40 },
+  { label: "Work", title: "Water Guardian team & warehouse", x: 23, z: 4.5, zoom: 28 },
+  { label: "Fun", title: "Atrium, kopitiam & game room", x: 22, z: 15, zoom: 26 },
+  { label: "CEO", title: "Your CEO suite", x: 45, z: 5, zoom: 40 },
 ] as const;
 
 export function CameraControls() {

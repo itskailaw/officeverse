@@ -138,7 +138,7 @@ export class OfficeSim {
   addAgent(id: string, homeSeatId: string | null, isCEO = false) {
     if (this.agents.has(id)) return this.agents.get(id)!;
     const home = homeSeatId ? this.seats.get(homeSeatId) : undefined;
-    const spawn = home ?? { x: 5, z: 25, facing: Math.PI };
+    const spawn = home ?? { x: 5, z: 24.4, facing: Math.PI };
     const a: Agent = {
       id,
       isCEO,

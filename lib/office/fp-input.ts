@@ -47,6 +47,11 @@ export const FURNITURE_ACTIONS: Record<string, string> = {
   bookshelf: "open Order history",
   printer: "print airway bills",
   server_rack: "check System health",
+  conveyor: "open Packing",
+  delivery_van: "open Packing",
+  pallet_rack: "open Stock",
+  koi_pond: "feed the koi",
+  stage: "start the stand-up",
 };
 
 interface Agentish {

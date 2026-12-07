@@ -1,13 +1,10 @@
-// Default OfficeVerse floor plan (v3, open plan). World units are metres; x runs east,
-// z runs south (towards the default camera). The building is 52 m x 30 m:
+// Default OfficeVerse floor plan (v6, "Atrium Campus"). World units are metres; x runs east,
+// z runs south (towards the default camera). The building is 52 m x 25 m plus a 5 m garden:
 //
-//   z 0-11   OPEN WORK FLOOR: Marketing · Finance · WGS | Boardroom / Exec Assistant | CEO Suite (diagonal to the entrance)
-//   z 11-15  ─────────────────────────── Main Street ───────────────────────────
-//   z 15-25  Reception | Kopitiam | Restrooms + Game Room | Game Room | Artides studio | Amare studio | IT Lab / Library nook
+//   z 0-9    Marketing studio | WGS team | Warehouse & packing (racks → conveyor → van) | CEO Suite (z 0-10, by the car park)
+//   z 9-17   Kopitiam | ──────── The Atrium: open-air courtyard, koi pond, stand-up stage ──────── | EA | Boardroom
+//   z 15-25  Lobby (+ restrooms) | Artides | Amare | Game room | Finance | IT Lab / Surau
 //   z 25-30  Garden strip (fenced, open to the sky)
-//
-// The three e-commerce/shared teams share one open floor (zones = coloured carpets,
-// planters and phone booths in between); Artides and Amare get glass studios.
 
 import type { Door, FurnitureItem, OfficeLayout, Room, WallLine } from "../data/types.ts";
 
@@ -17,30 +14,33 @@ const HALF = PI / 2;
 export const OFFICE_W = 52;
 export const OFFICE_D = 30;
 /** Bump when the default floor plan changes; saved layouts from older versions are replaced. */
-export const LAYOUT_VERSION = 5;
+export const LAYOUT_VERSION = 6;
 /** Rooms staff go to on breaks. */
-export const BREAK_ROOMS = ["kopitiam", "game", "garden", "corridor", "nook"];
+export const BREAK_ROOMS = ["kopitiam", "game", "garden", "atrium"];
 /** Restroom per gender (staff with no gender set don't visit). */
 export const RESTROOMS = { male: "wc-m", female: "wc-f" } as const;
 
 export const ROOMS: Room[] = [
-  { id: "ceo", name: "CEO Suite", departmentId: "dept-exec", x0: 40, z0: 0, x1: 52, z1: 11, floor: "wood" },
-  { id: "boardroom", name: "Boardroom “Kinabalu”", departmentId: null, x0: 31, z0: 0, x1: 40, z1: 6, floor: "wood" },
-  { id: "ea", name: "Executive Assistant", departmentId: null, x0: 31, z0: 6, x1: 40, z1: 11, floor: "carpet" },
-  { id: "wgs", name: "Water Guardian Solution", departmentId: "dept-wgs", x0: 19, z0: 0, x1: 31, z1: 11, floor: "carpet" },
-  { id: "finance", name: "Finance & Strategy", departmentId: "dept-finance", x0: 10, z0: 0, x1: 19, z1: 11, floor: "carpet" },
-  { id: "marketing", name: "Marketing & Creative Studio", departmentId: "dept-marketing", x0: 0, z0: 0, x1: 10, z1: 11, floor: "carpet" },
-  { id: "corridor", name: "Main Street", departmentId: null, x0: 0, z0: 11, x1: 52, z1: 15, floor: "tile" },
-  { id: "reception", name: "Reception & Lobby", departmentId: null, x0: 0, z0: 15, x1: 9, z1: 25, floor: "tile" },
-  { id: "kopitiam", name: "Kopitiam Pantry", departmentId: null, x0: 9, z0: 15, x1: 18, z1: 25, floor: "wood" },
-  { id: "wc-m", name: "Men's Restroom", departmentId: null, x0: 18, z0: 15, x1: 20.75, z1: 19, floor: "tile" },
-  { id: "wc-f", name: "Ladies' Restroom", departmentId: null, x0: 20.75, z0: 15, x1: 23.5, z1: 19, floor: "tile" },
-  { id: "game", name: "Game Room", departmentId: null, x0: 18, z0: 15, x1: 30, z1: 25, floor: "dark" },
-  { id: "artides", name: "Artides Home", departmentId: "dept-artides", x0: 30, z0: 15, x1: 38, z1: 25, floor: "carpet" },
-  { id: "amare", name: "Amare Localization", departmentId: "dept-amare", x0: 38, z0: 15, x1: 44, z1: 25, floor: "carpet" },
-  { id: "it", name: "IT Lab", departmentId: "dept-it", x0: 44, z0: 15, x1: 52, z1: 21, floor: "dark" },
-  { id: "surau", name: "Surau", departmentId: null, x0: 48.5, z0: 21, x1: 52, z1: 25, floor: "carpet" },
-  { id: "nook", name: "Library Nook", departmentId: null, x0: 44, z0: 21, x1: 48.5, z1: 25, floor: "wood" },
+  // north row: studio · WGS team · warehouse · CEO suite (by the car park)
+  { id: "marketing", name: "Marketing & Creative Studio", departmentId: "dept-marketing", x0: 0, z0: 0, x1: 12, z1: 9, floor: "carpet" },
+  { id: "wgs", name: "Water Guardian Solution", departmentId: "dept-wgs", x0: 12, z0: 0, x1: 21, z1: 9, floor: "carpet" },
+  { id: "warehouse", name: "Warehouse & Packing", departmentId: null, x0: 21, z0: 0, x1: 38, z1: 9, floor: "dark" },
+  { id: "ceo", name: "CEO Suite", departmentId: "dept-exec", x0: 38, z0: 0, x1: 52, z1: 10, floor: "wood" },
+  // middle: kopitiam · open-air atrium · executive wing
+  { id: "kopitiam", name: "Kopitiam Pantry", departmentId: null, x0: 0, z0: 9, x1: 12, z1: 15, floor: "wood" },
+  { id: "atrium", name: "The Atrium", departmentId: null, x0: 12, z0: 9, x1: 38, z1: 17, floor: "grass" },
+  { id: "ea", name: "Executive Assistant", departmentId: null, x0: 38, z0: 10, x1: 43, z1: 17, floor: "carpet" },
+  { id: "boardroom", name: "Boardroom “Kinabalu”", departmentId: null, x0: 43, z0: 10, x1: 52, z1: 17, floor: "wood" },
+  // south row: lobby · studios · game room · finance · IT · surau
+  { id: "wc-m", name: "Men's Restroom", departmentId: null, x0: 0, z0: 15, x1: 3, z1: 18.5, floor: "tile" },
+  { id: "wc-f", name: "Ladies' Restroom", departmentId: null, x0: 3, z0: 15, x1: 6, z1: 18.5, floor: "tile" },
+  { id: "reception", name: "Reception & Lobby", departmentId: null, x0: 0, z0: 15, x1: 12, z1: 25, floor: "tile" },
+  { id: "artides", name: "Artides Home", departmentId: "dept-artides", x0: 12, z0: 17, x1: 20, z1: 25, floor: "carpet" },
+  { id: "amare", name: "Amare Localization", departmentId: "dept-amare", x0: 20, z0: 17, x1: 26, z1: 25, floor: "carpet" },
+  { id: "game", name: "Game Room", departmentId: null, x0: 26, z0: 17, x1: 38, z1: 25, floor: "dark" },
+  { id: "finance", name: "Finance & Strategy", departmentId: "dept-finance", x0: 38, z0: 17, x1: 46, z1: 25, floor: "carpet" },
+  { id: "it", name: "IT Lab", departmentId: "dept-it", x0: 46, z0: 17, x1: 52, z1: 22, floor: "dark" },
+  { id: "surau", name: "Surau", departmentId: null, x0: 46, z0: 22, x1: 52, z1: 25, floor: "carpet" },
   { id: "garden", name: "Garden", departmentId: null, x0: 0, z0: 25, x1: 52, z1: 30, floor: "grass" },
 ];
 
@@ -52,55 +52,62 @@ export const WALLS: WallLine[] = [
   { a: [0, 25], b: [0, 30], kind: "fence" },
   { a: [52, 25], b: [52, 30], kind: "fence" },
   { a: [0, 30], b: [52, 30], kind: "fence" },
-  // executive wing (top-right corner, diagonally opposite the entrance)
-  { a: [40, 0], b: [40, 11], kind: "interior" },
-  { a: [31, 6], b: [40, 6], kind: "glass" },
-  { a: [31, 0], b: [31, 11], kind: "interior" },
-  // Main Street north side (open work floor behind glass with two wide openings)
-  { a: [0, 11], b: [31, 11], kind: "glass" },
-  { a: [31, 11], b: [40, 11], kind: "interior" },
-  { a: [40, 11], b: [52, 11], kind: "glass" },
-  // Main Street south side
-  { a: [0, 15], b: [9, 15], kind: "interior" },
-  { a: [9, 15], b: [18, 15], kind: "glass" },
-  { a: [18, 15], b: [23.5, 15], kind: "interior" }, // restrooms (solid, not glass)
-  { a: [23.5, 15], b: [44, 15], kind: "glass" },
-  { a: [44, 15], b: [52, 15], kind: "interior" },
-  // south partitions
-  { a: [9, 15], b: [9, 25], kind: "interior" },
-  { a: [18, 15], b: [18, 25], kind: "interior" },
-  { a: [30, 15], b: [30, 25], kind: "glass" },
-  { a: [38, 15], b: [38, 25], kind: "glass" },
-  { a: [44, 15], b: [44, 25], kind: "interior" },
-  { a: [44, 21], b: [52, 21], kind: "glass" },
-  // surau (prayer room) beside the library nook
-  { a: [48.5, 21], b: [48.5, 25], kind: "interior" },
-  // restrooms in the middle of the building, off Main Street (men's west, ladies' east)
-  { a: [20.75, 15], b: [20.75, 19], kind: "interior" },
-  { a: [18, 19], b: [23.5, 19], kind: "interior" },
-  { a: [23.5, 15], b: [23.5, 19], kind: "interior" },
-  // garden side (glass)
   { a: [0, 25], b: [52, 25], kind: "glass" },
+  // north row
+  { a: [12, 0], b: [12, 9], kind: "glass" }, // studio | WGS team
+  { a: [21, 0], b: [21, 9], kind: "glass" }, // WGS team | warehouse
+  { a: [38, 0], b: [38, 10], kind: "interior" }, // warehouse | CEO
+  { a: [0, 9], b: [12, 9], kind: "interior" }, // studio | kopitiam
+  { a: [12, 9], b: [38, 9], kind: "glass" }, // north row onto the atrium
+  // executive wing
+  { a: [38, 10], b: [52, 10], kind: "interior" }, // CEO suite south wall
+  { a: [38, 10], b: [38, 17], kind: "glass" }, // atrium | EA
+  { a: [43, 10], b: [43, 17], kind: "glass" }, // EA | boardroom
+  { a: [38, 17], b: [52, 17], kind: "interior" },
+  // west wing
+  { a: [12, 9], b: [12, 17], kind: "glass" }, // kopitiam/lobby onto the atrium
+  { a: [0, 15], b: [6, 15], kind: "interior" }, // kopitiam | restrooms
+  { a: [6, 15], b: [12, 15], kind: "glass" }, // kopitiam | lobby
+  { a: [3, 15], b: [3, 18.5], kind: "interior" },
+  { a: [6, 15], b: [6, 18.5], kind: "interior" },
+  { a: [0, 18.5], b: [6, 18.5], kind: "interior" },
+  // south row
+  { a: [12, 17], b: [38, 17], kind: "glass" }, // studios + game room onto the atrium
+  { a: [12, 17], b: [12, 25], kind: "interior" }, // lobby | Artides
+  { a: [20, 17], b: [20, 25], kind: "glass" },
+  { a: [26, 17], b: [26, 25], kind: "glass" },
+  { a: [38, 17], b: [38, 25], kind: "interior" }, // game room | finance
+  { a: [46, 17], b: [46, 25], kind: "interior" }, // finance | IT + surau
+  { a: [46, 22], b: [52, 22], kind: "interior" }, // IT | surau
 ];
 
 export const DOORS: Door[] = [
-  { id: "door-ceo", x: 46, z: 11, axis: "x", width: 1.8 },
-  { id: "arch-ea", x: 33, z: 11, axis: "x", width: 2.2, open: true },
-  { id: "door-board", x: 38, z: 6, axis: "x", width: 1.6 },
-  { id: "arch-work-1", x: 25, z: 11, axis: "x", width: 3, open: true },
-  { id: "arch-work-2", x: 8, z: 11, axis: "x", width: 3, open: true },
-  { id: "arch-reception", x: 4.5, z: 15, axis: "x", width: 4, open: true },
-  { id: "arch-kopitiam", x: 13.5, z: 15, axis: "x", width: 2.4, open: true },
-  { id: "arch-game", x: 25.4, z: 15, axis: "x", width: 2.6, open: true },
-  { id: "door-wc-m", x: 20.1, z: 15, axis: "x", width: 1 },
-  { id: "door-wc-f", x: 21.4, z: 15, axis: "x", width: 1 },
-  { id: "door-artides", x: 34, z: 15, axis: "x", width: 1.6 },
-  { id: "door-amare", x: 41, z: 15, axis: "x", width: 1.6 },
-  { id: "door-it", x: 48, z: 15, axis: "x", width: 1.6 },
-  { id: "door-nook", x: 46, z: 21, axis: "x", width: 1.6 },
-  { id: "door-surau", x: 48.5, z: 24.25, axis: "z", width: 1 },
-  { id: "door-entrance", x: 4.5, z: 25, axis: "x", width: 2.4 },
-  { id: "gate-garden", x: 4.5, z: 30, axis: "x", width: 2.4, open: true },
+  // atrium arches
+  { id: "arch-kopitiam", x: 12, z: 12, axis: "z", width: 2.4, open: true },
+  { id: "arch-lobby", x: 12, z: 16.1, axis: "z", width: 1.6, open: true },
+  { id: "arch-wgs", x: 16.5, z: 9, axis: "x", width: 2.4, open: true },
+  { id: "arch-warehouse", x: 29.5, z: 9, axis: "x", width: 3, open: true },
+  { id: "arch-ea", x: 38, z: 13.5, axis: "z", width: 2.2, open: true },
+  { id: "arch-game", x: 30, z: 17, axis: "x", width: 3, open: true },
+  { id: "door-artides", x: 16, z: 17, axis: "x", width: 1.6 },
+  { id: "door-amare", x: 23, z: 17, axis: "x", width: 1.6 },
+  // west wing
+  { id: "arch-studio", x: 9, z: 9, axis: "x", width: 2.4, open: true },
+  { id: "door-studio-wgs", x: 12, z: 6.5, axis: "z", width: 1.4 },
+  { id: "arch-reception", x: 9, z: 15, axis: "x", width: 2.4, open: true },
+  { id: "door-wc-m", x: 1.6, z: 18.5, axis: "x", width: 1 },
+  { id: "door-wc-f", x: 4.4, z: 18.5, axis: "x", width: 1 },
+  // WGS team ↔ warehouse
+  { id: "door-warehouse", x: 21, z: 7.6, axis: "z", width: 1.6 },
+  // executive wing
+  { id: "door-ceo", x: 39.5, z: 10, axis: "x", width: 1.6 },
+  { id: "door-board", x: 43, z: 15.6, axis: "z", width: 1.4 },
+  { id: "door-finance", x: 41.5, z: 17, axis: "x", width: 1.6 },
+  { id: "door-it", x: 46, z: 18.4, axis: "z", width: 1.4 },
+  { id: "door-surau", x: 46, z: 23.6, axis: "z", width: 1 },
+  // outside
+  { id: "door-entrance", x: 5, z: 25, axis: "x", width: 2.4 },
+  { id: "gate-garden", x: 5, z: 30, axis: "x", width: 2.4, open: true },
 ];
 
 /** A pair of desks facing each other across a shared divider. */
@@ -122,190 +129,206 @@ const f = (id: string, type: FurnitureItem["type"], roomId: string, x: number, z
 });
 
 export const FURNITURE: FurnitureItem[] = [
-  // ── CEO suite (walnut & brass, Mamba corner) ──
-  f("ceo-rug", "rug", "ceo", 46, 4.4, 0, { size: [4.6, 3.4] }),
-  f("ceo-desk", "exec_desk", "ceo", 46, 4, 0),
-  f("ceo-jersey-8", "jersey_frame", "ceo", 42.6, 0.12, 0, { color: "8" }),
-  f("ceo-trophies", "kobe_cabinet", "ceo", 46, 0.4, 0, { size: [3.4, 0.6], label: "Rest at the end, not in the middle." }),
-  f("ceo-jersey-24", "jersey_frame", "ceo", 49.4, 0.12, 0, { color: "24" }),
+  // ── CEO suite (walnut & brass, Mamba corner, next to your parking bay) ──
+  f("ceo-rug", "rug", "ceo", 45, 4, 0, { size: [4.6, 3.4] }),
+  f("ceo-desk", "exec_desk", "ceo", 45, 3.6, 0),
+  f("ceo-jersey-8", "jersey_frame", "ceo", 41.6, 0.12, 0, { color: "8" }),
+  f("ceo-trophies", "kobe_cabinet", "ceo", 45, 0.4, 0, { size: [3.4, 0.6], label: "Rest at the end, not in the middle." }),
+  f("ceo-jersey-24", "jersey_frame", "ceo", 48.4, 0.12, 0, { color: "24" }),
   f("ceo-screen", "perf_screen", "ceo", 51.65, 3, -HALF),
-  f("ceo-sneakers", "sneaker_wall", "ceo", 51.7, 7.1, -HALF, { size: [3.8, 0.5] }),
-  f("ceo-aquarium", "aquarium", "ceo", 40.35, 3.2, HALF, { size: [3.2, 0.6] }),
-  f("ceo-frames", "photo_frames", "ceo", 40.22, 5.6, HALF),
-  f("ceo-visitor-1", "visitor_chair", "ceo", 46.8, 5.85, PI),
-  f("ceo-visitor-2", "visitor_chair", "ceo", 45.2, 5.85, PI),
-  f("ceo-court", "court_rug", "ceo", 42.8, 8.6, 0, { size: [5, 3.6] }),
-  f("ceo-sofa", "sofa", "ceo", 40.6, 8.2, HALF, { color: "#3b2a6b" }),
-  f("ceo-coffee", "coffee_table", "ceo", 41.75, 8.2, -HALF),
-  f("ceo-arm", "armchair", "ceo", 43.3, 8.2, -HALF),
-  f("ceo-hoop", "mini_hoop", "ceo", 40.18, 10.2, HALF),
+  f("ceo-sneakers", "sneaker_wall", "ceo", 38.3, 7.6, HALF, { size: [3.8, 0.5] }),
+  f("ceo-aquarium", "aquarium", "ceo", 38.35, 3.2, HALF, { size: [3.2, 0.6] }),
+  f("ceo-frames", "photo_frames", "ceo", 47, 9.86, PI),
+  f("ceo-visitor-1", "visitor_chair", "ceo", 45.8, 5.45, PI),
+  f("ceo-visitor-2", "visitor_chair", "ceo", 44.2, 5.45, PI),
+  f("ceo-court", "court_rug", "ceo", 48.4, 7.6, 0, { size: [5.2, 3.6] }),
+  f("ceo-sofa", "sofa", "ceo", 51.4, 7.6, -HALF, { color: "#3b2a6b" }),
+  f("ceo-coffee", "coffee_table", "ceo", 50.15, 7.6, HALF),
+  f("ceo-arm", "armchair", "ceo", 48.5, 7.6, HALF),
+  f("ceo-hoop", "mini_hoop", "ceo", 51.82, 5.4, -HALF),
   f("ceo-plant-1", "plant", "ceo", 51.5, 0.5),
-  f("ceo-plant-2", "plant", "ceo", 40.5, 0.5),
-  f("ceo-plant-3", "plant", "ceo", 51.5, 10.4),
-  f("ceo-pendant", "pendant_light", "ceo", 46, 4),
+  f("ceo-plant-2", "plant", "ceo", 38.6, 0.5),
+  f("ceo-plant-3", "plant", "ceo", 51.5, 9.5),
+  f("ceo-pendant", "pendant_light", "ceo", 45, 3.6),
 
-  // ── Boardroom ──
-  f("meeting-table", "meeting_table", "boardroom", 35.5, 3, 0),
-  f("meet-screen", "tv_screen", "boardroom", 35.5, 0.3, 0),
-  f("meet-pendant-1", "pendant_light", "boardroom", 36.9, 3),
-  f("meet-pendant-2", "pendant_light", "boardroom", 35.5, 3),
-  f("meet-pendant-3", "pendant_light", "boardroom", 34.1, 3),
-  f("meet-plant-1", "plant", "boardroom", 39.5, 0.5),
-  f("meet-plant-2", "plant", "boardroom", 31.5, 0.5),
-  f("meet-art", "wall_art", "boardroom", 31.15, 3, HALF, { color: "#1e3a5f" }),
+  // ── Executive assistant (Sophia) — the lobby of the executive wing ──
+  f("reception-desk", "reception_desk", "ea", 40.6, 12.6, -HALF),
+  f("ea-plant-1", "plant", "ea", 38.5, 16.5),
+  f("ea-plant-2", "plant", "ea", 42.5, 10.5),
+  f("ea-art", "wall_art", "ea", 42.85, 12.6, -HALF, { color: "#7c3aed" }),
 
-  // ── Executive assistant (Sophia) ──
-  f("reception-desk", "reception_desk", "ea", 35.5, 8.6, 0),
-  f("ea-arm-1", "armchair", "ea", 39.3, 8.6, -HALF),
-  f("ea-arm-2", "armchair", "ea", 39.3, 9.8, -HALF),
-  f("ea-plant-1", "plant", "ea", 31.5, 6.5),
-  f("ea-plant-2", "plant", "ea", 31.5, 10.5),
-  f("ea-art", "wall_art", "ea", 31.15, 8.6, HALF, { color: "#7c3aed" }),
+  // ── Boardroom “Kinabalu” ──
+  f("meeting-table", "meeting_table", "boardroom", 47.5, 13.5, 0),
+  f("meet-screen", "tv_screen", "boardroom", 51.7, 13.5, -HALF),
+  f("meet-pendant-1", "pendant_light", "boardroom", 46.1, 13.5),
+  f("meet-pendant-2", "pendant_light", "boardroom", 47.5, 13.5),
+  f("meet-pendant-3", "pendant_light", "boardroom", 48.9, 13.5),
+  f("meet-plant-1", "plant", "boardroom", 51.5, 10.5),
+  f("meet-plant-2", "plant", "boardroom", 51.5, 16.5),
+  f("meet-art", "wall_art", "boardroom", 47.5, 10.12, 0, { color: "#1e3a5f" }),
 
-  // ── Open work floor · Water Guardian Solution ──
-  ...pod("ws-wgs", "wgs", 28.4, 2.8, 1, 2),
-  ...pod("ws-wgs", "wgs", 25, 2.8, 3, 4),
-  ...pod("ws-wgs", "wgs", 21.6, 2.8, 5, 6),
-  f("wgs-cab-1", "filing_cabinet", "wgs", 30.4, 0.3),
-  f("wgs-shelf", "product_shelf", "wgs", 25, 0.3),
-  f("wgs-packing", "packing_table", "wgs", 21.7, 7.6),
-  f("wgs-parcels", "parcel_stack", "wgs", 20.1, 9.6),
-  f("wgs-parcels-2", "parcel_stack", "wgs", 23.3, 9.9),
-  f("wgs-printer", "printer", "wgs", 29.8, 10.35, PI),
-  f("wgs-board", "whiteboard", "wgs", 30.65, 6.4, -HALF),
-  f("wgs-standee", "standee", "wgs", 27.8, 10.5),
-  f("wgs-plant-1", "plant", "wgs", 30.5, 8.9),
-  f("wgs-art", "wall_art", "wgs", 19.8, 0.12, 0, { color: "#0ea5e9" }),
+  // ── Water Guardian team office ──
+  ...pod("ws-wgs", "wgs", 14.6, 2.2, 1, 2),
+  ...pod("ws-wgs", "wgs", 18.4, 2.2, 3, 4),
+  ...pod("ws-wgs", "wgs", 14.6, 5.6, 5, 6),
+  f("wgs-cab-1", "filing_cabinet", "wgs", 20.5, 0.3),
+  f("wgs-board", "whiteboard", "wgs", 20.85, 4, -HALF),
+  f("booth-1", "phone_booth", "wgs", 18.6, 6.6, 0),
+  f("wgs-art", "wall_art", "wgs", 13.6, 0.12, 0, { color: "#0ea5e9" }),
+  f("wgs-standee", "standee", "wgs", 13, 8.4),
+  f("wgs-plant-1", "plant", "wgs", 20.5, 8.5),
 
-  // between WGS and Finance: phone booths + planters
-  f("booth-1", "phone_booth", "wgs", 19, 8.1, -HALF),
-  f("booth-2", "phone_booth", "finance", 19, 9.5, -HALF),
-  f("div-1", "planter_divider", "finance", 19, 5.9, -HALF, { size: [2.2, 0.45] }),
+  // ── Warehouse & packing (racks → conveyor → packing → van) ──
+  f("rack-1", "pallet_rack", "warehouse", 23.1, 0.6, 0),
+  f("rack-2", "pallet_rack", "warehouse", 26, 0.6, 0),
+  f("rack-3", "pallet_rack", "warehouse", 28.9, 0.6, 0),
+  f("wgs-shelf", "product_shelf", "warehouse", 31.5, 0.35),
+  f("wh-conveyor", "conveyor", "warehouse", 27.4, 3.7, 0, { size: [9.6, 0.9] }),
+  f("wgs-packing", "packing_table", "warehouse", 25.4, 6.3),
+  f("wgs-packing-2", "packing_table", "warehouse", 29.2, 6.3),
+  f("wgs-parcels", "parcel_stack", "warehouse", 32.9, 7.6),
+  f("wgs-parcels-2", "parcel_stack", "warehouse", 34.2, 8),
+  f("wgs-printer", "printer", "warehouse", 22.2, 8.3, PI),
+  f("wh-door", "roller_door", "warehouse", 35.6, 0.1, 0),
+  f("wh-van", "delivery_van", "warehouse", 35.6, 3.5, PI),
+  f("wh-neon", "neon_sign", "warehouse", 25.2, 8.88, PI, { label: "SHIP IT", color: "#38bdf8", size: [2.4, 0.1] }),
 
-  // ── Open work floor · Finance & Strategy ──
-  ...pod("ws-fin", "finance", 16.4, 2.8, 1, 2),
-  ...pod("ws-fin", "finance", 12.6, 2.8, 3, 4),
-  ...pod("ws-spare", "finance", 16.4, 6.6, 1, 2),
-  f("fin-books", "bookshelf", "finance", 14.5, 0.3),
-  f("fin-chart", "tv_screen", "finance", 11.4, 0.3, 0),
-  f("fin-huddle", "standing_table", "finance", 12.1, 8.5),
-  f("fin-plant", "plant", "finance", 10.6, 10.4),
-  f("fin-standee", "standee", "finance", 14.4, 10.5),
-
-  // between Finance and Marketing
-  f("div-2", "planter_divider", "marketing", 10, 7.2, -HALF, { size: [3.6, 0.45] }),
-
-  // ── Open work floor · Marketing & Creative Studio ──
-  ...pod("ws-mkt", "marketing", 7.2, 2.8, 1, 2),
-  ...pod("ws-mkt", "marketing", 3.6, 2.8, 3, 4),
-  f("mkt-board", "whiteboard", "marketing", 5.4, 0.3),
+  // ── Marketing & Creative Studio ──
+  ...pod("ws-mkt", "marketing", 7.4, 2.2, 1, 2),
+  ...pod("ws-mkt", "marketing", 10.6, 2.2, 3, 4),
+  f("mkt-board", "whiteboard", "marketing", 4.4, 0.3),
   f("mkt-books", "bookshelf", "marketing", 1.6, 0.3),
-  f("mkt-set", "photo_set", "marketing", 1.1, 7.4, HALF),
-  f("mkt-ring", "ring_light", "marketing", 3.7, 7.4, -HALF),
-  f("mkt-camera", "camera_tripod", "marketing", 5.3, 6.6, -HALF),
-  f("mkt-standee", "standee", "marketing", 5.4, 10.5),
-  f("mkt-plant-1", "plant", "marketing", 0.5, 10.4),
-  f("mkt-plant-2", "plant", "marketing", 0.5, 0.5),
-  f("mkt-art", "wall_art", "marketing", 8.8, 0.12, 0, { color: "#ec4899" }),
-  f("mkt-neon", "neon_sign", "marketing", 3, 10.88, 0, { label: "CREATE", color: "#22d3ee", size: [2.4, 0.1] }),
-
-  // ── Main Street ──
-  f("cor-plant-1", "plant", "corridor", 2, 11.45),
-  f("cor-plant-2", "plant", "corridor", 11, 11.45),
-  f("cor-plant-3", "plant", "corridor", 21.5, 11.45),
-  f("cor-plant-4", "plant", "corridor", 31, 11.45),
-  f("cor-plant-5", "plant", "corridor", 37, 11.45),
-  f("cor-plant-6", "plant", "corridor", 49, 11.45),
-  f("cor-bean-1", "bean_bag", "corridor", 8, 14.25, PI, { color: "#f59e0b" }),
-  f("cor-bean-2", "bean_bag", "corridor", 31.2, 14.25, PI, { color: "#8b5cf6" }),
-  f("cor-bean-3", "bean_bag", "corridor", 32.3, 14.25, PI, { color: "#f59e0b" }),
-  f("cor-bean-4", "bean_bag", "corridor", 45.6, 14.25, PI, { color: "#0ea5e9" }),
-  // wall-side sofas along Main Street (back against the wall, facing the hallway)
-  f("cor-bike-1", "sofa", "corridor", 17, 14.52, PI, { color: "#1e3a5f" }),
-  f("cor-bike-2", "sofa", "corridor", 37.6, 14.52, PI, { color: "#0f766e" }),
-  f("cor-bike-3", "sofa", "corridor", 50.6, 14.52, PI, { color: "#1e3a5f" }),
-  f("cor-cooler", "water_cooler", "corridor", 0.45, 13, HALF),
-
-  // ── Reception & lobby ──
-  f("lobby-desk", "reception_desk", "reception", 4.5, 19.5, 0),
-  f("rec-sofa", "sofa", "reception", 0.6, 22.3, HALF),
-  f("rec-coffee", "coffee_table", "reception", 1.85, 22.3, HALF),
-  f("rec-logo", "tv_screen", "reception", 8.75, 19.5, -HALF),
-  f("rec-plant-1", "plant", "reception", 0.5, 15.5),
-  f("rec-plant-2", "plant", "reception", 8.5, 15.5),
-  f("rec-plant-3", "plant", "reception", 0.5, 24.5),
-  f("rec-plant-4", "plant", "reception", 8.5, 24.5),
-  f("rec-pendant-1", "pendant_light", "reception", 3.7, 19.5),
-  f("rec-pendant-2", "pendant_light", "reception", 5.3, 19.5),
-  f("rec-lamp", "floor_lamp", "reception", 8.5, 22.8),
+  f("mkt-set", "photo_set", "marketing", 1.1, 5.6, HALF),
+  f("mkt-ring", "ring_light", "marketing", 3.7, 5.6, -HALF),
+  f("mkt-camera", "camera_tripod", "marketing", 5.3, 4.9, -HALF),
+  f("mkt-standee", "standee", "marketing", 6.4, 8.4),
+  f("mkt-plant-1", "plant", "marketing", 0.5, 8.5),
+  f("mkt-plant-2", "plant", "marketing", 11.5, 8.5),
+  f("mkt-art", "wall_art", "marketing", 9, 0.12, 0, { color: "#ec4899" }),
+  f("mkt-neon", "neon_sign", "marketing", 3, 8.88, PI, { label: "CREATE", color: "#22d3ee", size: [2.4, 0.1] }),
 
   // ── Kopitiam pantry ──
-  f("kop-bar", "coffee_bar", "kopitiam", 17.35, 19.5, -HALF),
-  f("kop-vending", "vending_machine", "kopitiam", 9.55, 16.4, HALF),
-  f("kop-fridge", "fridge", "kopitiam", 9.5, 17.9, HALF),
-  f("kop-snacks", "snack_shelf", "kopitiam", 9.3, 20.2, HALF),
-  f("kop-table-1", "round_table", "kopitiam", 11.6, 21.9),
-  f("kop-table-2", "round_table", "kopitiam", 14.8, 21.9),
-  f("kop-table-3", "round_table", "kopitiam", 11.2, 24),
-  f("kop-table-4", "round_table", "kopitiam", 16.2, 23.9),
-  f("kop-pendant-1", "pendant_light", "kopitiam", 11.6, 21.9),
-  f("kop-pendant-2", "pendant_light", "kopitiam", 14.8, 21.9),
-  f("kop-cooler", "water_cooler", "kopitiam", 17.5, 15.9, -HALF),
-  f("kop-plant", "plant", "kopitiam", 17.5, 24.5),
-  f("kop-neon", "neon_sign", "kopitiam", 11.4, 15.1, 0, { label: "KOPI ☕", color: "#f59e0b", size: [2.4, 0.1] }),
+  f("kop-bar", "coffee_bar", "kopitiam", 0.65, 12, HALF),
+  f("kop-counter", "pantry_counter", "kopitiam", 3.6, 9.33, 0),
+  f("kop-fridge", "fridge", "kopitiam", 5.6, 9.45, 0),
+  f("kop-vending", "vending_machine", "kopitiam", 11.5, 10, -HALF),
+  f("kop-snacks", "snack_shelf", "kopitiam", 11.65, 14.3, -HALF),
+  f("kop-table-1", "round_table", "kopitiam", 4.4, 12.4),
+  f("kop-table-2", "round_table", "kopitiam", 8.2, 12.4),
+  f("kop-pendant-1", "pendant_light", "kopitiam", 4.4, 12.4),
+  f("kop-pendant-2", "pendant_light", "kopitiam", 8.2, 12.4),
+  f("kop-cooler", "water_cooler", "kopitiam", 0.45, 14.4, HALF),
+  f("kop-neon", "neon_sign", "kopitiam", 2.6, 9.12, 0, { label: "KOPI ☕", color: "#f59e0b", size: [2.4, 0.1] }),
+
+  // ── The Atrium (open-air courtyard: koi pond, stand-up stage, trees) ──
+  f("atr-pond", "koi_pond", "atrium", 25, 13, 0, { size: [6, 3] }),
+  f("atr-stage", "stage", "atrium", 16.6, 13.4, 0),
+  f("atr-bench-1", "bench", "atrium", 25, 9.85, 0),
+  f("atr-bench-2", "bench", "atrium", 25, 16.15, PI),
+  f("atr-bench-3", "bench", "atrium", 20.9, 13, HALF),
+  f("atr-bench-4", "bench", "atrium", 29.1, 13, -HALF),
+  f("atr-tree-1", "tree", "atrium", 21.4, 9.9),
+  f("atr-tree-2", "tree", "atrium", 33, 9.9),
+  f("atr-tree-3", "tree", "atrium", 20.4, 16.2),
+  f("atr-tree-4", "tree", "atrium", 36.9, 16.2),
+  f("atr-table-1", "round_table", "atrium", 14.4, 15.7),
+  f("atr-table-2", "round_table", "atrium", 19.7, 10.6),
+  f("atr-books", "bookshelf", "atrium", 37.7, 10.9, -HALF),
+  f("atr-arm-1", "armchair", "atrium", 35.6, 10.7, HALF),
+  f("atr-arm-2", "armchair", "atrium", 35.6, 12.1, HALF),
+  f("atr-lamp", "floor_lamp", "atrium", 37.6, 12.1),
+  f("atr-bean-1", "bean_bag", "atrium", 32.8, 15.9, PI, { color: "#f59e0b" }),
+  f("atr-bean-2", "bean_bag", "atrium", 33.9, 15.9, PI, { color: "#8b5cf6" }),
+  f("atr-plant-1", "plant", "atrium", 12.5, 9.5),
+  f("atr-plant-2", "plant", "atrium", 37.5, 9.5),
+  f("atr-plant-3", "plant", "atrium", 27, 16.5),
+
+  // ── Reception & lobby (restrooms at the back) ──
+  f("lobby-desk", "reception_desk", "reception", 8, 21, 0),
+  f("rec-sofa", "sofa", "reception", 0.6, 22.6, HALF),
+  f("rec-coffee", "coffee_table", "reception", 1.85, 22.6, HALF),
+  f("rec-logo", "tv_screen", "reception", 11.75, 21.6, -HALF),
+  f("rec-eotm", "eotm_frame", "reception", 11.92, 19.2, -HALF),
+  f("rec-umbrellas", "umbrella_stand", "reception", 7.2, 24.6, 0),
+  f("rec-plant-1", "plant", "reception", 6.6, 15.5),
+  f("rec-plant-2", "plant", "reception", 0.5, 24.5),
+  f("rec-plant-3", "plant", "reception", 11.5, 24.5),
+  f("rec-pendant-1", "pendant_light", "reception", 7.2, 21),
+  f("rec-pendant-2", "pendant_light", "reception", 8.8, 21),
+  f("rec-lamp", "floor_lamp", "reception", 0.5, 19.2),
+  f("wc-m-vanity", "vanity", "wc-m", 1.5, 15.27, 0),
+  f("wc-m-urinal-1", "urinal", "wc-m", 0.2, 16.3, HALF),
+  f("wc-m-urinal-2", "urinal", "wc-m", 0.2, 17, HALF),
+  f("wc-m-stall", "toilet_stall", "wc-m", 2.44, 16.6, -HALF),
+  f("wc-f-vanity", "vanity", "wc-f", 4.5, 15.27, 0),
+  f("wc-f-stall-1", "toilet_stall", "wc-f", 5.44, 16.45, -HALF),
+  f("wc-f-stall-2", "toilet_stall", "wc-f", 5.44, 17.6, -HALF),
+  f("wc-m-sign", "wc_sign", "reception", 1.6, 18.75, 0),
+  f("wc-f-sign", "wc_sign", "reception", 4.4, 18.75, 0, { label: "F" }),
+
+  // ── Artides Home (showroom studio) ──
+  ...pod("ws-art", "artides", 14.3, 19.2, 1, 2),
+  ...pod("ws-art", "artides", 17.7, 19.2, 3, 4),
+  f("art-display", "kitchen_counter", "artides", 16, 24.4, PI, { size: [3, 0.65], color: "#8a5a35" }),
+  f("art-samples", "material_wall", "artides", 12.3, 22.6, HALF),
+  f("art-standee", "standee", "artides", 19.4, 17.6),
+  f("art-plant-1", "plant", "artides", 19.5, 24.5),
+  f("art-plant-2", "plant", "artides", 12.5, 17.5),
+
+  // ── Amare Localization (studio + recording booth) ──
+  ...pod("ws-ama", "amare", 23, 19.2, 1, 2),
+  f("ama-books", "bookshelf", "amare", 20.3, 22.6, HALF),
+  f("ama-map", "wall_art", "amare", 25.85, 21.4, -HALF, { color: "map", size: [2.4, 0.1] }),
+  f("ama-table", "round_table", "amare", 22.6, 23.3),
+  f("ama-booth", "phone_booth", "amare", 25, 24, 0),
+  f("ama-plant-1", "plant", "amare", 20.5, 24.5),
+  f("ama-plant-2", "plant", "amare", 25.5, 17.5),
 
   // ── Game room ──
-  f("game-court", "court", "game", 22.2, 22, 0, { size: [8.2, 5.8] }),
-  f("game-hoop", "hoop", "game", 18.35, 22, HALF),
-  f("game-pingpong", "ping_pong", "game", 26.8, 17.6, 0),
-  f("game-foosball", "foosball", "game", 26.8, 21.6, 0),
-  f("game-arcade-1", "arcade", "game", 29.55, 16.4, -HALF, { color: "#ec4899" }),
-  f("game-arcade-2", "arcade", "game", 29.55, 17.5, -HALF, { color: "#22d3ee" }),
-  f("game-sofa", "sofa", "game", 29.45, 23.4, -HALF, { color: "#4c1d95" }),
-  f("game-bean-1", "bean_bag", "game", 27.6, 24.3, PI, { color: "#fdb927" }),
-  f("game-plant", "plant", "game", 29.5, 20),
-  f("game-pendant", "pendant_light", "game", 26.8, 17.6),
-  f("game-neon", "neon_sign", "game", 28.3, 15.1, 0, { label: "PLAY", color: "#ec4899", size: [2.6, 0.1] }),
+  f("game-court", "court", "game", 30.6, 22.1, 0, { size: [6.4, 4.8] }),
+  f("game-hoop", "hoop", "game", 26.35, 22.1, HALF),
+  f("game-pingpong", "ping_pong", "game", 35, 19.4, 0),
+  f("game-foosball", "foosball", "game", 35.4, 23.3, 0),
+  f("game-arcade-1", "arcade", "game", 37.55, 18.1, -HALF, { color: "#ec4899" }),
+  f("game-arcade-2", "arcade", "game", 37.55, 19.2, -HALF, { color: "#22d3ee" }),
+  f("game-sofa", "sofa", "game", 37.45, 23.3, -HALF, { color: "#4c1d95" }),
+  f("game-bean-1", "bean_bag", "game", 33.2, 24.4, PI, { color: "#fdb927" }),
+  f("game-pendant", "pendant_light", "game", 35, 19.4),
+  f("game-neon", "neon_sign", "game", 34, 17.12, 0, { label: "PLAY", color: "#ec4899", size: [2.6, 0.1] }),
 
-  // ── Artides Home (glass studio) ──
-  ...pod("ws-art", "artides", 32.2, 18, 1, 2),
-  ...pod("ws-art", "artides", 35.8, 18, 3, 4),
-  f("art-display", "kitchen_counter", "artides", 34, 24.4, PI, { size: [3, 0.65], color: "#8a5a35" }),
-  f("art-samples", "material_wall", "artides", 30.3, 22, HALF),
-  f("art-standee", "standee", "artides", 37.5, 15.5),
-  f("art-plant-1", "plant", "artides", 37.5, 24.5),
-  f("art-plant-2", "plant", "artides", 30.5, 15.5),
-
-  // ── Amare Localization (glass studio) ──
-  ...pod("ws-ama", "amare", 41, 18, 1, 2),
-  f("ama-map", "wall_art", "amare", 43.85, 21.6, -HALF, { color: "map", size: [2.4, 0.1] }),
-  f("ama-books", "bookshelf", "amare", 38.3, 21.6, HALF),
-  f("ama-table", "round_table", "amare", 41, 23),
-  f("ama-standee", "standee", "amare", 43.4, 15.5),
-  f("ama-plant-1", "plant", "amare", 38.5, 24.5),
-  f("ama-plant-2", "plant", "amare", 43.5, 24.5),
+  // ── Finance & Strategy ──
+  ...pod("ws-fin", "finance", 40.3, 19.1, 1, 2),
+  ...pod("ws-fin", "finance", 43.7, 19.1, 3, 4),
+  ...pod("ws-spare", "finance", 40.3, 22.3, 1, 2),
+  f("fin-books", "bookshelf", "finance", 43.6, 24.6, PI),
+  f("fin-chart", "tv_screen", "finance", 38.15, 21.6, HALF),
+  f("fin-huddle", "standing_table", "finance", 44, 22.6),
+  f("fin-plant", "plant", "finance", 45.5, 17.5),
+  f("fin-standee", "standee", "finance", 38.6, 17.6),
 
   // ── IT Lab ──
-  f("ws-it-1", "workstation", "it", 44.6, 18.2, -HALF),
-  f("it-rack-1", "server_rack", "it", 51.4, 16.2, -HALF),
-  f("it-rack-2", "server_rack", "it", 51.4, 17, -HALF),
-  f("it-rack-3", "server_rack", "it", 51.4, 17.8, -HALF),
-  f("it-rack-4", "server_rack", "it", 51.4, 18.6, -HALF),
-  f("it-robot", "robot_arm", "it", 48.6, 20.2, PI),
-  f("it-3d", "printer_3d", "it", 50.4, 20.4, PI),
-  f("it-plant", "plant", "it", 44.5, 15.5),
+  f("ws-it-1", "workstation", "it", 48.6, 19.2, 0),
+  f("it-rack-1", "server_rack", "it", 51.4, 17.7, -HALF),
+  f("it-rack-2", "server_rack", "it", 51.4, 18.5, -HALF),
+  f("it-rack-3", "server_rack", "it", 51.4, 19.3, -HALF),
+  f("it-rack-4", "server_rack", "it", 51.4, 20.1, -HALF),
+  f("it-robot", "robot_arm", "it", 48.8, 21.4, PI),
+  f("it-3d", "printer_3d", "it", 50.4, 21.4, PI),
+  f("it-plant", "plant", "it", 46.5, 21.5),
 
-  // ── Library nook ──
-  f("nook-books-1", "bookshelf", "nook", 44.3, 23, HALF),
-  f("nook-books-2", "bookshelf", "nook", 48.3, 22.6, -HALF),
-  f("nook-rug", "rug", "nook", 46.3, 23.2, 0, { size: [2.8, 2] }),
-  f("nook-arm-1", "armchair", "nook", 45.5, 23.8, PI),
-  f("nook-arm-2", "armchair", "nook", 47.2, 23.8, PI),
-  f("nook-lamp", "floor_lamp", "nook", 44.5, 24.6),
+  // ── Surau: prayer mats facing the qibla wall, shoe rack by the door, Quran shelf ──
+  f("surau-mat-1", "prayer_mat", "surau", 49.6, 23.1, -HALF, { color: "#065f46" }),
+  f("surau-mat-2", "prayer_mat", "surau", 49.6, 24.05, -HALF, { color: "#7f1d1d" }),
+  f("surau-mat-3", "prayer_mat", "surau", 50.9, 23.1, -HALF, { color: "#1e3a8a" }),
+  f("surau-mat-4", "prayer_mat", "surau", 50.9, 24.05, -HALF, { color: "#065f46" }),
+  f("surau-qibla", "qibla_sign", "surau", 51.94, 23.55, -HALF),
+  f("surau-shoes", "shoe_rack", "surau", 47.2, 24.75, PI),
+  f("surau-quran", "quran_stand", "surau", 51.7, 24.6, -HALF),
+  f("surau-plant", "plant", "surau", 51.7, 22.5),
 
   // ── Garden ──
   f("gar-hammock-1", "hammock", "garden", 1.9, 27.6, 0),
-  f("gar-hammock-2", "hammock", "garden", 7.6, 27.6, 0),
+  f("gar-hammock-2", "hammock", "garden", 9.5, 27.6, 0),
   f("gar-pod-1", "nap_pod", "garden", 17, 27.8, 0),
   f("gar-pod-2", "nap_pod", "garden", 19.2, 27.8, 0),
   f("gar-pod-3", "nap_pod", "garden", 21.4, 27.8, 0),
@@ -313,32 +336,7 @@ export const FURNITURE: FurnitureItem[] = [
   f("gar-bench-1", "bench", "garden", 32, 28.9, PI),
   f("gar-bench-2", "bench", "garden", 36, 28.9, PI),
   f("gar-bench-3", "bench", "garden", 40, 28.9, PI),
-  // ── surau: prayer mats facing the qibla wall, shoe rack by the door, Quran shelf ──
-  f("surau-mat-1", "prayer_mat", "surau", 49.6, 22.0, -HALF, { color: "#065f46" }),
-  f("surau-mat-2", "prayer_mat", "surau", 49.6, 22.95, -HALF, { color: "#7f1d1d" }),
-  f("surau-mat-3", "prayer_mat", "surau", 50.9, 22.0, -HALF, { color: "#1e3a8a" }),
-  f("surau-mat-4", "prayer_mat", "surau", 50.9, 22.95, -HALF, { color: "#065f46" }),
-  f("surau-qibla", "qibla_sign", "surau", 51.94, 22.45, -HALF),
-  f("surau-shoes", "shoe_rack", "surau", 49.4, 24.75, PI),
-  f("surau-quran", "quran_stand", "surau", 51.7, 24.2, -HALF),
-  f("surau-plant", "plant", "surau", 51.7, 21.4),
-  // ── pantry: counter with microwave and kettle ──
-  f("kop-counter", "pantry_counter", "kopitiam", 16.05, 15.33, 0),
-  // ── lobby: employee of the month, umbrella stand by the entrance ──
-  f("rec-eotm", "eotm_frame", "reception", 8.92, 16.95, -HALF),
-  f("rec-umbrellas", "umbrella_stand", "reception", 6.2, 24.6, 0),
-  // ── restrooms (off Main Street, between the Kopitiam and the Game Room) ──
-  f("wc-m-vanity", "vanity", "wc-m", 18.75, 15.27, 0),
-  f("wc-m-urinal-1", "urinal", "wc-m", 18.2, 16.6, HALF),
-  f("wc-m-urinal-2", "urinal", "wc-m", 18.2, 17.3, HALF),
-  f("wc-m-stall", "toilet_stall", "wc-m", 18.56, 18.43, HALF),
-  f("wc-f-vanity", "vanity", "wc-f", 22.8, 15.27, 0),
-  f("wc-f-stall-1", "toilet_stall", "wc-f", 22.94, 17.3, -HALF),
-  f("wc-f-stall-2", "toilet_stall", "wc-f", 22.94, 18.43, -HALF),
-  // hanging signs over the doors, readable along Main Street
-  f("wc-m-sign", "wc_sign", "corridor", 19.45, 14.8, -HALF),
-  f("wc-f-sign", "wc_sign", "corridor", 22.05, 14.8, -HALF, { label: "F" }),
-  f("gar-plant-1", "plant", "garden", 11.6, 29.3),
+  f("gar-plant-1", "plant", "garden", 12.6, 29.3),
   f("gar-plant-2", "plant", "garden", 25.6, 29.3),
   f("gar-plant-3", "plant", "garden", 43.5, 27.5),
   f("gar-plant-4", "plant", "garden", 46.5, 28.6),

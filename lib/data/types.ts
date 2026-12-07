@@ -382,7 +382,14 @@ export type FurnitureType =
   | "court_rug"
   | "mini_hoop"
   | "aquarium"
-  | "neon_sign";
+  | "neon_sign"
+  | "conveyor"
+  | "pallet_rack"
+  | "delivery_van"
+  | "roller_door"
+  | "koi_pond"
+  | "stage"
+  | "tree";
 
 export interface FurnitureItem {
   id: ID;

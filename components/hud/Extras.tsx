@@ -90,7 +90,8 @@ const ROOM_FILL: Record<string, string> = {
   kopitiam: "#d6a46a",
   game: "#7c3aed",
   garden: "#86c06c",
-  corridor: "#e2e8f0",
+  atrium: "#6cc07a",
+  warehouse: "#94a3b8",
   reception: "#f1f5f9",
   it: "#475569",
 };

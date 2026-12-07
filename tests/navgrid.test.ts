@@ -7,13 +7,13 @@ import { wallSegments } from "../lib/office/layout.ts";
 
 const grid = buildNavGrid(DEFAULT_LAYOUT);
 const seats = DEFAULT_LAYOUT.furniture.flatMap(seatsFor);
-const hub = { x: 26, z: 13 }; // middle of Main Street
+const hub = { x: 32, z: 13.5 }; // open ground in the Atrium
 
-test("corridor hub is walkable", () => {
+test("atrium hub is walkable", () => {
   assert.ok(isWalkablePoint(grid, hub.x, hub.z));
 });
 
-test("every seat approach is reachable from the corridor", () => {
+test("every seat approach is reachable from the atrium", () => {
   const unreachable: string[] = [];
   for (const s of seats) {
     const p = findPath(grid, hub, { x: s.ax, z: s.az });

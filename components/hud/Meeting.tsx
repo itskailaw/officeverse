@@ -41,7 +41,7 @@ export function MeetingCallDialog() {
     getSim().callMeeting(picked, CEO_ID);
     useOffice.getState().logActivity(null, `CEO called a meeting: ${topic}`);
     setUI({ dialog: null, selectedEmployeeId: null });
-    useUI.getState().camera({ kind: "focus", x: 15, z: 18 });
+    useUI.getState().camera({ kind: "focus", x: 47.5, z: 13.5 });
   };
 
   const active = employees.filter((e) => e.active);

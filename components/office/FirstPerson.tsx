@@ -13,6 +13,7 @@ import { findTarget, fpView, useFp, type FpTarget } from "@/lib/office/fp-input"
 import { useMoments } from "@/lib/office/moments";
 import { playSound } from "@/lib/motion";
 import { shootMiniHoop } from "./FunFurniture";
+import { runStandup } from "@/lib/hooks/useStaffTalk";
 
 const EYE = 1.55;
 const SEATED = 1.08;
@@ -55,9 +56,17 @@ function useTarget(t: FpTarget, look: { yaw: number }) {
     case "packing_table":
     case "parcel_stack":
     case "printer":
+    case "conveyor":
+    case "delivery_van":
       return ui.set({ dialog: "fulfil", fulfilStage: live?.toPack.readyToShip ? "process" : "ship" });
     case "product_shelf":
+    case "pallet_rack":
       return ui.set({ dialog: "stock" });
+    case "koi_pond":
+      playSound("pour", sounds);
+      return ui.toast("info", ["🐟 The koi swarm for breakfast", "🐟 A big orange one says hi", "🐟 Feeding frenzy!"][Math.floor(Math.random() * 3)]);
+    case "stage":
+      return void runStandup();
     case "meeting_table":
     case "whiteboard":
       return ui.set({ dialog: "meeting-call" });

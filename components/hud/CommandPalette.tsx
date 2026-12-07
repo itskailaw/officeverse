@@ -87,9 +87,9 @@ export function CommandPalette() {
       { id: "light", label: "Lighting: follow Malaysia time", hint: "Day / evening / night by the clock", keywords: "auto night day", run: () => office().updateSettings({ lighting: "auto" }) },
       { id: "night", label: "Lighting: night", hint: "", run: () => office().updateSettings({ lighting: "night" }) },
       { id: "walls", label: "Walls: cycle", hint: "Cut-away · up · down", run: () => office().updateSettings({ walls: ({ cutaway: "full", full: "hidden", hidden: "cutaway" } as const)[office().settings.walls] }) },
-      { id: "fly-ceo", label: "Go to: CEO suite", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 46, z: 5.5, zoom: 40 }) },
-      { id: "fly-work", label: "Go to: work floor", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 15.5, z: 5.5, zoom: 26 }) },
-      { id: "fly-fun", label: "Go to: pantry & game room", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 19, z: 21, zoom: 26 }) },
+      { id: "fly-ceo", label: "Go to: CEO suite", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 45, z: 5, zoom: 40 }) },
+      { id: "fly-work", label: "Go to: team & warehouse", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 23, z: 4.5, zoom: 28 }) },
+      { id: "fly-fun", label: "Go to: atrium & game room", hint: "Camera", run: () => ui().camera({ kind: "focus", x: 22, z: 15, zoom: 26 }) },
       { id: "home", label: "Back to start view", hint: "Camera", run: () => ui().camera({ kind: "reset" }) },
     ];
     const people = employees

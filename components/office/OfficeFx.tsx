@@ -9,10 +9,10 @@ import { useOffice } from "@/lib/store/office-store";
 import { useMoments } from "@/lib/office/moments";
 
 // where things are in the office (see lib/office/layout.ts)
-const WGS_DESKS: [number, number][] = [[21.6, 2.8], [25, 2.8], [28.4, 2.8]];
-const PACKING = { x: 21.7, z: 7.6, top: 0.92 };
-const SHELF = { x: 25, z: 0.3 };
-const ENTRANCE = { x: 4.5, z: 24 };
+const WGS_DESKS: [number, number][] = [[14.6, 2.2], [18.4, 2.2], [14.6, 5.6]];
+const PACKING = { x: 25.4, z: 6.3, top: 0.92 };
+const SHELF = { x: 31.5, z: 0.35 };
+const ENTRANCE = { x: 5, z: 24 };
 const DEFAULT_TV = { x: 51.4, y: 2.2, z: 3 };
 
 const COIN_GEO = new THREE.CylinderGeometry(0.16, 0.16, 0.035, 24);

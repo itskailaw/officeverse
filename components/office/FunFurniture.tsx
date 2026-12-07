@@ -15,6 +15,7 @@ import { WALL_HEIGHT } from "./Building";
 import { CATALOG } from "@/lib/office/catalog";
 import { EotmFrame } from "./OfficeLife";
 import { mat, makeScreenTexture } from "./materials";
+import { CampusVisual } from "./Campus";
 
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 20);
@@ -1038,6 +1039,8 @@ function NeonSign({ w, text, color = "#ec4899", night }: { w: number; text: stri
 
 /** Returns a model for the fun furniture types, or null for other types. */
 export function FunVisual({ item, w, d, night }: { item: FurnitureItem; w: number; d: number; night?: boolean }) {
+  const campus = CampusVisual({ item, w, d, night });
+  if (campus) return campus;
   switch (item.type) {
     case "court":
       return <Court w={w} d={d} />;

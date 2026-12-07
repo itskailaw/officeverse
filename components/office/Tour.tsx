@@ -12,17 +12,19 @@ import { ROOMS } from "@/lib/office/layout";
 
 /** Tour stops: where to stand, and what to say about the room. */
 const STOPS: { room: string; title?: string; text: string; at?: [number, number] }[] = [
-  { room: "reception", text: "Welcome! Nadia runs the front desk — visitors, deliveries and the office day.", at: [4.5, 22] },
+  { room: "reception", text: "Welcome! Nadia runs the front desk — visitors, deliveries and the office day.", at: [5, 22] },
+  { room: "atrium", text: "The Atrium — the heart of the office: koi pond, shade trees and the stage for the morning stand-up." },
   { room: "kopitiam", text: "Kopitiam Pantry — kopi, teh tarik and the best gossip in the building." },
-  { room: "game", text: "Game Room — basketball, ping-pong, foosball and arcade breaks between tasks." },
+  { room: "marketing", text: "Marketing & Creative Studio — listings, campaigns, social media and video." },
+  { room: "wgs", text: "Water Guardian Solution — Shopee & Lazada orders, stock, ads and customer service." },
+  { room: "warehouse", text: "The Warehouse — stock racks, the conveyor to the packing stations, and the van that takes today's parcels." },
   { room: "artides", text: "Artides Home — cabinetry projects, quotations, materials and client follow-ups." },
   { room: "amare", text: "Amare Localization — translation, subtitles and language QA in English, Chinese and Malay." },
-  { room: "it", text: "IT Lab — Ken keeps the integrations, background jobs and system health running." },
-  { room: "wgs", text: "Water Guardian Solution — Shopee & Lazada orders, packing, stock, ads and customer service." },
+  { room: "game", text: "Game Room — basketball, ping-pong, foosball and arcade breaks between tasks." },
   { room: "finance", text: "Finance & Strategy — profit, payouts, pricing and business analysis." },
-  { room: "marketing", text: "Marketing & Creative Studio — listings, campaigns, social media and video." },
+  { room: "it", text: "IT Lab — Ken keeps the integrations, background jobs and system health running." },
   { room: "boardroom", text: "Boardroom “Kinabalu” — team meetings, with minutes and action items." },
-  { room: "ceo", title: "CEO Suite", text: "And this is where it all comes together — the CEO's office." },
+  { room: "ceo", title: "CEO Suite", text: "And this is where it all comes together — the CEO's office, right by your parking bay." },
 ];
 const SPEED = 2.2;
 const PAUSE = 4.5;
