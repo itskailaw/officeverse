@@ -3,7 +3,7 @@
 //
 //   z 0-9    Marketing studio | WGS team | Warehouse & packing (racks → conveyor → van) | CEO Suite (z 0-10, by the car park)
 //   z 9-17   Kopitiam | ──────── The Atrium: open-air courtyard, koi pond, stand-up stage ──────── | EA | Boardroom
-//   z 15-25  Lobby (+ restrooms) | Artides | Amare | Game room | Finance | IT Lab / Surau
+//   z 15-25  Lobby | Artides | Amare | Game room | Finance | IT Lab / Surau
 //   z 25-30  Garden strip (fenced, open to the sky)
 
 import type { Door, FurnitureItem, OfficeLayout, Room, WallLine } from "../data/types.ts";
@@ -17,7 +17,7 @@ export const OFFICE_D = 30;
 export const LAYOUT_VERSION = 6;
 /** Rooms staff go to on breaks. */
 export const BREAK_ROOMS = ["kopitiam", "game", "garden", "atrium"];
-/** Restroom per gender (staff with no gender set don't visit). */
+/** Restroom per gender (staff with no gender set don't visit; with no restroom in the plan, they take a normal break). */
 export const RESTROOMS = { male: "wc-m", female: "wc-f" } as const;
 
 export const ROOMS: Room[] = [
@@ -32,8 +32,6 @@ export const ROOMS: Room[] = [
   { id: "ea", name: "Executive Assistant", departmentId: null, x0: 38, z0: 10, x1: 43, z1: 17, floor: "carpet" },
   { id: "boardroom", name: "Boardroom “Kinabalu”", departmentId: null, x0: 43, z0: 10, x1: 52, z1: 17, floor: "wood" },
   // south row: lobby · studios · game room · finance · IT · surau
-  { id: "wc-m", name: "Men's Restroom", departmentId: null, x0: 0, z0: 15, x1: 3, z1: 18.5, floor: "tile" },
-  { id: "wc-f", name: "Ladies' Restroom", departmentId: null, x0: 3, z0: 15, x1: 6, z1: 18.5, floor: "tile" },
   { id: "reception", name: "Reception & Lobby", departmentId: null, x0: 0, z0: 15, x1: 12, z1: 25, floor: "tile" },
   { id: "artides", name: "Artides Home", departmentId: "dept-artides", x0: 12, z0: 17, x1: 20, z1: 25, floor: "carpet" },
   { id: "amare", name: "Amare Localization", departmentId: "dept-amare", x0: 20, z0: 17, x1: 26, z1: 25, floor: "carpet" },
@@ -66,11 +64,8 @@ export const WALLS: WallLine[] = [
   { a: [38, 17], b: [52, 17], kind: "interior" },
   // west wing
   { a: [12, 9], b: [12, 17], kind: "glass" }, // kopitiam/lobby onto the atrium
-  { a: [0, 15], b: [6, 15], kind: "interior" }, // kopitiam | restrooms
+  { a: [0, 15], b: [6, 15], kind: "interior" }, // kopitiam | lobby lounge
   { a: [6, 15], b: [12, 15], kind: "glass" }, // kopitiam | lobby
-  { a: [3, 15], b: [3, 18.5], kind: "interior" },
-  { a: [6, 15], b: [6, 18.5], kind: "interior" },
-  { a: [0, 18.5], b: [6, 18.5], kind: "interior" },
   // south row
   { a: [12, 17], b: [38, 17], kind: "glass" }, // studios + game room onto the atrium
   { a: [12, 17], b: [12, 25], kind: "interior" }, // lobby | Artides
@@ -95,8 +90,6 @@ export const DOORS: Door[] = [
   { id: "arch-studio", x: 9, z: 9, axis: "x", width: 2.4, open: true },
   { id: "door-studio-wgs", x: 12, z: 6.5, axis: "z", width: 1.4 },
   { id: "arch-reception", x: 9, z: 15, axis: "x", width: 2.4, open: true },
-  { id: "door-wc-m", x: 1.6, z: 18.5, axis: "x", width: 1 },
-  { id: "door-wc-f", x: 4.4, z: 18.5, axis: "x", width: 1 },
   // WGS team ↔ warehouse
   { id: "door-warehouse", x: 21, z: 7.6, axis: "z", width: 1.6 },
   // executive wing
@@ -252,7 +245,10 @@ export const FURNITURE: FurnitureItem[] = [
   f("atr-plant-2", "plant", "atrium", 37.5, 9.5),
   f("atr-plant-3", "plant", "atrium", 27, 16.5),
 
-  // ── Reception & lobby (restrooms at the back) ──
+  // ── Reception & lobby ──
+  f("rec-sofa-2", "sofa", "reception", 3, 15.55, 0, { color: "#1e3a5f" }),
+  f("rec-coffee-2", "coffee_table", "reception", 3, 16.9, 0),
+  f("rec-plant-4", "plant", "reception", 0.5, 15.5),
   f("lobby-desk", "reception_desk", "reception", 8, 21, 0),
   f("rec-sofa", "sofa", "reception", 0.6, 22.6, HALF),
   f("rec-coffee", "coffee_table", "reception", 1.85, 22.6, HALF),
@@ -265,15 +261,6 @@ export const FURNITURE: FurnitureItem[] = [
   f("rec-pendant-1", "pendant_light", "reception", 7.2, 21),
   f("rec-pendant-2", "pendant_light", "reception", 8.8, 21),
   f("rec-lamp", "floor_lamp", "reception", 0.5, 19.2),
-  f("wc-m-vanity", "vanity", "wc-m", 1.5, 15.27, 0),
-  f("wc-m-urinal-1", "urinal", "wc-m", 0.2, 16.3, HALF),
-  f("wc-m-urinal-2", "urinal", "wc-m", 0.2, 17, HALF),
-  f("wc-m-stall", "toilet_stall", "wc-m", 2.44, 16.6, -HALF),
-  f("wc-f-vanity", "vanity", "wc-f", 4.5, 15.27, 0),
-  f("wc-f-stall-1", "toilet_stall", "wc-f", 5.44, 16.45, -HALF),
-  f("wc-f-stall-2", "toilet_stall", "wc-f", 5.44, 17.6, -HALF),
-  f("wc-m-sign", "wc_sign", "reception", 1.6, 18.75, 0),
-  f("wc-f-sign", "wc_sign", "reception", 4.4, 18.75, 0, { label: "F" }),
 
   // ── Artides Home (showroom studio) ──
   ...pod("ws-art", "artides", 14.3, 19.2, 1, 2),
@@ -432,7 +419,10 @@ const SWAPPED: { id: string; fromType: string; to: { type: string; x: number; z:
   { id: "cor-bike-3", fromType: "bike", to: { type: "sofa", x: 50.6, z: 14.52, rot: Math.PI, color: "#1e3a5f" } },
 ];
 /** Default pieces that were removed (ids of an earlier draft). */
-const REMOVED = new Set(["wcm-vanity", "wcm-urinal-1", "wcm-urinal-2", "wcm-stall", "wcf-vanity", "wcf-stall-1", "wcf-stall-2", "wc-sign-m", "wc-sign-f"]);
+const REMOVED = new Set([
+  // restrooms (taken out of the Atrium Campus plan)
+  "wc-m-vanity", "wc-m-urinal-1", "wc-m-urinal-2", "wc-m-stall", "wc-f-vanity", "wc-f-stall-1", "wc-f-stall-2", "wc-m-sign", "wc-f-sign",
+  "wcm-vanity", "wcm-urinal-1", "wcm-urinal-2", "wcm-stall", "wcf-vanity", "wcf-stall-1", "wcf-stall-2", "wc-sign-m", "wc-sign-f"]);
 /** Default pieces whose size changed (only if the saved piece still has the old default size). */
 const RESIZED: { id: string; from: [number, number]; to: { x?: number; z: number; size: [number, number] } }[] = [
   { id: "game-court", from: [8.2, 9.6], to: { z: 22, size: [8.2, 5.8] } },

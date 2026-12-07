@@ -248,14 +248,12 @@ export function FestiveDecor({ night }: { night: boolean }) {
     return decorTheme(now);
   }, [now]);
   if (!on || !theme) return null;
-  // Main Street runs x 0–52 at z 11–15; strings hang at z 13, between the posts every ~6.5 m
+  // strings hang across the open-air Atrium (x 12–38) at z 13, over the koi pond
   const spans: [number, number][] = [
-    [1, 8],
-    [9, 16],
-    [17, 24],
-    [25, 32],
-    [33, 40],
-    [41, 51],
+    [12.5, 19],
+    [19, 25],
+    [25, 31.5],
+    [31.5, 37.5],
   ];
   const strings = (n: number, item: (i: number) => React.ReactNode, y = 2.4) => spans.map(([a, b], k) => <Garland key={k} x0={a} x1={b} z={13} y={y} n={n} item={item} />);
   return (
@@ -282,10 +280,10 @@ export function FestiveDecor({ night }: { night: boolean }) {
       {theme === "deepavali" && (
         <>
           {strings(9, (i) => <Marigold i={i} />)}
-          <Kolam x={4.5} z={23.4} />
+          <Kolam x={4.3} z={20.2} />
           {Array.from({ length: 8 }).map((_, i) => {
             const a = (i / 8) * Math.PI * 2;
-            return <OilLamp key={i} x={4.5 + Math.cos(a) * 1.05} z={23.4 + Math.sin(a) * 1.05} night={night} />;
+            return <OilLamp key={i} x={4.3 + Math.cos(a) * 1.05} z={20.2 + Math.sin(a) * 1.05} night={night} />;
           })}
         </>
       )}
@@ -303,7 +301,7 @@ export function FestiveDecor({ night }: { night: boolean }) {
       {theme === "christmas" && (
         <>
           {strings(12, (i) => <Bulb i={i} night={night} />, 2.5)}
-          <ChristmasTree x={1.3} z={17} night={night} />
+          <ChristmasTree x={10.6} z={23.6} night={night} />
         </>
       )}
     </group>
