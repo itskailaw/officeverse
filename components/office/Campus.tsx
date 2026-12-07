@@ -303,6 +303,36 @@ function Tree({ color }: { color?: string }) {
   );
 }
 
+/** Stone paving laid flush on the courtyard lawn (one texture tile per ~0.6 m). */
+function Paving({ w, d }: { w: number; d: number }) {
+  const tex = useMemo(() => {
+    const t = makeScreenTexture(
+      (g, W, H) => {
+        g.fillStyle = "#cfc6b8";
+        g.fillRect(0, 0, W, H);
+        const tones = ["#d9d1c4", "#c9bfae", "#ddd6ca", "#c3b9a8"];
+        const n = 4;
+        const s = W / n;
+        for (let y = 0; y < n; y++)
+          for (let x = 0; x < n; x++) {
+            g.fillStyle = tones[(x * 3 + y * 5) % tones.length];
+            g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
+          }
+      },
+      128,
+      128,
+    );
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(Math.max(1, w / 2.4), Math.max(1, d / 2.4));
+    return t;
+  }, [w, d]);
+  return (
+    <mesh geometry={PLANE} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[w, d, 1]} receiveShadow>
+      <meshStandardMaterial map={tex} roughness={0.95} />
+    </mesh>
+  );
+}
+
 /** Models for the campus pieces, or null for other types. */
 export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: number; d: number; night?: boolean }) {
   switch (item.type) {
@@ -320,6 +350,8 @@ export function CampusVisual({ item, w, d, night }: { item: FurnitureItem; w: nu
       return <Stage w={w} d={d} night={night} />;
     case "tree":
       return <Tree color={item.color} />;
+    case "paving":
+      return <Paving w={w} d={d} />;
     default:
       return null;
   }

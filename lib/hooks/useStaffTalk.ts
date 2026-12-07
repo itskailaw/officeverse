@@ -97,7 +97,7 @@ export const useVisitCard = create<{ visit: { id: string; name: string; text: st
 }));
 
 
-/** Everyone with something to report gathers at the boardroom table and gives a one-line update. */
+/** Everyone with something to report gathers at the Atrium stage (or the boardroom table) and gives a one-line update. */
 export async function runStandup(opts: { auto?: boolean } = {}) {
   const ui = useUI.getState();
   if (useStandup.getState().running) return;
@@ -114,13 +114,30 @@ export async function runStandup(opts: { auto?: boolean } = {}) {
   }
   const sim = getSim();
   const ids = lines.map((l) => l.id);
-  const seated = sim.callMeeting(ids, ui.firstPerson || ui.tour ? undefined : CEO_ID);
-  const speaking = lines.filter((l) => seated[l.id]);
+  const withCeo = ui.firstPerson || ui.tour ? undefined : CEO_ID;
+  // on the Atrium stage: the team stands in a half-circle facing it (boardroom table if the stage was moved out)
+  const stage = sim.layout.furniture.find((f) => f.type === "stage");
+  let speaking = lines;
+  let where: { x: number; z: number; label: string };
+  if (stage) {
+    const R = 2.9;
+    lines.forEach((l, i) => {
+      const t = lines.length > 1 ? (i / (lines.length - 1) - 0.5) * 2.4 : 0;
+      const x = stage.x + Math.sin(stage.rot + t) * R;
+      const z = stage.z + Math.cos(stage.rot + t) * R;
+      sim.goToPoint(l.id, x, z, "meeting", Math.atan2(stage.x - x, stage.z - z));
+    });
+    where = { x: stage.x, z: stage.z + 1.5, label: "at the Atrium stage" };
+  } else {
+    const seated = sim.callMeeting(ids, withCeo);
+    speaking = lines.filter((l) => seated[l.id]);
+    const room = ROOMS.find((r) => r.id === "boardroom");
+    where = { x: room ? (room.x0 + room.x1) / 2 : 0, z: room ? (room.z0 + room.z1) / 2 : 0, label: "in the boardroom" };
+  }
   useStandup.getState().set({ running: true, current: -1, lines: speaking.map((l) => ({ ...l, name: names.get(l.id) ?? "" })) });
   useMoments.getState().setQuiet(true);
-  const room = ROOMS.find((r) => r.id === "boardroom");
-  if (room && !ui.firstPerson && !ui.tour) ui.camera({ kind: "focus", x: (room.x0 + room.x1) / 2, z: (room.z0 + room.z1) / 2 });
-  ui.toast("info", opts.auto ? "☀️ Morning stand-up — the team is gathering in the boardroom" : "☀️ Stand-up — the team is heading to the boardroom");
+  if (!ui.firstPerson && !ui.tour) ui.camera({ kind: "focus", x: where.x, z: where.z });
+  ui.toast("info", opts.auto ? `☀️ Morning stand-up — the team is gathering ${where.label}` : `☀️ Stand-up — the team is heading ${where.label === "at the Atrium stage" ? "to the Atrium stage" : "to the boardroom"}`);
   try {
     // wait for people to sit down (up to 30 s)
     for (let i = 0; i < 60 && !ids.every(arrived); i++) {
@@ -142,7 +159,7 @@ export async function runStandup(opts: { auto?: boolean } = {}) {
     useMoments.getState().cheer(2500);
     await wait(2500);
   } finally {
-    sim.endMeeting(ids, ui.firstPerson || ui.tour ? undefined : CEO_ID);
+    sim.endMeeting(ids, withCeo);
     useMoments.getState().setQuiet(false);
     useStandup.getState().set({ running: false, current: -1 });
   }

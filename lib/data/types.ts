@@ -389,7 +389,8 @@ export type FurnitureType =
   | "roller_door"
   | "koi_pond"
   | "stage"
-  | "tree";
+  | "tree"
+  | "paving";
 
 export interface FurnitureItem {
   id: ID;

@@ -213,6 +213,7 @@ export const CATALOG: Record<FurnitureType, CatalogEntry> = {
   koi_pond: { label: "Koi pond", size: [6, 3.4], blocks: true, seats: [], movable: true },
   stage: { label: "Stage", size: [4, 2.6], blocks: true, seats: [], movable: true },
   tree: { label: "Courtyard tree", size: [1, 1], blocks: true, seats: [], movable: true },
+  paving: { label: "Stone path", size: [2, 2], blocks: false, seats: [], movable: true },
   mini_hoop: { label: "Mini hoop", size: [0.9, 0.3], blocks: false, seats: [], movable: true },
   aquarium: { label: "Aquarium", size: [3.2, 0.6], blocks: true, seats: [], movable: true },
   neon_sign: { label: "Neon sign", size: [2.2, 0.1], blocks: false, seats: [], movable: true },
