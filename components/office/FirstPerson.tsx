@@ -48,8 +48,15 @@ function useTarget(t: FpTarget, look: { yaw: number }) {
     useFp.getState().set({ sitting: null });
     return;
   }
+  furnitureAction(t.type);
+}
+
+/** What using a piece of furniture does (walk mode E, or a click in the overview). */
+export function furnitureAction(type: string) {
+  const ui = useUI.getState();
+  const sounds = useOffice.getState().settings.sounds;
   const live = useLive.getState().summary;
-  switch (t.type) {
+  switch (type) {
     case "perf_screen":
     case "exec_desk":
       return ui.set({ dialog: "dashboard", dashboardTab: "overview" });
@@ -91,7 +98,7 @@ function useTarget(t: FpTarget, look: { yaw: number }) {
     case "fridge":
     case "snack_shelf":
       playSound("pour", sounds);
-      return ui.toast("info", t.type === "pantry_counter" ? "☕ Kopi-O, kurang manis. Ahh…" : t.type === "fridge" ? "🧃 Teh bunga, ice cold" : "🍪 One Tiger biscuit. Okay, two.");
+      return ui.toast("info", type === "pantry_counter" ? "☕ Kopi-O, kurang manis. Ahh…" : type === "fridge" ? "🧃 Teh bunga, ice cold" : "🍪 One Tiger biscuit. Okay, two.");
   }
 }
 

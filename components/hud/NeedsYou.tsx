@@ -145,7 +145,7 @@ export function NeedsYouButton() {
         {items.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white/25 px-1 text-[11px] tabular-nums">{items.length}</span>}
       </button>
       {open && (
-        <div className="ov-pop absolute right-0 top-[calc(100%+8px)] z-50 w-[min(360px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl" style={{ animationDuration: "0.2s" }}>
+        <div className="ov-hudglass ov-pop absolute right-0 top-[calc(100%+8px)] z-50 w-[min(360px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl" style={{ animationDuration: "0.2s" }}>
           <div className="border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-900">Needs you {items.length > 0 && <span className="font-normal text-slate-500">· {items.length}</span>}</div>
           {!items.length ? (
             <div className="px-4 py-8 text-center text-sm text-slate-600">

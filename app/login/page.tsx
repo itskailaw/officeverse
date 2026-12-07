@@ -33,8 +33,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid h-dvh place-items-center overflow-auto bg-gradient-to-br from-navy-dark via-navy to-slate-800 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-panel p-6 shadow-2xl">
+    <div className="relative grid h-dvh place-items-center overflow-hidden bg-[#0b1222] p-4">
+      {/* the office, slowly drifting behind the sign-in card */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/login-hero.jpg" alt="" aria-hidden className="ov-kenburns pointer-events-none absolute inset-0 h-full w-full object-cover" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(11,18,34,0.15),rgba(11,18,34,0.75))]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0b1222] to-transparent" />
+      <div className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 text-center text-[#e2e8f0] sm:block">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#7dd3fc]">Your virtual headquarters</div>
+        <div className="mt-1 text-sm text-[#cbd5e1]">Water Guardian · Artides Home · Amare Localization</div>
+      </div>
+      <div className="ov-rise relative w-full max-w-sm rounded-3xl border border-white/40 bg-white/75 p-6 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f172a]/75">
         <div className="mb-5 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icon-192.png?v=2" alt="OfficeVerse" width={40} height={40} className="h-10 w-10" />

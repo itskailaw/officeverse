@@ -166,7 +166,7 @@ export function Minimap() {
   return (
     <div
       className={cn(
-        "anim-up pointer-events-auto absolute right-3 z-20 hidden rounded-2xl border border-panel/70 bg-panel/90 p-2 shadow-lg backdrop-blur sm:block",
+        "ov-hudglass anim-up pointer-events-auto absolute right-3 z-20 hidden rounded-2xl border border-panel/70 bg-panel/90 p-2 shadow-lg backdrop-blur sm:block",
         touch ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-16",
       )}
     >

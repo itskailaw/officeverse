@@ -96,7 +96,7 @@ export function TopBar({ authLabel }: { authLabel?: React.ReactNode }) {
   const companies = useOffice((s) => s.companies);
   const ui = useUI();
   return (
-    <header className="pointer-events-auto absolute inset-x-3 top-3 z-40 flex h-12 items-center gap-2 rounded-2xl border border-panel/70 bg-panel/90 px-3 shadow-lg backdrop-blur">
+    <header className="ov-hudglass pointer-events-auto absolute inset-x-3 top-3 z-40 flex h-12 items-center gap-2 rounded-2xl border border-panel/70 bg-panel/90 px-3 shadow-lg backdrop-blur">
       <div className="flex items-center gap-2 pr-2">
         <Logo size={32} />
         <div className="hidden whitespace-nowrap leading-tight lg:block">
@@ -194,7 +194,7 @@ export function NotificationsPanel() {
   const employees = useOffice((s) => s.employees);
   if (!open) return null;
   return (
-    <div className="anim-up pointer-events-auto absolute right-3 top-[68px] z-50 w-[min(380px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl">
+    <div className="ov-hudglass anim-up pointer-events-auto absolute right-3 top-[68px] z-50 w-[min(380px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
         <span className="text-sm font-semibold">Notifications</span>
         <div className="flex gap-2 text-[11px]">
@@ -252,7 +252,7 @@ export function Toolbar() {
     { icon: <Users />, short: "Team", label: "Team directory", onClick: () => ui.set({ dialog: "dashboard", dashboardTab: "team" }) },
   ];
   return (
-    <nav className="pointer-events-auto absolute left-3 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-1 rounded-2xl border border-panel/70 bg-panel/90 p-1.5 shadow-lg backdrop-blur">
+    <nav className="ov-hudglass pointer-events-auto absolute left-3 top-1/2 z-30 flex -translate-y-1/2 flex-col gap-1 rounded-2xl border border-panel/70 bg-panel/90 p-1.5 shadow-lg backdrop-blur">
       {items.map((it, i) => (
         <button
           key={i}
@@ -303,13 +303,13 @@ export function CameraControls() {
     return (
       <>
         <WalkHud touch={touch} />
-        <div className={cn("pointer-events-auto absolute right-3 z-20 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur", touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-3")}>{walkBtn}</div>
+        <div className={cn("ov-hudglass pointer-events-auto absolute right-3 z-20 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur", touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-3")}>{walkBtn}</div>
       </>
     );
   return (
     <div
       className={cn(
-        "pointer-events-auto absolute right-3 z-20 flex items-center gap-0.5 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur",
+        "ov-hudglass pointer-events-auto absolute right-3 z-20 flex items-center gap-0.5 rounded-2xl border border-panel/70 bg-panel/90 p-1 shadow-lg backdrop-blur",
         touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-3",
       )}
     >

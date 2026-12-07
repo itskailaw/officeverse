@@ -1,11 +1,11 @@
 "use client";
 
 import { Snapshot, TourRig } from "./Tour";
-import { FirstPersonRig } from "./FirstPerson";
+import { FirstPersonRig, furnitureAction } from "./FirstPerson";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, OrthographicCamera } from "@react-three/drei";
+import { OrbitControls, OrthographicCamera, Html } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useOffice } from "@/lib/store/office-store";
 import { useWeather } from "@/lib/office/weather";
@@ -51,6 +51,7 @@ import { Character } from "./Character";
 import { festiveTheme } from "@/lib/office/festive";
 import { BirthdayDecor, FestiveDecor } from "./OfficeLife";
 import { CampusLife } from "./CampusLife";
+import { FURNITURE_ACTIONS } from "@/lib/office/fp-input";
 import { Clouds, DioramaFx, Skyline } from "./Atmosphere";
 import { CampusExtras } from "./CampusExtras";
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
@@ -519,6 +520,9 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
       e.stopPropagation();
       const live = useOffice.getState().meetings.find((m) => m.status === "in_progress");
       if (!live) ui.set({ dialog: "meeting-call" });
+    } else if (FURNITURE_ACTIONS[item.type]) {
+      e.stopPropagation();
+      furnitureAction(item.type);
     }
   };
 
@@ -529,7 +533,7 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
         const x = d ? d.x : item.x;
         const z = d ? d.z : item.z;
         const tex = item.type === "perf_screen" ? perfTex : item.type === "exec_desk" ? ceoTex : item.id === "rec-logo" ? recTex : item.type === "reception_desk" ? deskTex : item.id === "meet-screen" ? meetTex : null;
-        const interactive = item.id === CEO_DESK_ID || item.type === "perf_screen" || item.id === MEETING_TABLE_ID || item.type === "mini_hoop" || SHOWCASE.has(item.type) || mode === "build";
+        const interactive = item.id === CEO_DESK_ID || item.type === "perf_screen" || item.id === MEETING_TABLE_ID || item.type === "mini_hoop" || SHOWCASE.has(item.type) || !!FURNITURE_ACTIONS[item.type] || mode === "build";
         const [w, dd] = sizeOf(item);
         return (
           <group
@@ -558,10 +562,19 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
           >
             <FurnitureVisual item={item} frames={frames} screenTex={tex} night={night} brand={item.type === "standee" ? brands[item.roomId] : undefined} />
             {mode === "live" && hoverId === item.id && (
-              <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[w + 0.5, dd + 0.5]} />
-                <meshBasicMaterial color="#fbbf24" transparent opacity={0.35} depthWrite={false} toneMapped={false} />
-              </mesh>
+              <>
+                <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                  <planeGeometry args={[w + 0.5, dd + 0.5]} />
+                  <meshBasicMaterial color="#fbbf24" transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+                </mesh>
+                {FURNITURE_ACTIONS[item.type] && (
+                  <Html center position={[0, 1.9, 0]} style={{ pointerEvents: "none" }} zIndexRange={[30, 0]}>
+                    <div className="ov-pop whitespace-nowrap rounded-full bg-[#0f172a]/85 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg" style={{ animationDuration: "0.2s" }}>
+                      Click to {FURNITURE_ACTIONS[item.type]}
+                    </div>
+                  </Html>
+                )}
+              </>
             )}
             {mode === "build" && (
               <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -699,6 +712,37 @@ function Agents() {
 }
 
 // ------------------------------------------------------------------ ground interaction
+/** Click ripples on the floor (shared with ClickRipples). */
+const ripples: { x: number; z: number; at: number }[] = [];
+function ClickRipples() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const grp = g.current;
+    if (!grp) return;
+    const now = performance.now();
+    while (ripples.length && now - ripples[0].at > 700) ripples.shift();
+    grp.children.forEach((m, i) => {
+      const r = ripples[ripples.length - 1 - Math.floor(i / 2)];
+      if (!r) return void (m.visible = false);
+      const k = (now - r.at) / 700 - (i % 2) * 0.18;
+      m.visible = k > 0 && k < 1;
+      m.position.set(r.x, 0.05, r.z);
+      m.scale.setScalar(0.2 + k * 1.1);
+      ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.8;
+    });
+  });
+  return (
+    <group ref={g}>
+      {[0, 1, 2, 3].map((i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+          <ringGeometry args={[0.8, 1, 32]} />
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function InteractionPlane() {
   const lastPoint = useRef(new THREE.Vector3());
   const moveFurniture = useOffice((s) => s.moveFurniture);
@@ -755,6 +799,7 @@ function InteractionPlane() {
         if (e.point.x < 0 || e.point.x > OFFICE_W || e.point.z < 0 || e.point.z > OFFICE_D) return;
         getSim().goToPoint(CEO_ID, e.point.x, e.point.z, "free");
         ui.set({ selectedEmployeeId: null });
+        ripples.push({ x: e.point.x, z: e.point.z, at: performance.now() });
       }}
     >
       <planeGeometry args={[OFFICE_W + 12, OFFICE_D + 12]} />
@@ -872,6 +917,7 @@ export default function OfficeScene() {
         <CampusLife night={night} />
         <CampusExtras night={night} />
         <InteractionPlane />
+        <ClickRipples />
         {!firstPerson && !tour && <Labels />}
         <Snapshot />
         <DioramaFx level={level} overview={!firstPerson && !tour} />
