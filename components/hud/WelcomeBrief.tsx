@@ -189,7 +189,7 @@ export function WelcomeBrief() {
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-slate-950/40 p-4 backdrop-blur-[2px]" onClick={() => setOpen(false)}>
-      <div className="ov-pop w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl" style={{ animationDuration: "0.4s" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Today at a glance">
+      <div className="ov-pop w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-panel shadow-2xl" style={{ animationDuration: "0.4s" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Today at a glance">
         <div className="relative bg-gradient-to-br from-[#0f1f36] to-[#1e3a5f] px-5 pb-4 pt-5 text-white">
           <button onClick={() => setOpen(false)} className="absolute right-3 top-3 rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close">
             <X className="h-4 w-4" />
@@ -287,8 +287,8 @@ export function WelcomeBrief() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3">
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-4 py-3">
+          <label className="order-last flex w-full items-center gap-1.5 whitespace-nowrap text-[11px] text-slate-500">
             <input
               type="checkbox"
               checked={off}
@@ -302,7 +302,7 @@ export function WelcomeBrief() {
             />
             Don&apos;t show when I sign in
           </label>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button
               size="sm"
               variant="ghost"
