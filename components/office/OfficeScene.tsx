@@ -51,6 +51,7 @@ import { Character } from "./Character";
 import { festiveTheme } from "@/lib/office/festive";
 import { BirthdayDecor, FestiveDecor } from "./OfficeLife";
 import { CampusLife } from "./CampusLife";
+import { Clouds, DioramaFx, Skyline } from "./Atmosphere";
 import { CampusExtras } from "./CampusExtras";
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
 import { shootMiniHoop } from "./FunFurniture";
@@ -78,25 +79,27 @@ function useLightMode(mode: LightingMode) {
   return useMemo(() => resolveLighting(mode), [mode, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-const SKY: Record<Exclude<LightingMode, "auto">, [string, string]> = {
-  day: ["#9cc7ee", "#e8f1f8"],
-  evening: ["#5b6fb0", "#f6b48a"],
-  night: ["#050a18", "#1a2a4a"],
+const SKY: Record<Exclude<LightingMode, "auto">, [string, string, string]> = {
+  day: ["#78b1e8", "#b4d6f2", "#eef5fa"],
+  evening: ["#34407e", "#c46f8a", "#f9b46c"],
+  night: ["#020617", "#0b1a36", "#22335c"],
 };
 
-function skyTexture(top: string, bottom: string) {
+/** Three-stop sky gradient (top → middle → horizon), with stars at night. */
+function skyTexture(top: string, mid: string, bottom: string, stars = false) {
   const c = document.createElement("canvas");
   c.width = 4;
   c.height = 512;
   const g = c.getContext("2d")!;
   const grad = g.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0, top);
+  grad.addColorStop(0.55, mid);
   grad.addColorStop(1, bottom);
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 512);
-  if (top === SKY.night[0]) {
-    g.fillStyle = "rgba(255,255,255,0.8)";
-    for (let i = 0; i < 40; i++) g.fillRect(Math.random() * 4, Math.random() * 300, 1, 1);
+  if (stars) {
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 70; i++) g.fillRect(Math.random() * 4, Math.random() * 300, 1, 1);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -158,9 +161,10 @@ function Lighting({ lm }: { lm: Exclude<LightingMode, "auto"> }) {
   const cloudy = useWeather((s) => !!s.w?.cloudy);
   const raining = useWeather((s) => !!s.w?.raining);
   useEffect(() => {
-    const [top, bottom] = SKY[lm];
+    const [top, mid, bottom] = SKY[lm];
     const amt = raining ? 0.55 : cloudy ? 0.3 : 0;
-    const tex = skyTexture(amt && lm !== "night" ? overcast(top, amt) : top, amt && lm !== "night" ? overcast(bottom, amt) : bottom);
+    const oc = (c: string) => (amt && lm !== "night" ? overcast(c, amt) : c);
+    const tex = skyTexture(oc(top), oc(mid), oc(bottom), lm === "night" && !amt);
     scene.background = tex;
     return () => tex.dispose();
   }, [lm, scene, cloudy, raining]);
@@ -215,7 +219,7 @@ function CameraRig() {
   const controls = useThree((s) => s.controls) as unknown as OrbitControlsImpl | null;
   const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
   const cmd = useUI((s) => s.cameraCommand);
-  const anim = useRef<{ fromT: THREE.Vector3; toT: THREE.Vector3; fromO: THREE.Vector3; toO: THREE.Vector3; fromZ: number; toZ: number; t: number } | null>(null);
+  const anim = useRef<{ fromT: THREE.Vector3; toT: THREE.Vector3; fromO: THREE.Vector3; toO: THREE.Vector3; fromZ: number; toZ: number; t: number; dur?: number } | null>(null);
   const size = useThree((s) => s.size);
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -240,9 +244,27 @@ function CameraRig() {
     if (!controls) return;
     const key = startView ? "saved" : "default";
     if (applied.current && (key === "default" || appliedKey.current === "saved")) return;
+    const firstApply = !applied.current;
     applied.current = true;
     appliedKey.current = key;
     const p = startPose();
+    // cinematic arrival (once per visit): start high above, turned away, zoomed out — then sweep down onto the office
+    let intro = false;
+    try {
+      intro = firstApply && !sessionStorage.getItem("ov:intro") && !reducedMotion() && !new URLSearchParams(window.location.search).has("nointro");
+      if (intro) sessionStorage.setItem("ov:intro", "1");
+    } catch {}
+    if (intro) {
+      const fromO = p.o.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -1.1).setY(p.o.y * 2.4);
+      const fromT = p.t.clone().add(new THREE.Vector3(18, 0, 26));
+      controls.target.copy(fromT);
+      camera.position.copy(fromT).add(fromO);
+      camera.zoom = p.z * 0.3;
+      camera.updateProjectionMatrix();
+      controls.update();
+      anim.current = { fromT, toT: p.t, fromO, toO: p.o, fromZ: p.z * 0.3, toZ: p.z, t: 0, dur: 4.2 };
+      return;
+    }
     controls.target.copy(p.t);
     camera.position.copy(p.t).add(p.o);
     camera.zoom = p.z;
@@ -348,8 +370,8 @@ function CameraRig() {
     }
     const a = anim.current;
     if (!a) return;
-    a.t = Math.min(1, a.t + dt / 0.55);
-    const k = 1 - Math.pow(1 - a.t, 3);
+    a.t = Math.min(1, a.t + dt / (a.dur ?? 0.55));
+    const k = a.dur ? (a.t < 0.5 ? 4 * a.t * a.t * a.t : 1 - Math.pow(-2 * a.t + 2, 3) / 2) : 1 - Math.pow(1 - a.t, 3);
     const tgt = a.fromT.clone().lerp(a.toT, k);
     // rotate offset spherically (slerp around Y) for nice orbits
     const fromAng = Math.atan2(a.fromO.x, a.fromO.z);
@@ -837,6 +859,8 @@ export default function OfficeScene() {
         </>
       )}
       <Lighting lm={lm} />
+      <Clouds night={night} overview={!firstPerson && !tour} />
+      <Skyline night={night} />
       <Rain />
       <Suspense fallback={null}>
         <Building walls={firstPerson || tour ? "full" : settings.walls} wallColor={settings.wallColor} accent={settings.accentColor} wood={settings.floorWood} night={night} brands={brands} />
@@ -850,6 +874,7 @@ export default function OfficeScene() {
         <InteractionPlane />
         {!firstPerson && !tour && <Labels />}
         <Snapshot />
+        <DioramaFx level={level} overview={!firstPerson && !tour} />
       </Suspense>
     </Canvas>
   );
