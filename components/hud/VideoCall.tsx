@@ -18,7 +18,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "
 
 function Face({ id, appearance, gender, talking }: { id: string; appearance: import("@/lib/data/types").Appearance; gender?: string; talking: boolean }) {
   return (
-    <Canvas dpr={[1, 2]} camera={{ position: [0, 1.42, 2.7], fov: 26, near: 0.1, far: 30 }} onCreated={({ camera }) => camera.lookAt(0, 1.28, 0)} gl={{ alpha: true }}>
+    <Canvas dpr={[1, 2]} camera={{ position: [0, 1.4, 3.9], fov: 26, near: 0.1, far: 30 }} onCreated={({ camera }) => camera.lookAt(0, 1.15, 0)} gl={{ alpha: true }}>
       <hemisphereLight args={["#ffffff", "#94a3b8", 1.5]} />
       <directionalLight position={[2, 3, 4]} intensity={2.3} />
       <directionalLight position={[-3, 2, -2]} intensity={0.9} color="#93c5fd" />
