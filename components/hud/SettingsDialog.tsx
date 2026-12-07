@@ -359,7 +359,8 @@ export function SettingsDialog() {
               <p className="mt-1 text-[11px] text-slate-500">Shown on your name tag above your character in the office.</p>
             </div>
             <div>
-              <Label>Avatar</Label>
+              <Label>Your avatar</Label>
+              <p className="mb-2 text-[11px] text-slate-500">How you look in the office, walk mode, the tour and stand-ups. Changes show right away.</p>
               <AppearanceEditor value={st.ceoAppearance} onChange={(a) => s.updateSettings({ ceoAppearance: a })} />
             </div>
             <div>

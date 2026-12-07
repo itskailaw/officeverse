@@ -57,6 +57,18 @@ export function useBusinessMoments() {
       if (!s || s === prev) return;
       const before = prev;
       prev = s;
+      // urgent parcels: the order team looks stressed until they're out
+      if (s.toPack.urgent > 0) {
+        const m = useMoments.getState();
+        for (const id of ["emp-orders", "emp-ops"]) m.mood(id, "stressed", 5 * 60_000);
+        if (!before || s.toPack.urgent > before.toPack.urgent) m.emote("emp-orders", "😰", 4000);
+      } else if (before && before.toPack.urgent > 0) {
+        const m = useMoments.getState();
+        for (const id of ["emp-orders", "emp-ops"]) {
+          m.mood(id, "proud", 20_000);
+          m.emote(id, "😮‍💨", 3000);
+        }
+      }
       if (!before || before.today.orders > s.today.orders) return; // first load or a new day
       const fx = useOfficeFx.getState();
       const sounds = useOffice.getState().settings.sounds;
@@ -74,7 +86,16 @@ export function useBusinessMoments() {
         playSound("ding", sounds);
         useMoments.getState().emote("emp-orders", "🛒", 3500);
       }
-      if (s.today.revenue - before.today.revenue >= BIG_ORDER) fx.tvFlash();
+      if (s.today.revenue - before.today.revenue >= BIG_ORDER) {
+        fx.tvFlash();
+        // the Water Guardian team cheers a big order
+        const m = useMoments.getState();
+        for (const e of useOffice.getState().employees.filter((x) => x.active && x.departmentId === "dept-wgs")) {
+          m.emote(e.id, "🎉", 4000);
+          m.mood(e.id, "proud", 30_000);
+          m.happy(e.id, 30_000);
+        }
+      }
 
       // monthly target reached: once per month
       const target = useOffice.getState().settings.salesTarget ?? 0;
@@ -86,6 +107,12 @@ export function useBusinessMoments() {
         } catch {}
         fx.party();
         useMoments.getState().cheer(8000);
+        // high-fives all round
+        const m = useMoments.getState();
+        for (const e of useOffice.getState().employees.filter((x) => x.active)) {
+          m.emote(e.id, "🙌", 6000);
+          m.mood(e.id, "proud", 120_000);
+        }
         playSound("chaching", sounds);
       }
     });

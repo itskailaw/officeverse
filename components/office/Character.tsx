@@ -549,6 +549,7 @@ export const Character = memo(function Character(props: Props) {
     const crouch = shot >= 0 && shot < 0.3 ? Math.sin((shot / 0.3) * Math.PI) * 0.12 : 0;
     const jump = shot >= 0.3 && shot < 0.6 ? Math.sin(((shot - 0.3) / 0.3) * Math.PI) * 0.28 : 0;
     if (hips.current) hips.current.position.y = THREE.MathUtils.lerp(HIP_Y, SEAT_HIP_Y, sm.sit) + bob - crouch;
+    if (hips.current) hips.current.rotation.z = !walking && !sitting && !held ? Math.sin(t * 0.45 + id.length) * 0.025 : 0;
     // shorter chibi legs: lower the body while standing, but keep the seat height when sitting
     const typingNow = (ag.gesture === "type" || (sitting && ag.working)) && !dancing;
     const extraHop =
@@ -725,6 +726,15 @@ export const Character = memo(function Character(props: Props) {
         yaw = Math.sin(t * 0.4 + id.length) * 0.4;
         pitch = Math.max(0, Math.sin(t * 2.2 + id.length * 1.7)) * 0.18 * (Math.sin(t * 0.3 + id.length) > 0.3 ? 1 : 0);
       } else if (sitting && !typing) yaw = Math.sin(t * 0.35 + id.length) * 0.35;
+      else if (sitting && typing) {
+        // eyes between keyboard and screen, the odd glance away
+        pitch = Math.sin(t * 0.9 + id.length) > 0.6 ? 0.12 : -0.04;
+        yaw = Math.sin(t * 0.13 + id.length * 2) > 0.92 ? 0.45 : 0;
+      } else if (!walking && !held) {
+        // standing: look around now and then
+        const g = Math.sin(t * 0.27 + id.length * 1.3);
+        yaw = g > 0.55 ? 0.5 : g < -0.6 ? -0.45 : Math.sin(t * 0.6 + id.length) * 0.08;
+      }
       else if (held) pitch = -0.3;
       else if (waving) pitch = -0.08;
       if (resting) pitch = -0.35;
@@ -733,6 +743,12 @@ export const Character = memo(function Character(props: Props) {
         yaw = ceoYaw;
         pitch = -0.1;
       }
+      const bm = mo.moods?.[id];
+      const bizMood = bm && bm.until > nowMs ? bm.kind : null;
+      if (bizMood === "stressed" && !walking) {
+        yaw += Math.sin(t * 9) * 0.04;
+        pitch += 0.12;
+      } else if (bizMood === "proud") pitch -= 0.12;
       if (dancing) {
         yaw = Math.sin(t * 3.5) * 0.3;
         pitch = Math.sin(t * 7) * 0.08;
@@ -742,15 +758,17 @@ export const Character = memo(function Character(props: Props) {
     }
 
     // ── face: blink, mood, talking ──
-    const worried = status === "waiting_approval" || status === "error" || status === "waiting_data";
-    const happy = waving || dancing || happyMood || act === "hoop" || act === "ping_pong" || act === "foosball" || act === "arcade" || status === "task_completed";
+    const faceMood = mo.moods?.[id] && mo.moods[id].until > nowMs ? mo.moods[id].kind : null;
+    const worried = status === "waiting_approval" || status === "error" || status === "waiting_data" || faceMood === "stressed";
+    const happy = waving || dancing || happyMood || faceMood === "proud" || act === "hoop" || act === "ping_pong" || act === "foosball" || act === "arcade" || status === "task_completed";
+    const focused = !happy && !worried && sitting && (ag.gesture === "type" || ag.working);
     const mouthOpen = held || cheering || (talking && Math.sin(t * 14) > 0) || jump > 0.15;
     if (t > f.blinkAt + 0.13) f.blinkAt = t + 2.4 + ((id.length * 7 + Math.floor(t)) % 10) * 0.35;
     const blinking = t > f.blinkAt;
-    if (eyes.current) eyes.current.scale.y = resting ? 0.12 : blinking ? 0.15 : happy ? 0.8 : 1;
+    if (eyes.current) eyes.current.scale.y = resting ? 0.12 : blinking ? 0.15 : happy ? (cheering || faceMood === "proud" ? 0.45 : 0.8) : focused ? 0.78 : 1;
     if (lBrow.current && rBrow.current) {
       // inner ends up = worried; slight default tilt = friendly
-      const tilt = worried ? 0.38 : 0.12;
+      const tilt = worried ? 0.38 : focused ? -0.06 : 0.12;
       lBrow.current.rotation.z = tilt;
       rBrow.current.rotation.z = -tilt;
       const lift = happy ? 0.012 : worried ? 0.006 : 0;

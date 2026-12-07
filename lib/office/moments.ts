@@ -9,6 +9,9 @@ import { create } from "zustand";
  */
 interface Moments {
   emotes: Record<string, { emoji: string; until: number }>;
+  /** a feeling the business gave someone for a while: stressed (urgent work) or proud (a win) */
+  moods: Record<string, { kind: "stressed" | "proud"; until: number }>;
+  mood: (id: string, kind: "stressed" | "proud", ms?: number) => void;
   happyUntil: Record<string, number>;
   cheerUntil: number;
   danceUntil: number;
@@ -26,6 +29,8 @@ interface Moments {
 
 export const useMoments = create<Moments>((set) => ({
   emotes: {},
+  moods: {},
+  mood: (id, kind, ms = 60_000) => set((s) => ({ moods: { ...s.moods, [id]: { kind, until: Date.now() + ms } } })),
   happyUntil: {},
   cheerUntil: 0,
   danceUntil: 0,
