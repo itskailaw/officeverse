@@ -417,6 +417,12 @@ function CancellationButtons({ a }: { a: Approval }) {
       const r = await fetch("/api/fulfil/cancellation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: a.id, accept }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((j as { error?: string }).error ?? `Request failed (${r.status})`);
+      const res = j as { already?: boolean; accepted?: boolean };
+      if (res.already) {
+        decide(a.id, res.accepted ? "approved" : "rejected");
+        toast("info", `Already settled in Shopee (${res.accepted ? "order cancelled" : "order kept"}) — cleared from your list.`);
+        return;
+      }
       decide(a.id, accept ? "approved" : "rejected");
       toast("success", accept ? "Cancellation accepted on Shopee" : "Cancellation rejected — ship the order");
     } catch (e) {

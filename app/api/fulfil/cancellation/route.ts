@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => null)) as { id?: string; accept?: boolean } | null;
     if (!body?.id || typeof body.accept !== "boolean") throw new HttpError(400, "Missing decision.");
     const r = await handleCancellation(m.workspaceId, body.id, body.accept);
-    return NextResponse.json({ ok: true, order: r.sn });
+    return NextResponse.json({ ok: true, order: r.sn, already: r.already, accepted: r.accepted });
   } catch (e) {
     if (e instanceof ShopeeError) return errorResponse(new HttpError(502, `Shopee: ${e.message} (${e.code})`));
     return errorResponse(e);

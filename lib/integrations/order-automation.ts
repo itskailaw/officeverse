@@ -3,7 +3,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { listIntegrations, updateIntegration } from "./store";
 import { STATUS } from "./summary";
 import { shipLazada, shipShopee } from "./fulfil";
-import { requireShopeeConfig, shopPost } from "./shopee/api";
+import { requireShopeeConfig, shopGet, shopPost, ShopeeError } from "./shopee/api";
 import { validToken as shopeeToken } from "./shopee/sync";
 import { escapeHtml, sendTelegram } from "./telegram";
 import { pushText, sendPush } from "./webpush";
@@ -23,6 +23,13 @@ async function notify(ws: string, priority: "critical" | "important" | "info", t
   await getAdminSupabase()
     .from("notifications")
     .insert({ workspace_id: ws, id: `n-auto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, priority, title, body, employee_id: ORDER_EXEC, company_id: "co-wgs", demo: false, read: false });
+}
+
+/** Once a cancellation request is settled, its urgent notice is marked read. */
+async function clearCancelNotices(ws: string, sns: string[]) {
+  const sb = getAdminSupabase();
+  for (const sn of sns)
+    await sb.from("notifications").update({ read: true }).eq("workspace_id", ws).eq("read", false).ilike("title", "%cancellation request%").ilike("body", `%${sn}%`);
 }
 
 /**
@@ -161,6 +168,26 @@ export async function runOrderAutomation(ws: string, source: "push" | "schedule"
     }
   }
 
+  // ── 2a'. requests settled in Shopee Seller Centre (or auto-decided) leave the inbox by themselves ──
+  try {
+    const still = new Set((inCancel ?? []).map((o) => `cancel-shopee-${o.external_order_id}`));
+    const { data: open } = await sb.from("approvals").select("id").eq("workspace_id", ws).eq("status", "pending").like("id", "cancel-shopee-%");
+    const gone = (open ?? []).map((a) => a.id as string).filter((id) => !still.has(id));
+    if (gone.length) {
+      const sns = gone.map((id) => id.replace("cancel-shopee-", ""));
+      const { data: orders } = await sb.from("marketplace_orders").select("external_order_id, status").eq("workspace_id", ws).eq("platform", "shopee").in("external_order_id", sns);
+      for (const o of orders ?? []) {
+        await sb
+          .from("approvals")
+          .update({ status: o.status === "CANCELLED" ? "approved" : "rejected", decided_at: new Date().toISOString() })
+          .eq("workspace_id", ws)
+          .eq("id", `cancel-shopee-${o.external_order_id}`)
+          .eq("status", "pending");
+      }
+      await clearCancelNotices(ws, (orders ?? []).map((o) => String(o.external_order_id)));
+    }
+  } catch {}
+
   // ── 2b. Lazada: cancellation requests (reverse orders of type CANCEL) → alert once ──
   try {
     const { data: lzCancel } = await sb
@@ -190,7 +217,9 @@ export async function runOrderAutomation(ws: string, source: "push" | "schedule"
   return out;
 }
 
-/** Accept / reject a buyer's cancellation request (Shopee order.handle_buyer_cancellation). */
+/** Accept / reject a buyer's cancellation request (Shopee order.handle_buyer_cancellation).
+ *  If it was already settled in Shopee Seller Centre (or Shopee auto-decided), the request is
+ *  simply closed with what actually happened, instead of failing. */
 export async function handleCancellation(ws: string, approvalId: string, accept: boolean) {
   const m = /^cancel-shopee-([\w-]+)$/.exec(approvalId);
   if (!m) throw new Error("Not a Shopee cancellation request.");
@@ -199,20 +228,33 @@ export async function handleCancellation(ws: string, approvalId: string, accept:
   const [row] = await listIntegrations(ws, "shopee");
   if (!row) throw new Error("Shopee isn't connected.");
   const token = await shopeeToken(cfg, row);
-  await shopPost(cfg, "/api/v2/order/handle_buyer_cancellation", { order_sn: sn, operation: accept ? "ACCEPT" : "REJECT" }, token, Number(row.shop_id));
+  let already = false;
+  let status = accept ? "CANCELLED" : "PROCESSED";
+  try {
+    await shopPost(cfg, "/api/v2/order/handle_buyer_cancellation", { order_sn: sn, operation: accept ? "ACCEPT" : "REJECT" }, token, Number(row.shop_id));
+  } catch (e) {
+    if (!(e instanceof ShopeeError) || !/invalid_status|IN_CANCEL/i.test(`${e.code} ${e.message}`)) throw e;
+    // no longer waiting for a decision: find out what happened to the order
+    already = true;
+    const d = await shopGet<{ response?: { order_list?: { order_status?: string }[] } }>(cfg, "/api/v2/order/get_order_detail", { order_sn_list: sn }, token, Number(row.shop_id)).catch(() => null);
+    status = d?.response?.order_list?.[0]?.order_status ?? "";
+  }
+  const accepted = already ? status === "CANCELLED" : accept;
   const sb = getAdminSupabase();
-  await sb
-    .from("marketplace_orders")
-    .update({ status: accept ? "CANCELLED" : "PROCESSED" })
-    .eq("workspace_id", ws)
-    .eq("platform", "shopee")
-    .eq("external_order_id", sn);
+  if (status)
+    await sb
+      .from("marketplace_orders")
+      .update({ status })
+      .eq("workspace_id", ws)
+      .eq("platform", "shopee")
+      .eq("external_order_id", sn);
   const { data } = await sb
     .from("approvals")
-    .update({ status: accept ? "approved" : "rejected", decided_at: new Date().toISOString() })
+    .update({ status: accepted ? "approved" : "rejected", decided_at: new Date().toISOString() })
     .eq("workspace_id", ws)
     .eq("id", approvalId)
     .eq("status", "pending")
     .select("id, summary");
-  return { sn, summary: (data?.[0]?.summary as string) ?? `order #${sn}` };
+  await clearCancelNotices(ws, [sn]).catch(() => {});
+  return { sn, summary: (data?.[0]?.summary as string) ?? `order #${sn}`, already, accepted, status };
 }

@@ -242,6 +242,7 @@ export async function decideFromTelegram(ws: string, approvalId: string, approve
     if (!row || row.status !== "pending") return { ok: false, text: "Already decided (or no longer pending)." };
     try {
       const r = await handleCancellation(ws, approvalId, approve);
+      if (r.already) return { ok: true, text: `Already settled in Shopee (${r.accepted ? "order cancelled" : "order kept"}) — cleared`, summary: `Shopee order #${r.sn}` };
       return { ok: true, text: approve ? "✅ Cancellation accepted" : "❌ Cancellation rejected — please ship it", summary: `Shopee order #${r.sn}` };
     } catch (e) {
       return { ok: false, text: `Shopee refused: ${(e instanceof Error ? e.message : String(e)).slice(0, 150)}` };

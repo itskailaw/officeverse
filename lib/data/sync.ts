@@ -186,7 +186,7 @@ export async function startSync(sb: SupabaseClient, workspaceId: string) {
       const status = p.new.status as string;
       if (local && local.status === "pending" && (status === "approved" || status === "rejected")) {
         s.decideApproval(local.id, status);
-        useUI.getState().toast("info", `${status === "approved" ? "Approved" : "Rejected"} from Telegram: ${local.summary}`);
+        useUI.getState().toast("info", `${local.id.startsWith("cancel-shopee-") ? "Settled" : status === "approved" ? "Approved" : "Rejected"} outside the app: ${local.summary}`);
         return;
       }
     }
