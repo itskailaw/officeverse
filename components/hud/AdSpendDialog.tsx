@@ -17,7 +17,7 @@ const inp = "h-9 rounded-lg border border-slate-200 bg-panel px-2 text-sm text-s
 /** Key in ad spend by hand: Shopee/Lazada top-ups, Facebook, TikTok… It goes straight into the profit. */
 /** The profit is worked out on the server from the saved entries: re-read it once the change has been saved (~1 s). */
 function reloadProfit() {
-  for (const ms of [3000, 8000]) setTimeout(() => void useLive.getState().loadSummary(), ms);
+  for (const ms of [3000, 8000]) setTimeout(() => void useLive.getState().loadSummary(true), ms);
 }
 
 export function AdSpendDialog({ open, onOpenChange, syncedLazada }: { open: boolean; onOpenChange: (o: boolean) => void; syncedLazada?: number | null }) {

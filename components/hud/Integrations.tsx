@@ -130,7 +130,7 @@ function MarketplaceCard({ provider, status }: { provider: keyof typeof MARKETS;
                   const r = await fetch(`/api/integrations/${provider}/disconnect`, { method: "POST" });
                   toast(r.ok ? "success" : "error", r.ok ? `${m.name} disconnected` : "Couldn't disconnect");
                   void loadStatus();
-                  void useLive.getState().loadSummary();
+                  void useLive.getState().loadSummary(true);
                 }}
               >
                 <Unplug /> Disconnect

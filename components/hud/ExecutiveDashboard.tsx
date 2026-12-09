@@ -1154,7 +1154,7 @@ function QuickRefresh({ disabled }: { disabled?: boolean }) {
       const r = await fetch("/api/fulfil/orders", { method: "POST" });
       const j = (await r.json().catch(() => ({}))) as { errors?: string[]; finished?: boolean; error?: string };
       if (!r.ok) throw new Error(j.error ?? `Refresh failed (${r.status})`);
-      await useLive.getState().loadSummary();
+      await useLive.getState().loadSummary(true);
       const after = useLive.getState().summary;
       if (j.errors?.length) toast("error", `Couldn't reach ${j.errors.join("; ")}`);
       else if (after && before) {

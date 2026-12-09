@@ -120,7 +120,7 @@ interface LiveState {
   status: IntegrationStatus | null;
   syncing: boolean;
   error: string | null;
-  loadSummary(): Promise<void>;
+  loadSummary(fresh?: boolean): Promise<void>;
   loadStatus(): Promise<void>;
   syncShopee(): Promise<{ ok: boolean; message: string }>;
   syncLazada(): Promise<{ ok: boolean; message: string }>;
@@ -140,10 +140,10 @@ export const useLive = create<LiveState>()((set, get) => ({
   status: null,
   syncing: false,
   error: null,
-  async loadSummary() {
+  async loadSummary(fresh = false) {
     if (!supabaseConfigured) return;
     try {
-      const s = await getJSON<LiveSummary | { live: false }>("/api/business/summary");
+      const s = await getJSON<LiveSummary | { live: false }>(`/api/business/summary${fresh ? "?fresh=1" : ""}`);
       set({ summary: s.live ? (s as LiveSummary) : null, error: null });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e) });
@@ -175,7 +175,7 @@ async function syncProvider(provider: "shopee" | "lazada"): Promise<{ ok: boolea
   useLive.setState({ syncing: true });
   try {
     const r = await getJSON<{ results: { shop: string; ok: boolean; orders?: number; error?: string }[] }>(`/api/integrations/${provider}/sync`, { method: "POST" });
-    await Promise.all([useLive.getState().loadSummary(), useLive.getState().loadStatus()]);
+    await Promise.all([useLive.getState().loadSummary(true), useLive.getState().loadStatus()]);
     const bad = r.results.find((x) => !x.ok);
     if (bad) return { ok: false, message: `${name} sync failed: ${bad.error}` };
     const n = r.results.reduce((s, x) => s + (x.orders ?? 0), 0);
@@ -205,15 +205,19 @@ export async function bootLiveData(): Promise<string | null> {
 
 /**
  * Keep the dashboard fresh while the office is open: marketplace pushes update the
- * database in the background, so re-read the summary every 30 s while the tab is
- * visible, and straight away when the CEO comes back to the tab.
+ * database in the background, so re-read the summary every 2 minutes while the tab is
+ * visible, and when the CEO comes back to the tab (at most once a minute). Kept gentle:
+ * each read counts against the database's monthly download allowance.
  */
-export function watchLiveData(intervalMs = 30_000): () => void {
+export function watchLiveData(intervalMs = 120_000): () => void {
   if (!supabaseConfigured || typeof window === "undefined") return () => {};
+  let last = Date.now();
   const refresh = () => {
     if (document.visibilityState !== "visible") return;
     const live = useLive.getState();
     if (!live.status?.integrations.length || live.syncing) return;
+    if (Date.now() - last < 60_000) return;
+    last = Date.now();
     void Promise.all([live.loadSummary(), live.loadStatus()]);
   };
   const id = window.setInterval(refresh, intervalMs);

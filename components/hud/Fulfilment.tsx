@@ -492,7 +492,7 @@ function AutoArrangeBar() {
       setStores(j.stores);
       const res = j.result as { arranged: number; failed: number; cancellations: number };
       toast(res.failed ? "error" : "success", res.arranged || res.failed ? `${res.arranged} confirmed${res.failed ? `, ${res.failed} need you` : ""}` : auto.enabled ? "Checked — no new orders to confirm" : "Checked — automatic confirmation is off");
-      void useLive.getState().loadSummary();
+      void useLive.getState().loadSummary(true);
     } catch (e) {
       toast("error", e instanceof Error ? e.message : String(e));
     }
@@ -698,7 +698,7 @@ export function Fulfilment() {
     setBusy(null);
     setSel(new Set());
     await load();
-    void useLive.getState().loadSummary();
+    void useLive.getState().loadSummary(true);
   };
 
   const print = () => printFor(chosen.map((o) => ({ platform: o.platform, id: o.id })));

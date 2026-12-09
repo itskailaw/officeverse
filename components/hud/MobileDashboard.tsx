@@ -81,7 +81,7 @@ export function MobileDashboard({ onOpen3D }: { onOpen3D: () => void }) {
     setRefreshing(true);
     try {
       if (owner) await fetch("/api/fulfil/orders", { method: "POST" }).catch(() => {});
-      await useLive.getState().loadSummary();
+      await useLive.getState().loadSummary(true);
       useUI.getState().toast("success", t("Up to date"));
     } finally {
       setRefreshing(false);
