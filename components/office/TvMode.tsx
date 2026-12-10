@@ -22,7 +22,7 @@ const BLEND_S = 3;
 export function TvRig() {
   const cam = useRef<THREE.PerspectiveCamera>(null);
   const shots = useMemo<TvShot[]>(() => tvShots(ROOMS, OFFICE_W, OFFICE_D), []);
-  const st = useRef({ t: 0, i: 0, from: new THREE.Vector3(), fromLook: new THREE.Vector3(), look: new THREE.Vector3(OFFICE_W / 2, 0, OFFICE_D / 2) });
+  const st = useRef({ t: 0, i: 0, from: new THREE.Vector3(), fromLook: new THREE.Vector3(), look: new THREE.Vector3(OFFICE_W / 2, 0, OFFICE_D / 2), want: new THREE.Vector3(), wantLook: new THREE.Vector3() });
   const pose = (s: TvShot, k: number, out: THREE.Vector3) => {
     const a = s.angle + k * s.sweep;
     return out.set(s.x + Math.sin(a) * s.r, s.h, s.z + Math.cos(a) * s.r);
@@ -40,8 +40,8 @@ export function TvRig() {
     }
     const s = shots[S.i];
     const k = S.t / SHOT_S;
-    const want = pose(s, k, new THREE.Vector3());
-    const wantLook = new THREE.Vector3(s.x, 0.6, s.z);
+    const want = pose(s, k, S.want);
+    const wantLook = S.wantLook.set(s.x, 0.6, s.z);
     if (S.from.lengthSq() === 0) S.from.copy(want);
     const b = Math.min(1, S.t / BLEND_S);
     const e = b * b * (3 - 2 * b);

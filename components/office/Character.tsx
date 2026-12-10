@@ -19,6 +19,22 @@ import { klHourNow } from "@/lib/office/lighting";
 import { useWeather } from "@/lib/office/weather";
 import { needsUmbrella, wearsCardigan } from "@/lib/office/weather-gear";
 
+// one view-frustum per frame, shared by every character (name tags off screen skip painting)
+const FRUSTUM = new THREE.Frustum();
+const PV = new THREE.Matrix4();
+const SPHERE = new THREE.Sphere(new THREE.Vector3(), 2.5);
+let frustumFrame = -1;
+function onScreen(camera: THREE.Camera, pos: THREE.Vector3, frame: number) {
+  if (frustumFrame !== frame) {
+    frustumFrame = frame;
+    camera.updateMatrixWorld();
+    PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    FRUSTUM.setFromProjectionMatrix(PV);
+  }
+  SPHERE.center.copy(pos);
+  return FRUSTUM.intersectsSphere(SPHERE);
+}
+
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CAP = new THREE.CapsuleGeometry(0.5, 1, 4, 10);
 const SPH = new THREE.SphereGeometry(0.5, 20, 16);
@@ -823,7 +839,7 @@ export const Character = memo(function Character(props: Props) {
       tagEl.current.dataset.far = zoom < 22 ? "1" : "0";
       // walk mode: name tags show through walls, so only show the people near you
       const near = !(camera as THREE.PerspectiveCamera).isPerspectiveCamera || camera.position.distanceTo(root.current.position) < 9;
-      const vis = near && !useCityMap.getState().on ? "" : "hidden";
+      const vis = near && !useCityMap.getState().on && onScreen(camera, root.current.position, clock.elapsedTime) ? "" : "hidden";
       if (tagEl.current.style.visibility !== vis) tagEl.current.style.visibility = vis;
     }
     if (emoteEl.current) {

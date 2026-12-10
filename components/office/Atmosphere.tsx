@@ -9,10 +9,13 @@ import { useFrame } from "@react-three/fiber";
 import { EffectComposer, Bloom, TiltShift2, Vignette } from "@react-three/postprocessing";
 import { OFFICE_D, OFFICE_W } from "@/lib/office/layout";
 import { useWeather } from "@/lib/office/weather";
+import { useSmooth } from "@/lib/office/smooth";
 
 /** Post effects by graphics level: High = glow + tilt-shift + vignette, Balanced = glow + vignette, Battery = none. */
 export function DioramaFx({ level, overview }: { level: "high" | "balanced" | "battery"; overview: boolean }) {
-  if (level === "battery") return null;
+  // paused while the frame rate is struggling (see Smoothness)
+  const lite = useSmooth((s) => s.lite);
+  if (level === "battery" || lite) return null;
   return (
     <EffectComposer multisampling={level === "high" ? 4 : 0} enableNormalPass={false}>
       <Bloom mipmapBlur intensity={0.55} luminanceThreshold={0.92} luminanceSmoothing={0.2} />

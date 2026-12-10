@@ -9,6 +9,7 @@ import { TvRig } from "./TvMode";
 import { FirstPersonRig, furnitureAction } from "./FirstPerson";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useShallow } from "zustand/react/shallow";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { OrbitControls, OrthographicCamera, Html } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
@@ -60,6 +61,11 @@ import { FURNITURE_ACTIONS } from "@/lib/office/fp-input";
 import { Clouds, DioramaFx, Skyline } from "./Atmosphere";
 import { CampusExtras } from "./CampusExtras";
 import { Insights } from "./Insights";
+import { Smoothness } from "./Smoothness";
+
+// scratch vectors for the camera rig (no new objects every frame)
+const UP = new THREE.Vector3(0, 1, 0);
+const TMP = { fwd: new THREE.Vector3(), right: new THREE.Vector3(), move: new THREE.Vector3(), tgt: new THREE.Vector3(), off: new THREE.Vector3() };
 import { lastMonth, topPerformers } from "@/lib/office/office-life";
 import { shootMiniHoop } from "./FunFurniture";
 import { QUALITY, graphicsLevel, resolveQuality, setGraphicsLevel } from "@/lib/office/quality";
@@ -359,12 +365,11 @@ function CameraRig() {
     if (!controls) return;
     const keys = pressedKeys;
     if (keys.size) {
-      const fwd = new THREE.Vector3();
-      camera.getWorldDirection(fwd);
+      const fwd = camera.getWorldDirection(TMP.fwd);
       fwd.y = 0;
       fwd.normalize();
-      const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0));
-      const move = new THREE.Vector3();
+      const right = TMP.right.crossVectors(fwd, UP);
+      const move = TMP.move.set(0, 0, 0);
       if (keys.has("w") || keys.has("arrowup")) move.add(fwd);
       if (keys.has("s") || keys.has("arrowdown")) move.sub(fwd);
       if (keys.has("d") || keys.has("arrowright")) move.add(right);
@@ -380,7 +385,7 @@ function CameraRig() {
     if (!a) return;
     a.t = Math.min(1, a.t + dt / (a.dur ?? 0.55));
     const k = a.dur ? (a.t < 0.5 ? 4 * a.t * a.t * a.t : 1 - Math.pow(-2 * a.t + 2, 3) / 2) : 1 - Math.pow(1 - a.t, 3);
-    const tgt = a.fromT.clone().lerp(a.toT, k);
+    const tgt = TMP.tgt.copy(a.fromT).lerp(a.toT, k);
     // rotate offset spherically (slerp around Y) for nice orbits
     const fromAng = Math.atan2(a.fromO.x, a.fromO.z);
     let toAng = Math.atan2(a.toO.x, a.toO.z);
@@ -389,7 +394,7 @@ function CameraRig() {
     const ang = fromAng + (toAng - fromAng) * k;
     const flat = THREE.MathUtils.lerp(Math.hypot(a.fromO.x, a.fromO.z), Math.hypot(a.toO.x, a.toO.z), k);
     const y = THREE.MathUtils.lerp(a.fromO.y, a.toO.y, k);
-    const off = new THREE.Vector3(Math.sin(ang) * flat, y, Math.cos(ang) * flat);
+    const off = TMP.off.set(Math.sin(ang) * flat, y, Math.cos(ang) * flat);
     controls.target.copy(tgt);
     camera.position.copy(tgt).add(off);
     camera.zoom = THREE.MathUtils.lerp(a.fromZ, a.toZ, k);
@@ -452,7 +457,7 @@ function useTextureImage(url: string | null) {
 function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<string, Brand | undefined> }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const furniture = useOffice((s) => s.furniture);
-  const settings = useOffice((s) => s.settings);
+  const settings = useOffice(useShallow((s) => ({ photoFrames: s.settings.photoFrames, demoMode: s.settings.demoMode, logoUrl: s.settings.logoUrl })));
   const companies = useOffice((s) => s.companies);
   const liveMeeting = useOffice((s) => s.meetings.find((m) => m.status === "in_progress")?.topic ?? null);
   const mode = useUI((s) => s.mode);
@@ -870,7 +875,18 @@ function Labels() {
 }
 
 export default function OfficeScene() {
-  const settings = useOffice((s) => s.settings);
+  // only the settings the scene uses: other settings changes (stats, achievements…) mustn't redraw the whole office
+  const settings = useOffice(
+    useShallow((s) => ({
+      accentColor: s.settings.accentColor,
+      floorWood: s.settings.floorWood,
+      graphics: s.settings.graphics,
+      lighting: s.settings.lighting,
+      officeStyle: s.settings.officeStyle,
+      wallColor: s.settings.wallColor,
+      walls: s.settings.walls,
+    })),
+  );
   const held = useUI((s) => s.heldId);
   const dragging = useUI((s) => s.draggingFurniture);
   const firstPerson = useUI((s) => s.firstPerson);
@@ -922,6 +938,7 @@ export default function OfficeScene() {
       gl={{ antialias: q.antialias, powerPreference: "high-performance" }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <Smoothness dpr={q.dpr} />
       {firstPerson ? (
         <FirstPersonRig />
       ) : tour ? (
