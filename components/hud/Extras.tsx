@@ -2,7 +2,8 @@
 
 import { useTouchLayout } from "@/lib/hooks/useTouchLayout";
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ChevronRight, HelpCircle, Map as MapIcon, X } from "lucide-react";
+import { create } from "zustand";
+import { Check, ChevronDown, ChevronRight, HelpCircle, X } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { CEO_ID } from "@/lib/data/seed";
@@ -97,8 +98,20 @@ const ROOM_FILL: Record<string, string> = {
 };
 
 /** Top-down map with live employee dots. Click a room to fly the camera there. */
+/** Floor-plan visibility, shared with its toggle in the bottom-right navigation stack. */
+export const useMinimap = create<{ open: boolean; setOpen: (v: boolean) => void }>((set) => ({
+  open: true,
+  setOpen: (v) => {
+    set({ open: v });
+    try {
+      localStorage.setItem("ov:minimap", v ? "1" : "0");
+    } catch {}
+  },
+}));
+
 export function Minimap() {
-  const [open, setOpen] = useState(true);
+  const open = useMinimap((s) => s.open);
+  const toggle = useMinimap((s) => s.setOpen);
   const employees = useOffice((s) => s.employees);
   const selected = useUI((s) => s.selectedEmployeeId);
   const camera = useUI((s) => s.camera);
@@ -112,7 +125,7 @@ export function Minimap() {
     try {
       const v = localStorage.getItem("ov:minimap");
       // tablets / phones: folded unless the CEO opened it
-      if (v === "0" || (v === null && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 1024))) setOpen(false);
+      if (v === "0" || (v === null && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 1024))) useMinimap.setState({ open: false });
     } catch {}
   }, []);
 
@@ -142,32 +155,15 @@ export function Minimap() {
     return () => cancelAnimationFrame(raf);
   }, [open]);
 
-  const toggle = (v: boolean) => {
-    setOpen(v);
-    try {
-      localStorage.setItem("ov:minimap", v ? "1" : "0");
-    } catch {}
-  };
-
-  if (!open)
-    return (
-      <button
-        onClick={() => toggle(true)}
-        title="Show minimap"
-        className={cn(
-          "pointer-events-auto absolute right-3 z-20 grid place-items-center rounded-xl border border-panel/70 bg-panel/90 text-slate-600 shadow-lg backdrop-blur hover:bg-slate-100",
-          touch ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))] h-11 w-11" : "bottom-16 h-10 w-10",
-        )}
-      >
-        <MapIcon className="h-4 w-4" />
-      </button>
-    );
+  // folded: the map button in the bottom-right navigation stack brings it back
+  if (!open) return null;
 
   return (
     <div
       className={cn(
-        "ov-hudglass anim-up pointer-events-auto absolute right-3 z-20 hidden rounded-2xl border border-panel/70 bg-panel/90 p-2 shadow-lg backdrop-blur sm:block",
-        touch ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]" : "bottom-16",
+        // sits just left of the navigation stack, bottom-aligned with it
+        "ov-hudglass anim-up pointer-events-auto absolute z-20 hidden rounded-2xl border border-panel/70 bg-panel/90 p-2 shadow-lg backdrop-blur sm:block",
+        touch ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-[4.5rem]" : "bottom-3 right-[4.25rem]",
       )}
     >
       <div className="mb-1 flex items-center justify-between px-0.5">

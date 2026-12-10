@@ -15,8 +15,8 @@ const STYLE_HINT: Record<Style, string> = {
   ambient: "Slow pads, no drums",
 };
 
-/** Top-bar music button + player. */
-export function MusicPlayer() {
+/** Music button + player; the player opens above the button when it sits in the bottom dock. */
+export function MusicPlayer({ placement = "down" }: { placement?: "up" | "down" }) {
   const m = useMusic();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function MusicPlayer() {
         <span className="hidden max-w-[9rem] truncate xl:inline">{m.playing ? nowLabel : "Music"}</span>
       </Button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-2xl border border-slate-200 bg-panel p-3 text-slate-800 shadow-2xl">
+        <div className={cn("absolute right-0 z-50 w-80 rounded-2xl border border-slate-200 bg-panel p-3 text-slate-800 shadow-2xl", placement === "up" ? "bottom-full mb-2" : "top-full mt-2")}>
           {/* now playing */}
           <div className="flex items-center gap-3">
             <button

@@ -20,7 +20,6 @@ import { StandupPanel, VisitCard } from "@/components/hud/StandupPanel";
 import { EventCamBar } from "@/components/office/Insights";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { useSimBridge } from "@/lib/office/useSimBridge";
@@ -236,19 +235,15 @@ export default function OfficeApp() {
       </div>
     );
 
-  const authLabel = supabaseConfigured ? (
-    <Button
-      variant="ghost"
-      size="icon"
-      title={email ? `Signed in as ${email} — sign out` : "Sign out"}
-      onClick={async () => {
-        await getSupabase()?.auth.signOut();
-        router.replace("/login");
-      }}
-    >
-      <LogOut />
-    </Button>
-  ) : null;
+  const account = supabaseConfigured
+    ? {
+        email,
+        onSignOut: async () => {
+          await getSupabase()?.auth.signOut();
+          router.replace("/login");
+        },
+      }
+    : undefined;
 
   const dialogs = (
     <>
@@ -303,7 +298,7 @@ export default function OfficeApp() {
       <EventCamBar />
       <VisitCard />
       <div className={photo || tour || tv || replaying || showing ? "hidden" : "pointer-events-none absolute inset-0"}>
-        <TopBar authLabel={authLabel} />
+        <TopBar account={account} />
         <Toolbar />
         <NotificationsPanel />
         {selected && <EmployeePanel />}
