@@ -543,14 +543,12 @@ function ViewMenu({ touch }: { touch: boolean }) {
           >
             <History /> {t("Replay today")}
           </button>
-          <div className="flex gap-1">
-            <button role="menuitem" className={cn(row, "flex-1")} onClick={() => camera({ kind: "rotate", dir: -1 })}>
-              <RotateCcw /> {t("Rotate")} {hint("Q")}
-            </button>
-            <button role="menuitem" className={cn(row, "flex-1")} onClick={() => camera({ kind: "rotate", dir: 1 })}>
-              <RotateCw /> {t("Rotate")} {hint("E")}
-            </button>
-          </div>
+          <button role="menuitem" className={row} onClick={() => camera({ kind: "rotate", dir: -1 })}>
+            <RotateCcw /> {t("Rotate left")} {hint("Q")}
+          </button>
+          <button role="menuitem" className={row} onClick={() => camera({ kind: "rotate", dir: 1 })}>
+            <RotateCw /> {t("Rotate right")} {hint("E")}
+          </button>
           <button role="menuitem" className={row} onClick={close(() => camera({ kind: "save" }))}>
             <Pin /> {t("Save this view as my start view")}
           </button>

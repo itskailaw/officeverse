@@ -149,6 +149,27 @@ const D: Dict = {
   Evening: ["Petang", "傍晚"],
   Night: ["Malam", "夜晚"],
   Walls: ["Dinding", "墙壁"],
+  // ── bottom dock / View menu / account menu ──
+  Work: ["Kerja", "工作区"],
+  Fun: ["Rekreasi", "休闲区"],
+  Walk: ["Jalan", "漫步"],
+  "Exit walk": ["Keluar jalan", "退出漫步"],
+  Tour: ["Lawatan", "导览"],
+  View: ["Paparan", "视图"],
+  Camera: ["Kamera", "镜头"],
+  Lighting: ["Pencahayaan", "灯光"],
+  "Hologram charts": ["Carta hologram", "全息图表"],
+  "Photo mode": ["Mod foto", "拍照模式"],
+  "TV mode": ["Mod TV", "电视模式"],
+  "Replay today": ["Ulang tayang hari ini", "回放今天"],
+  "Rotate left": ["Putar ke kiri", "向左旋转"],
+  "Rotate right": ["Putar ke kanan", "向右旋转"],
+  "Save this view as my start view": ["Simpan paparan ini sebagai paparan mula", "将此视角设为起始视角"],
+  "Use the default start view": ["Guna paparan mula lalai", "使用默认起始视角"],
+  "Search or jump to…": ["Cari atau pergi ke…", "搜索或跳转到…"],
+  "Sign out": ["Log keluar", "退出登录"],
+  "Signed in as": ["Log masuk sebagai", "登录身份："],
+  "System health needs a look": ["Kesihatan sistem perlu disemak", "系统状态需要检查"],
 };
 
 const IDX: Record<Exclude<Lang, "en">, 0 | 1> = { ms: 0, zh: 1 };
