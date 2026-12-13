@@ -7,7 +7,7 @@ import { shipLazada, shipShopee } from "@/lib/integrations/fulfil";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Arrange drop-off for the orders the owner selected. */
 export async function POST(req: Request) {
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     const m = await getMembership();
     requireRole(m, ["owner"]);
     const body = (await req.json().catch(() => null)) as { platform?: string; orderIds?: unknown } | null;
-    const ids = Array.isArray(body?.orderIds) ? body!.orderIds.map(String).filter((x) => /^[\w-]{4,40}$/.test(x)).slice(0, 30) : [];
+    const ids = Array.isArray(body?.orderIds) ? body!.orderIds.map(String).filter((x) => /^[\w-]{4,40}$/.test(x)).slice(0, 50) : [];
     if (!ids.length) throw new HttpError(400, "Pick at least one order.");
     const results = body?.platform === "shopee" ? await shipShopee(m.workspaceId, ids) : body?.platform === "lazada" ? await shipLazada(m.workspaceId, ids) : null;
     if (!results) throw new HttpError(400, "Unknown platform.");

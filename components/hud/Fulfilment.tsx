@@ -693,13 +693,18 @@ export function Fulfilment() {
     for (const p of ["shopee", "lazada"] as Plat[]) {
       const ids = chosen.filter((o) => o.platform === p).map((o) => o.id);
       if (!ids.length) continue;
-      try {
-        const r = await fetch("/api/fulfil/ship", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: p, orderIds: ids }) });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error ?? `Request failed (${r.status})`);
-        for (const x of j.results as { orderId: string; ok: boolean; message: string }[]) res[`${p}:${x.orderId}`] = x;
-      } catch (e) {
-        for (const id of ids) res[`${p}:${id}`] = { ok: false, message: e instanceof Error ? e.message : String(e) };
+      // any number of orders: sent 25 at a time so each request finishes well within the time limit
+      for (let i = 0; i < ids.length; i += 25) {
+        const part = ids.slice(i, i + 25);
+        try {
+          const r = await fetch("/api/fulfil/ship", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: p, orderIds: part }) });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error ?? `Request failed (${r.status})`);
+          for (const x of j.results as { orderId: string; ok: boolean; message: string }[]) res[`${p}:${x.orderId}`] = x;
+          for (const id of part) res[`${p}:${id}`] ??= { ok: false, message: "No answer for this order — try again" };
+        } catch (e) {
+          for (const id of part) res[`${p}:${id}`] = { ok: false, message: e instanceof Error ? e.message : String(e) };
+        }
       }
     }
     setResults(res);

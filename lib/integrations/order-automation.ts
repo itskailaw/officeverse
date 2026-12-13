@@ -61,12 +61,12 @@ export async function runOrderAutomation(ws: string, source: "push" | "schedule"
         .eq("platform", p)
         .in("status", [...STATUS[p].toProcess])
         .order("ordered_at", { ascending: true })
-        .limit(40);
+        .limit(100);
       // each order is tried once automatically; failures are left for the CEO.
       // The "tried" list lives on the store connection (order rows are rewritten on every sync).
       const conn = rows.find((r) => r.provider === p)!;
       const tried = new Set(((conn.last_sync_summary as { autoTried?: string[] } | null)?.autoTried ?? []) as string[]);
-      const todo = (data ?? []).filter((o) => !tried.has(o.external_order_id as string)).slice(0, 20);
+      const todo = (data ?? []).filter((o) => !tried.has(o.external_order_id as string)).slice(0, 50);
       seen[p] = { waiting: (data ?? []).length, tried: todo.length, arranged: 0, failed: 0 };
       if (!todo.length) continue;
       const ids = todo.map((o) => o.external_order_id as string);

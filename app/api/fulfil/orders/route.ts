@@ -23,7 +23,7 @@ export async function GET() {
       .eq("workspace_id", m.workspaceId)
       .in("status", [...toProcess, ...toShip])
       .order("ship_by", { ascending: true, nullsFirst: false })
-      .limit(300);
+      .limit(1000);
     if (error) throw new Error(error.message);
     const orders = (data ?? [])
       .filter((o) => (o.platform === "shopee" ? STATUS.shopee : STATUS.lazada) && (STATUS[o.platform as "shopee" | "lazada"].toProcess.has(o.status) || STATUS[o.platform as "shopee" | "lazada"].awaitingPickup.has(o.status)))
