@@ -8,7 +8,8 @@ import type { Paper } from "@/lib/integrations/label-paper";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+// more than 50 orders are fetched in batches, so allow the time for two or three rounds
+export const maxDuration = 300;
 
 const valid = (x: unknown) => /^[\w-]{4,40}$/.test(String(x));
 const seqHeader = (s: PrintedLabel[]) => encodeURIComponent(JSON.stringify(s.map((x) => [x.platform === "shopee" ? "s" : "l", x.id, x.tracking])));
@@ -35,7 +36,7 @@ export async function POST(req: Request) {
     const b = await buildLabels(m.workspaceId, orders, paper);
     const headers: Record<string, string> = {
       "Cache-Control": "no-store",
-      "X-OV-Problems": encodeURIComponent(JSON.stringify(b.problems.slice(0, 20))),
+      "X-OV-Problems": encodeURIComponent(JSON.stringify(b.problems.slice(0, 40))),
     };
     if (!b.pdf && b.html) {
       // only a web-page label (some Lazada channels): print it as it comes

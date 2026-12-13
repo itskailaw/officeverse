@@ -32,21 +32,29 @@ export async function buildLabels(ws: string, orders: { platform: Plat; id: stri
   const sequence: PrintedLabel[] = [];
   let html: LabelBundle["html"] = null;
   for (const p of plats) {
-    const ids = orders.filter((o) => o.platform === p).map((o) => o.id).slice(0, 50);
-    let res: LabelResult;
-    try {
-      res = p === "shopee" ? await labelsShopee(ws, ids) : await labelsLazada(ws, ids);
-    } catch (e) {
-      if (plats.length === 1) throw e;
-      problems.push(`${p === "shopee" ? "Shopee" : "Lazada"}: ${labelErrText(e)}`);
-      continue;
-    }
-    problems.push(...res.problems);
-    const seq = (res.sequence ?? ids.map((id) => ({ id, tracking: null }))).map((x) => ({ platform: p, ...x }));
-    if (res.kind === "html") html = { platform: p, doc: res.pdf, sequence: seq };
-    else {
-      pdfs.push(await fitToPaper(res.pdf, paper as Paper).catch(() => res.pdf));
-      sequence.push(...seq);
+    // each label request takes a limited number of orders (Shopee 50, Lazada 20): ask in batches
+    const size = p === "shopee" ? 50 : 20;
+    const all = orders.filter((o) => o.platform === p).map((o) => o.id);
+    for (let i = 0; i < all.length; i += size) {
+      const ids = all.slice(i, i + size);
+      let res: LabelResult;
+      try {
+        res = p === "shopee" ? await labelsShopee(ws, ids) : await labelsLazada(ws, ids);
+      } catch (e) {
+        if (plats.length === 1 && all.length <= size) throw e;
+        problems.push(`${p === "shopee" ? "Shopee" : "Lazada"}: ${labelErrText(e)}`);
+        continue;
+      }
+      problems.push(...res.problems);
+      const seq = (res.sequence ?? ids.map((id) => ({ id, tracking: null }))).map((x) => ({ platform: p, ...x }));
+      if (res.kind === "html") {
+        // web-page labels can't be merged: the first batch prints, later ones are flagged to print again
+        if (!html) html = { platform: p, doc: res.pdf, sequence: seq };
+        else problems.push(...ids.map((id) => `${id}: print this one on its own (too many web-page labels for one print)`));
+      } else {
+        pdfs.push(await fitToPaper(res.pdf, paper as Paper).catch(() => res.pdf));
+        sequence.push(...seq);
+      }
     }
   }
   if (!pdfs.length && !html) throw new HttpError(502, problems.join(" · ") || "No labels came back.");
