@@ -35,6 +35,7 @@ import {
   Footprints,
   History,
   LogOut,
+  Power,
   Map as MapIcon,
   PinOff,
   Rotate3d,
@@ -45,6 +46,9 @@ import {
 } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
+import { askConfirm } from "@/lib/confirm";
+import { createPortal } from "react-dom";
+import { stopSpeaking } from "@/lib/hooks/useVoice";
 import { MusicPlayer } from "./MusicPlayer";
 import { useHealthPolling } from "./SystemHealth";
 import { useTouchLayout } from "@/lib/hooks/useTouchLayout";
@@ -179,8 +183,68 @@ export function TopBar({ account }: { account?: Account }) {
           </Button>
         )}
         <AccountMenu account={account} health={health} />
+        <ExitButton account={account} />
       </div>
     </header>
+  );
+}
+
+/** Exit in the corner: asks first, lets the last changes save, then signs out (or closes the office in local mode). */
+function ExitButton({ account }: { account?: Account }) {
+  const { t } = useT();
+  const [bye, setBye] = useState<"leaving" | "gone" | null>(null);
+  const leave = async () => {
+    const ok = await askConfirm({
+      title: t("Leave OfficeVerse?"),
+      message: account
+        ? t("Your work is saved. You'll be signed out on this device and sign in again next time.")
+        : t("Your work is saved in this browser. The office closes until you come back."),
+      confirmLabel: account ? t("Sign out & exit") : t("Exit"),
+      danger: true,
+    });
+    if (!ok) return;
+    setBye("leaving");
+    stopSpeaking();
+    useUI.getState().set({ dialog: null, tv: false, firstPerson: false, tour: false, callWith: null });
+    // the cloud save runs ~0.7 s after the last change: give it time to finish
+    await new Promise((r) => setTimeout(r, 1200));
+    if (account) account.onSignOut();
+    else setBye("gone");
+  };
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => void leave()}
+        title={t("Exit OfficeVerse")}
+        aria-label={t("Exit OfficeVerse")}
+        className="ml-0.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+      >
+        <Power />
+        <span className="hidden 2xl:inline">{t("Exit")}</span>
+      </Button>
+      {bye &&
+        createPortal(
+        <div className="fixed inset-0 z-[90] grid place-items-center bg-[#020617]/85 p-6 text-center text-white backdrop-blur-md">
+          <div className="ov-rise">
+            <div className="text-4xl">👋</div>
+            <div className="mt-3 text-xl font-bold">{bye === "leaving" ? t("Saving and signing out…") : t("See you soon!")}</div>
+            {bye === "gone" ? (
+              <>
+                <p className="mt-1 text-sm text-slate-300">{t("You can close this tab now.")}</p>
+                <Button className="mt-5" onClick={() => setBye(null)}>
+                  {t("Back to the office")}
+                </Button>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-slate-300">{t("Your work is saved.")}</p>
+            )}
+          </div>
+        </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
