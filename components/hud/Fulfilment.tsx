@@ -140,7 +140,7 @@ function writeJSON(k: string, v: unknown) {
 }
 
 /** Tick-off list that follows the printed airway bills top to bottom. */
-function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void }) {
+function PackingList({ packing, onBack, onPrintMissing, busy }: { packing: Packing; onBack: () => void; onPrintMissing?: () => void; busy?: boolean }) {
   const stock = useOffice((s) => s.settings.stock);
   const names = useMemo(() => packNames(stock), [stock]);
   const [packed, setPacked] = useState<Set<string>>(() => new Set(readJSON<string[]>(PACKED_KEY, [])));
@@ -227,8 +227,20 @@ function PackingList({ packing, onBack }: { packing: Packing; onBack: () => void
         })}
         {!!packing.missing?.length && (
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
-            <div className="text-xs font-semibold text-red-800">
-              No airway bill yet ({packing.missing.length}) — these aren&apos;t in your printed labels; print them before packing
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex-1 text-xs font-semibold text-red-800">
+                No airway bill yet ({packing.missing.length}) — these aren&apos;t in your printed labels; print them before packing
+              </div>
+              {onPrintMissing && (
+                <button
+                  type="button"
+                  onClick={onPrintMissing}
+                  disabled={busy}
+                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {busy ? "Printing…" : `Print these ${packing.missing.length}`}
+                </button>
+              )}
             </div>
             {packing.missing.map((m) => (
               <div key={`${m.platform}:${m.id}`} className="mt-2 text-xs">
@@ -776,7 +788,12 @@ export function Fulfilment() {
         items: orders?.find((o) => o.platform === t.platform && o.id === t.id)?.items ?? [],
       }));
     if (rows.length || missing.length) {
-      const p: Packing = { at: new Date().toISOString(), rows, separate: separate ?? null, missing };
+      // printing only some parcels (e.g. the few that had no label) adds them to the list instead of replacing it
+      const asked = new Set(targets.map((t) => `${t.platform}:${t.id}`));
+      const prev = readJSON<Packing | null>(PACK_KEY, null);
+      const keepRows = (prev?.rows ?? []).filter((r) => !asked.has(`${r.platform}:${r.id}`));
+      const keepMissing = (prev?.missing ?? []).filter((m) => !asked.has(`${m.platform}:${m.id}`));
+      const p: Packing = { at: new Date().toISOString(), rows: [...keepRows, ...rows], separate: separate ?? prev?.separate ?? null, missing: [...keepMissing, ...missing] };
       setPacking(p);
       writeJSON(PACK_KEY, p);
       setShowPacking(true);
@@ -797,7 +814,12 @@ export function Fulfilment() {
           <p className="p-6 text-sm text-slate-600">Only the workspace owner can arrange shipments and print labels.</p>
         ) : (
           showPacking && fullPacking ? (
-          <PackingList packing={fullPacking} onBack={() => setShowPacking(false)} />
+          <PackingList
+            packing={fullPacking}
+            onBack={() => setShowPacking(false)}
+            busy={busy !== null}
+            onPrintMissing={() => void printFor((fullPacking.missing ?? []).map((m) => ({ platform: m.platform, id: m.id })))}
+          />
           ) : (
           <div className="flex h-full min-h-0 flex-col">
             <AutoArrangeBar />
