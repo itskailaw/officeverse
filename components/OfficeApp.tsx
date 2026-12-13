@@ -4,6 +4,7 @@ import { BriefingShowOverlay, useShow } from "@/components/hud/BriefingShow";
 import { ReplayBar, useReplay, useReplayRecorder } from "@/components/office/Replay";
 import { useAchievements } from "@/lib/hooks/useAchievements";
 import { VideoCall } from "@/components/hud/VideoCall";
+import { WakeWord } from "./hud/WakeWord";
 import { TvOverlay } from "@/components/office/TvMode";
 import { useAmbienceFeed } from "@/lib/hooks/useAmbienceFeed";
 import { useSeasonAttr } from "@/lib/hooks/useSeason";
@@ -266,6 +267,7 @@ export default function OfficeApp() {
       <Toasts />
       <ConfirmHost />
       <VideoCall />
+      <WakeWord />
     </>
   );
 

@@ -260,6 +260,8 @@ export interface OfficeSettings {
   pet?: { kind: "cat" | "dog" | "rabbit" | "none"; name?: string };
   /** festive colours and an ornament on the interface while decorations are up (default on) */
   seasonalUI?: boolean;
+  /** "Hey Office" wake word: listen while the office is open */
+  wakeWord?: boolean;
   /** what the CEO has done in OfficeVerse (for achievements) */
   ceoStats?: import("../office/achievements.ts").CeoStats;
   /** unlocked achievement ids */

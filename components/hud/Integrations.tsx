@@ -9,6 +9,7 @@ import { supabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn, timeAgo } from "@/lib/utils";
+import { VoiceCard } from "./VoiceCard";
 
 function Check({ ok, label, hint }: { ok: boolean; label: string; hint: string }) {
   return (
@@ -193,6 +194,7 @@ export function IntegrationsPanel() {
       <MarketplaceCard provider="shopee" status={status} />
       <MarketplaceCard provider="lazada" status={status} />
       <TelegramCard status={status} />
+      <VoiceCard owner={status.role === "owner"} />
       <p className="text-[11px] text-slate-500">
         OfficeVerse syncs automatically when you open the office (if the last sync is older than 15 minutes) and once a day overnight.
       </p>

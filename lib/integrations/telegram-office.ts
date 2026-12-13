@@ -259,3 +259,39 @@ export async function decideFromTelegram(ws: string, approvalId: string, approve
   if (!data?.length) return { ok: false, text: "Already decided (or no longer pending)." };
   return { ok: true, text: approve ? "✅ Approved" : "❌ Rejected", summary: data[0].summary as string };
 }
+
+/**
+ * Ask the office from somewhere outside the app (Siri): the right AI employee answers in a few
+ * short spoken sentences, and the exchange shows in the app's chat like any other.
+ */
+export async function askStaffByVoice(ws: string, text: string): Promise<{ name: string; reply: string }> {
+  if (!aiConfigured()) return { name: "OfficeVerse", reply: "The AI engine isn't set up yet, so your staff can't answer by voice." };
+  const office = await loadOffice(ws);
+  if (!office.employees.length) return { name: "OfficeVerse", reply: "Open OfficeVerse once so your team is saved, then ask me again." };
+  const fallback = office.employees.find((e) => e.id === "emp-ea") ?? office.employees[0];
+  const pick = pickRecipient(text, office.employees, fallback.id);
+  const emp = office.employees.find((e) => e.id === pick.id)!;
+  const sb = getAdminSupabase();
+  const { data: hist } = await sb.from("chat_messages").select("role, content").eq("workspace_id", ws).eq("employee_id", emp.id).order("created_at", { ascending: false }).limit(8);
+  const history = ((hist ?? []) as { role: "ceo" | "employee"; content: string }[]).reverse();
+  const { data: lay } = await sb.from("office_layouts").select("settings").eq("workspace_id", ws).maybeSingle();
+  const context = {
+    ...office.context,
+    live: (await liveSummary(sb, ws, { serviceRole: true }).catch(() => null)) as unknown as Record<string, unknown> | null,
+    automation: automationFrom(lay?.settings as Record<string, unknown> | null, true),
+  };
+  const r = await chat({
+    employee: office.brief(emp),
+    context,
+    history,
+    message: pick.message,
+    situation:
+      "The CEO is asking you out loud through Siri and will HEAR your reply, not read it. Answer in one to three short spoken sentences (under 60 words). No markdown, lists, tables, links or emoji. Say amounts like 'RM 1,250'. Don't offer actions that need buttons; if something needs a decision, say it's waiting in OfficeVerse.",
+  });
+  const t = Date.now();
+  await sb.from("chat_messages").insert([
+    { workspace_id: ws, id: `siri-${t}-c`, employee_id: emp.id, role: "ceo", content: `🎙️ ${pick.message}`.slice(0, 20000), created_at: new Date(t).toISOString() },
+    { workspace_id: ws, id: `siri-${t}-e`, employee_id: emp.id, role: "employee", content: r.reply.slice(0, 20000), usage: r.usage, model: r.model, created_at: new Date(t + 1).toISOString() },
+  ]);
+  return { name: emp.name, reply: r.reply };
+}

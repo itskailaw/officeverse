@@ -24,7 +24,10 @@ interface Recognition {
 }
 type RecognitionCtor = new () => Recognition;
 
-const ctor = (): RecognitionCtor | null => {
+export type { Recognition, RecognitionEvent };
+
+/** The browser's speech recogniser (Chrome / Edge / Safari), or null. */
+export const ctor = (): RecognitionCtor | null => {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;

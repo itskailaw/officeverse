@@ -316,6 +316,12 @@ export function SettingsDialog() {
               onChange={(v) => s.updateSettings({ festiveOutfits: v })}
             />
             <Toggle
+              label="“Hey Office” voice commands"
+              hint="While the office is open, say “Hey Office, …” to open screens, ask for today's numbers or talk to staff. Siri setup: Integrations tab."
+              checked={!!st.wakeWord}
+              onChange={(v) => s.updateSettings({ wakeWord: v })}
+            />
+            <Toggle
               label="Seasonal interface"
               hint="The top bar and windows pick up festive colours (CNY, Raya, Deepavali, Merdeka, Christmas) while decorations are up."
               checked={st.seasonalUI ?? true}
