@@ -47,7 +47,7 @@ export function StatusBadge({ status }: { status: keyof typeof STATUS_META }) {
 
 export { TaskRow } from "./AIWork";
 
-export function EmployeePanel() {
+export function EmployeePanel({ lite = false }: { lite?: boolean } = {}) {
   const id = useUI((s) => s.selectedEmployeeId);
   const set = useUI((s) => s.set);
   const toast = useUI((s) => s.toast);
@@ -83,14 +83,20 @@ export function EmployeePanel() {
   const needsAck = emp.status === "error" || emp.status === "waiting_data" || emp.status === "task_completed";
 
   return (
-    <aside className="anim-panel pointer-events-auto absolute bottom-3 right-3 top-[68px] z-30 flex w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-panel/95 shadow-2xl backdrop-blur">
+    <aside
+      className={
+        lite
+          ? "anim-panel pointer-events-auto absolute inset-0 z-30 flex flex-col overflow-hidden bg-panel pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]"
+          : "anim-panel pointer-events-auto absolute bottom-3 right-3 top-[68px] z-30 flex w-[min(400px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-panel/95 shadow-2xl backdrop-blur"
+      }
+    >
       <div
         className="relative border-b border-slate-100 p-4"
         style={{ backgroundImage: `linear-gradient(135deg, ${accent}33 0%, ${accent}10 45%, transparent 75%)` }}
       >
         <div className="absolute inset-x-0 top-0 h-1" style={{ background: accent }} />
-        <button className="absolute right-3 top-3 rounded-md p-1 text-slate-400 hover:bg-slate-100" onClick={() => set({ selectedEmployeeId: null })} aria-label="Close">
-          <X className="h-4 w-4" />
+        <button className={lite ? "absolute right-2 top-2 rounded-full p-2.5 text-slate-400 active:bg-slate-100" : "absolute right-3 top-3 rounded-md p-1 text-slate-400 hover:bg-slate-100"} onClick={() => set({ selectedEmployeeId: null })} aria-label="Close">
+          <X className={lite ? "h-5 w-5" : "h-4 w-4"} />
         </button>
         <div className="flex items-center gap-3">
           <ProfilePhoto empId={emp.id} name={emp.name} appearance={emp.appearance} ring={accent} />
@@ -109,6 +115,15 @@ export function EmployeePanel() {
             </div>
           </div>
         </div>
+{lite ? (
+          <button
+            onClick={() => useUI.getState().set({ callWith: emp.id })}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 py-2.5 text-sm font-semibold text-white active:bg-sky-700"
+          >
+            <Video className="h-4 w-4" /> Video call
+          </button>
+        ) : (
+          <>
         <div className="mt-3 grid grid-cols-5 gap-1.5">
           <QuickAction icon={<Video />} label="Call" onClick={() => useUI.getState().set({ callWith: emp.id })} />
           <QuickAction icon={<Footprints />} label="Visit" onClick={() => sim.visit(CEO_ID, emp.id)} />
@@ -134,6 +149,8 @@ export function EmployeePanel() {
         <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
           <Hand className="h-3 w-3" /> Tip: press and drag an employee to pick them up. Drop on a free desk to reassign it.
         </p>
+          </>
+        )}
       </div>
 
       {needsAck && (

@@ -678,7 +678,7 @@ export function Toasts() {
   const list = toasts.slice(-4).reverse(); // newest on top
   return (
     <div
-      className="pointer-events-none fixed right-3 top-[72px] z-[60] w-[min(380px,calc(100vw-1.5rem))]"
+      className="pointer-events-none fixed right-3 top-[calc(72px+env(safe-area-inset-top))] z-[60] w-[min(380px,calc(100vw-1.5rem))]"
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
       aria-live="polite"

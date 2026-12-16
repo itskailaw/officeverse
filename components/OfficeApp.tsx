@@ -48,7 +48,7 @@ import { ExecutiveDashboard } from "./hud/ExecutiveDashboard";
 import { EmployeeEditor } from "./hud/EmployeeEditor";
 import { MeetingCallDialog, MeetingPanel } from "./hud/Meeting";
 import { SettingsDialog } from "./hud/SettingsDialog";
-import { MobileDashboard } from "./hud/MobileDashboard";
+import { LiteApp } from "./hud/lite/LiteApp";
 import { ConfirmHost } from "./hud/ConfirmHost";
 
 const OfficeScene = dynamic(() => import("./office/OfficeScene"), {
@@ -275,10 +275,10 @@ export default function OfficeApp() {
     return (
       <>
         {!gl && <div className="bg-amber-100 px-4 py-2 text-center text-xs text-amber-900">WebGL is unavailable in this browser — showing the dashboard view.</div>}
-        <MobileDashboard onOpen3D={() => (gl ? window.dispatchEvent(new CustomEvent("ov:lite", { detail: false })) : undefined)} />
+        <LiteApp account={account} onOpen3D={() => (gl ? window.dispatchEvent(new CustomEvent("ov:lite", { detail: false })) : undefined)} />
         {selected && (
           <div className="fixed inset-0 z-40">
-            <EmployeePanel />
+            <EmployeePanel lite />
           </div>
         )}
         {dialogs}

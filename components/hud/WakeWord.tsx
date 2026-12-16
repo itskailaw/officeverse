@@ -8,18 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, X } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
-import { useLive } from "@/lib/integrations/client";
-import { useMusic } from "@/lib/audio/music";
-import { ctor, primeSpeech, speak, speakable, stopSpeaking, type Recognition } from "@/lib/hooks/useVoice";
-import { afterWake, SAYS, voiceCommand, type VoiceCmd } from "@/lib/office/voice-commands";
-import { quickAnswer } from "@/lib/office/voice-quick";
-import { sendChat } from "@/lib/ai/runner";
-import { runBriefingShow } from "./BriefingShow";
-import { openReplay } from "@/components/office/Replay";
-import { openWelcome } from "./WelcomeBrief";
-import { startDance } from "@/lib/office/dance";
-import { runStandup } from "@/lib/hooks/useStaffTalk";
-import { demoEcommerce } from "@/lib/data/demo";
+import { ctor, primeSpeech, speak, stopSpeaking, type Recognition } from "@/lib/hooks/useVoice";
+import { afterWake } from "@/lib/office/voice-commands";
+import { runVoiceCommand } from "./voiceRun";
 import { cn } from "@/lib/utils";
 
 type Phase = "idle" | "awake" | "thinking" | "speaking";
@@ -66,108 +57,13 @@ export function WakeWord() {
       setTimeout(finish, Math.max(4000, text.split(" ").length * 450));
     };
 
-    const run = async (cmd: VoiceCmd, raw: string) => {
-      const ui = useUI.getState();
-      const office = useOffice.getState();
-      const close = () => ui.set({ dialog: null, tv: false, firstPerson: false, tour: false });
-      switch (cmd.kind) {
-        case "stop":
-          return setPhase("idle");
-        case "open": {
-          const t = cmd.target;
-          if (t === "glance") openWelcome();
-          else if (t === "process" || t === "labels") ui.set({ dialog: "fulfil", fulfilStage: t === "process" ? "process" : "ship" });
-          else if (t === "approvals") ui.set({ dialog: "dashboard", dashboardTab: "approvals" });
-          else if (t === "team") ui.set({ dialog: "dashboard", dashboardTab: "team" });
-          else if (t === "dashboard") ui.set({ dialog: "dashboard", dashboardTab: "overview" });
-          else ui.set({ dialog: t });
-          return reply(SAYS[t]);
-        }
-        case "close":
-          close();
-          return reply(SAYS.close);
-        case "home":
-          close();
-          ui.camera({ kind: "reset" });
-          return reply(SAYS.home);
-        case "tv":
-          ui.set({ dialog: null, tv: true });
-          return reply(SAYS.tv);
-        case "show":
-          ui.set({ dialog: null });
-          void runBriefingShow();
-          return;
-        case "standup":
-          ui.set({ dialog: null });
-          void runStandup();
-          return reply(SAYS.standup);
-        case "walk":
-          ui.set({ dialog: null, firstPerson: true });
-          return reply(SAYS.walk);
-        case "tour":
-          ui.set({ dialog: null, tour: true });
-          return reply(SAYS.tour);
-        case "replay":
-          ui.set({ dialog: null });
-          return reply(openReplay() ? SAYS.replay : "Nothing to replay yet today.");
-        case "holo":
-          ui.set({ holo: !ui.holo });
-          return reply(SAYS.holo);
-        case "dance":
-          startDance();
-          return reply(SAYS.dance);
-        case "music":
-          void useMusic.getState().toggle();
-          return;
-        case "light":
-          office.updateSettings({ lighting: cmd.mode });
-          return reply(SAYS[cmd.mode]);
-        case "call":
-          ui.set({ dialog: null, callWith: cmd.id });
-          return;
-        case "numbers": {
-          const s = useLive.getState().summary;
-          const e = !s && office.settings.demoMode ? demoEcommerce() : null;
-          const a = quickAnswer(cmd.text, {
-            today: s?.today ?? (e ? { revenue: e.today.shopee + e.today.lazada, orders: 0 } : null),
-            yesterday: s?.yesterday ?? null,
-            monthToDate: s?.monthToDate ?? (e ? { revenue: e.mtd, orders: 0 } : null),
-            target: office.settings.salesTarget ?? null,
-            toPack: s?.toPack ?? (e ? { readyToShip: e.parcels.shopee, processed: e.parcels.lazada, urgent: 0 } : null),
-            adsBalance: s?.ads.shopee?.balance ?? null,
-            approvals: office.approvals.filter((x) => x.status === "pending").length,
-          });
-          if (a) return reply(a);
-          return run({ kind: "ask", id: null, text: raw }, raw);
-        }
-        case "ask": {
-          const emp = office.employees.find((x) => x.id === (cmd.id ?? "emp-ea") && x.active) ?? office.employees.find((x) => x.active);
-          if (!emp) return reply("Nobody's in the office right now.");
-          setPhase("thinking");
-          office.addChatMessage({ employeeId: emp.id, role: "ceo", content: `🎙️ ${cmd.text}` });
-          try {
-            const r = await sendChat(
-              emp.id,
-              cmd.text,
-              "The CEO asked you out loud ('Hey Office') and will HEAR your reply. Answer in one to three short spoken sentences, under 60 words. No markdown, lists, tables or emoji.",
-            );
-            useOffice.getState().addChatMessage({ employeeId: emp.id, role: "employee", content: r });
-            return reply(speakable(r), { female: emp.gender === "female" });
-          } catch {
-            return reply("Sorry, I couldn't get an answer just now.");
-          }
-        }
-      }
-    };
-
     const handle = async (command: string) => {
       if (busy.current) return;
       busy.current = true;
       armedUntil.current = 0;
       setHeard(command);
       try {
-        const staff = useOffice.getState().employees.filter((e) => e.active).map((e) => ({ id: e.id, name: e.name }));
-        await run(voiceCommand(command, staff), command);
+        await runVoiceCommand(command, { say: reply, thinking: () => setPhase("thinking"), idle: () => setPhase("idle"), has3D: true });
       } finally {
         busy.current = false;
       }
