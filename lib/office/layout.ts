@@ -124,12 +124,12 @@ const f = (id: string, type: FurnitureItem["type"], roomId: string, x: number, z
 });
 
 export const FURNITURE: FurnitureItem[] = [
-  // ── CEO suite (walnut & brass, Mamba corner, next to your parking bay) ──
+  // ── CEO suite (walnut & brass, trophy corner, next to your parking bay) ──
   f("ceo-rug", "rug", "ceo", 45, 4, 0, { size: [4.6, 3.4] }),
   f("ceo-desk", "exec_desk", "ceo", 45, 3.6, 0),
-  f("ceo-jersey-8", "jersey_frame", "ceo", 41.6, 0.12, 0, { color: "8" }),
-  f("ceo-trophies", "kobe_cabinet", "ceo", 45, 0.4, 0, { size: [3.4, 0.6], label: "Rest at the end, not in the middle." }),
-  f("ceo-jersey-24", "jersey_frame", "ceo", 48.4, 0.12, 0, { color: "24" }),
+  f("ceo-jersey-8", "jersey_frame", "ceo", 41.6, 0.12, 0, { color: "1" }),
+  f("ceo-trophies", "showcase_cabinet", "ceo", 45, 0.4, 0, { size: [3.4, 0.6], label: "Small steps, every day." }),
+  f("ceo-jersey-24", "jersey_frame", "ceo", 48.4, 0.12, 0, { color: "10" }),
   f("ceo-screen", "perf_screen", "ceo", 51.65, 3, -HALF),
   f("ceo-sneakers", "sneaker_wall", "ceo", 38.3, 7.6, HALF, { size: [3.8, 0.5] }),
   f("ceo-aquarium", "aquarium", "ceo", 38.35, 3.2, HALF, { size: [3.2, 0.6] }),
@@ -457,8 +457,20 @@ const RESIZED: { id: string; from: [number, number]; to: { x?: number; z: number
   { id: "game-court", from: [8.2, 9.6], to: { z: 22, size: [8.2, 5.8] } },
   { id: "nook-rug", from: [3, 2], to: { x: 46.3, z: 23.2, size: [2.8, 2] } },
 ];
+/** Saved pieces from the old CEO-suite tribute become the neutral trophy cabinet and team jerseys. */
+const OLD_QUOTE = "Rest at the end, not in the middle.";
+function retireTribute<T>(item: T): T {
+  const f = item as unknown as { id: string; type?: string; color?: string; label?: string };
+  if (f.type === "kobe_cabinet" || f.label === OLD_QUOTE) {
+    return { ...item, type: f.type === "kobe_cabinet" ? "showcase_cabinet" : f.type, ...(f.label === OLD_QUOTE || !f.label ? { label: "Small steps, every day." } : {}) } as T;
+  }
+  if (f.type === "jersey_frame" && (f.color === "8" || f.color === "24")) return { ...item, color: f.color === "8" ? "1" : "10" } as T;
+  return item;
+}
+
 export function applyLayoutMoves<T extends { id: string; x: number; z: number }>(furniture: T[]): T[] {
-  return furniture.filter((f) => !REMOVED.has(f.id)).map((f) => {
+  return furniture.filter((f) => !REMOVED.has(f.id)).map((item) => {
+    const f = retireTribute(item);
     const size = (f as unknown as { size?: [number, number] }).size;
     const rs = RESIZED.find((x) => x.id === f.id && size && size[0] === x.from[0] && size[1] === x.from[1]);
     if (rs) return { ...f, ...rs.to };

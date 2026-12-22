@@ -311,7 +311,7 @@ export function SettingsDialog() {
             <WeatherSetting />
             <Toggle
               label="Festive outfits"
-              hint="Baju Raya, CNY red, Deepavali and #24 jerseys on Kobe Day — automatically on the day."
+              hint="Baju Raya, CNY red and Deepavali outfits — automatically on the day."
               checked={st.festiveOutfits ?? true}
               onChange={(v) => s.updateSettings({ festiveOutfits: v })}
             />

@@ -342,7 +342,7 @@ function activityText(ag: Agent, status: EmployeeStatus | undefined, seatKind: s
   return null;
 }
 
-export type Theme = "raya" | "cny" | "deepavali" | "kobe";
+export type Theme = "raya" | "cny" | "deepavali";
 
 type Uniform = "wgs" | "marketing" | "finance" | "amare" | "artides";
 const UNIFORM_OF: Record<string, Uniform> = { "dept-wgs": "wgs", "dept-marketing": "marketing", "dept-finance": "finance", "dept-amare": "amare", "dept-artides": "artides" };
@@ -370,7 +370,7 @@ const PREVIEW_AGENT = {
   path: [], pathIdx: 0, arrival: null, glide: null, timer: 0, breakIn: 0, stuckClock: 0, lastX: 0, lastZ: 0, walkPhase: 0, lookAt: null, working: false, waveT: 0,
 } as unknown as Agent;
 
-/** Festive outfits: recolour the base look; extra pieces (songkok, sampin, sash, jersey number) are added in the model. */
+/** Festive outfits: recolour the base look; extra pieces (songkok, sampin, sash) are added in the model. */
 function themed(a: Appearance, theme: Theme | null | undefined, female: boolean): Appearance {
   if (!theme) return a;
   const pick = <T,>(list: T[]) => list[(a.skin.charCodeAt(2) + a.hair.charCodeAt(3)) % list.length];
@@ -383,28 +383,7 @@ function themed(a: Appearance, theme: Theme | null | undefined, female: boolean)
       return female ? { ...a, outfit: "dress", shirt: "#dc2626", pants: "#1f2937" } : { ...a, outfit: "polo", shirt: "#dc2626", pants: "#1f2937" };
     case "deepavali":
       return female ? { ...a, outfit: "dress", shirt: pick(["#be185d", "#7c3aed", "#ea580c"]), pants: "#1f2937" } : { ...a, outfit: "shirt", shirt: pick(["#f59e0b", "#fbbf24", "#f97316"]), pants: "#fef3c7" };
-    case "kobe":
-      return { ...a, outfit: "shirt", shirt: "#552583", pants: "#fdb927" };
   }
-}
-
-let jerseyTex: THREE.CanvasTexture | null = null;
-function jerseyNumber() {
-  if (jerseyTex || typeof document === "undefined") return jerseyTex;
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#552583";
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = "#fdb927";
-  g.font = "900 86px system-ui, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText("24", 64, 70);
-  jerseyTex = new THREE.CanvasTexture(c);
-  jerseyTex.colorSpace = THREE.SRGBColorSpace;
-  return jerseyTex;
 }
 
 /** Things people carry or wear because of their job. */
@@ -961,15 +940,6 @@ export const Character = memo(function Character(props: Props) {
               <mesh geometry={BOX} material={mat("#d4a017", { metal: 0.4 })} position={[0.02, 0.3, 0.115]} rotation={[0, 0, 0.75]} scale={[0.08, 0.52, 0.01]} />
             )}
             {theme === "cny" && <mesh geometry={BOX} material={mat("#d4a017", { metal: 0.5 })} position={[0, 0.5, 0.06]} scale={[0.2, 0.03, 0.12]} />}
-            {theme === "kobe" && (
-              <>
-                <mesh position={[0, 0.27, 0.112]} scale={[0.17, 0.17, 1]}>
-                  <planeGeometry />
-                  <meshStandardMaterial map={jerseyNumber()} roughness={0.8} />
-                </mesh>
-                <mesh geometry={BOX} material={mat("#fdb927")} position={[0, 0.49, 0.06]} scale={[0.24, 0.025, 0.14]} />
-              </>
-            )}
             {isCEO && !theme && <mesh geometry={BOX} material={mat("#d4a017", { metal: 0.8, rough: 0.2 })} position={[0, 0.34, 0.118]} scale={[0.06, 0.012, 0.006]} />}
             {uni === "wgs" && (
               <group position={[-0.09, 0.08, 0.122]}>

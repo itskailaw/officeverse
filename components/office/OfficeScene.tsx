@@ -75,7 +75,7 @@ import { ceoMonitorTexture, logoScreenTexture, meetingTexture, perfScreenTexture
 import { demoEcommerce } from "@/lib/data/demo";
 
 /** Display pieces that zoom the camera in when clicked. */
-const SHOWCASE = new Set(["sneaker_wall", "kobe_cabinet", "jersey_frame", "aquarium"]);
+const SHOWCASE = new Set(["sneaker_wall", "showcase_cabinet", "jersey_frame", "aquarium"]);
 const CENTER = new THREE.Vector3(OFFICE_W / 2, 0, OFFICE_D / 2);
 const pressedKeys = new Set<string>();
 // start view: looking in from the reception corner, road on the right, CEO suite at the back
@@ -557,7 +557,7 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
     } else if (item.type === "mini_hoop") {
       e.stopPropagation();
       shootMiniHoop();
-      ui.toast("success", ["Swish! 🏀", "Nothing but net! 🏀", "Mamba mode 🐍", "Buzzer beater! ⏱️"][Math.floor(Math.random() * 4)]);
+      ui.toast("success", ["Swish! 🏀", "Nothing but net! 🏀", "And one! 🏀", "Buzzer beater! ⏱️"][Math.floor(Math.random() * 4)]);
     } else if (SHOWCASE.has(item.type)) {
       e.stopPropagation();
       ui.set({ cameraCommand: { kind: "focus", x: item.x, z: item.z, n: Date.now() } });
@@ -653,11 +653,11 @@ function Agents() {
   const lanyardOf = (deptId: string) => departmentColor(departments.find((d) => d.id === deptId), companies);
   const chibi = useOffice((s) => s.settings.chibi ?? true);
   const festiveOn = useOffice((s) => s.settings.festiveOutfits ?? true);
-  // today's festive outfit (?theme=raya|cny|deepavali|kobe previews one)
+  // today's festive outfit (?theme=raya|cny|deepavali previews one)
   const theme = useMemo(() => {
     if (!festiveOn) return null;
     const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("theme") : null;
-    if (q === "raya" || q === "cny" || q === "deepavali" || q === "kobe") return q;
+    if (q === "raya" || q === "cny" || q === "deepavali") return q;
     return festiveTheme();
   }, [festiveOn]);
 

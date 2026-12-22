@@ -9,7 +9,6 @@ import { useFrame } from "@react-three/fiber";
 import type { FurnitureItem } from "@/lib/data/types";
 import { getSim } from "@/lib/office/runtime";
 import { useOffice } from "@/lib/store/office-store";
-import { isKobeDay } from "@/lib/office/kobeday";
 import { useWeather } from "@/lib/office/weather";
 import { WALL_HEIGHT } from "./Building";
 import { CATALOG } from "@/lib/office/catalog";
@@ -32,8 +31,8 @@ const C = ({ p, s, c, m, r }: { p: V3; s: V3; c?: string; m?: THREE.Material; r?
   <mesh geometry={CYL} position={p} scale={s} rotation={r} material={m ?? mat(c ?? "#fff")} castShadow receiveShadow />
 );
 
-const PURPLE = "#552583";
-const GOLD = "#fdb927";
+const PURPLE = "#1e3a5f"; // court colours: OfficeVerse navy & basketball orange
+const GOLD = "#f59e0b";
 
 /** How many people are actually standing/sitting at this item's spots right now
  *  (not just walking towards them — a spot is reserved as soon as someone sets off). */
@@ -51,7 +50,7 @@ function occupied(itemId: string, seats: number) {
 }
 
 // ---------------------------------------------------------------- game room
-/** Painted half-court floor (purple & gold, "24" at centre). Hoop end = local -x. */
+/** Painted half-court floor (navy & orange, "OV" at centre). Hoop end = local -x. */
 function Court({ w, d }: { w: number; d: number }) {
   const tex = useMemo(
     () =>
@@ -102,7 +101,7 @@ function Court({ w, d }: { w: number; d: number }) {
           g.font = `900 ${Math.round(1.2 * sx)}px system-ui, sans-serif`;
           g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText("24", 0, 0);
+          g.fillText("OV", 0, 0);
           g.restore();
         },
         1024,
@@ -622,7 +621,7 @@ function Printer3D({ night }: { night?: boolean }) {
   );
 }
 
-// ---------------------------------------------------------------- CEO suite: Mamba corner
+// ---------------------------------------------------------------- CEO suite: trophy corner
 const GOLD_M = () => mat("#d4a017", { metal: 0.9, rough: 0.22 });
 
 /** Height for wall-mounted items: lower them so they sit on the wall in cut-away mode. */
@@ -737,16 +736,16 @@ function SneakerWall({ w, night }: { w: number; night?: boolean }) {
   );
 }
 
-/** Framed signed jersey (wall-mounted shadow box). color = the number ("8" or "24"). */
-function JerseyFrame({ number = "24", night }: { number?: string; night?: boolean }) {
+/** Framed team jersey (wall-mounted shadow box). color = the number on it. */
+function JerseyFrame({ number = "10", night }: { number?: string; night?: boolean }) {
   const tex = useMemo(
     () =>
       makeScreenTexture(
         (g, W, H) => {
           g.fillStyle = "#111827";
           g.fillRect(0, 0, W, H);
-          const body = number === "8" ? "#fdb927" : "#552583";
-          const trim = number === "8" ? "#552583" : "#fdb927";
+          const body = number === "1" ? "#f8fafc" : "#1e3a5f";
+          const trim = number === "1" ? "#1e3a5f" : "#f59e0b";
           // jersey silhouette
           g.fillStyle = body;
           g.beginPath();
@@ -770,14 +769,6 @@ function JerseyFrame({ number = "24", night }: { number?: string; night?: boolea
           g.textAlign = "center";
           g.textBaseline = "middle";
           g.fillText(number, W * 0.5, H * 0.56);
-          // signature scribble
-          g.strokeStyle = "#f8fafc";
-          g.lineWidth = 4;
-          g.beginPath();
-          g.moveTo(W * 0.36, H * 0.8);
-          g.bezierCurveTo(W * 0.42, H * 0.7, W * 0.46, H * 0.86, W * 0.52, H * 0.76);
-          g.bezierCurveTo(W * 0.56, H * 0.7, W * 0.6, H * 0.84, W * 0.66, H * 0.74);
-          g.stroke();
         },
         384,
         448,
@@ -800,8 +791,8 @@ function JerseyFrame({ number = "24", night }: { number?: string; night?: boolea
   );
 }
 
-/** Trophy & ring cabinet: 5 championship trophies, an MVP trophy, 5 rings, a game ball, and the quote plaque. */
-function KobeCabinet({ w, quote, night }: { w: number; quote: string; night?: boolean }) {
+/** Trophy cabinet: three trophies, a silver award, a row of medals, a game ball, and a motto plaque. */
+function TrophyCabinet({ w, quote, night }: { w: number; quote: string; night?: boolean }) {
   const gold = GOLD_M();
   const plaque = useMemo(
     () =>
@@ -828,7 +819,7 @@ function KobeCabinet({ w, quote, night }: { w: number; quote: string; night?: bo
         <meshStandardMaterial map={plaque} roughness={0.5} />
       </mesh>
       {/* open-front glass cabinet: back, sides, shelf, top */}
-      <B p={[0, 1.15, -0.27]} s={[w, 1.3, 0.04]} c="#552583" />
+      <B p={[0, 1.15, -0.27]} s={[w, 1.3, 0.04]} c="#1e3a5f" />
       <B p={[-w / 2 + 0.03, 1.15, 0]} s={[0.06, 1.3, 0.56]} c="#2a1f17" />
       <B p={[w / 2 - 0.03, 1.15, 0]} s={[0.06, 1.3, 0.56]} c="#2a1f17" />
       <B p={[0, 1.2, -0.02]} s={[w - 0.1, 0.04, 0.5]} m={mat("#dbeafe", { opacity: 0.35, rough: 0.05 })} shadow={false} />
@@ -836,8 +827,8 @@ function KobeCabinet({ w, quote, night }: { w: number; quote: string; night?: bo
       <B p={[0, 0.52, 0.27]} s={[w, 0.03, 0.03]} m={gold} />
       <B p={[0, 1.15, 0.27]} s={[w - 0.1, 1.24, 0.01]} m={mat("#dbeafe", { opacity: 0.12, rough: 0.03 })} shadow={false} />
       <B p={[0, 1.77, -0.05]} s={[w - 0.2, 0.02, 0.3]} m={mat("#fde68a", { emissive: "#fde68a", ei: night ? 1.6 : 0.7 })} shadow={false} />
-      {/* 5 championship trophies (gold ball on a net-shaped body) */}
-      {[-1.2, -0.6, 0, 0.6, 1.2].map((x, i) => (
+      {/* three trophies (gold cup on a stand) */}
+      {[-0.9, 0, 0.9].map((x, i) => (
         <group key={i} position={[x * (w / 3.4), 0.5, 0]}>
           <C p={[0, 0.04, 0]} s={[0.22, 0.08, 0.22]} c="#111827" />
           <mesh position={[0, 0.3, 0]} scale={[0.11, 0.42, 0.11]} material={gold} castShadow>
@@ -846,16 +837,16 @@ function KobeCabinet({ w, quote, night }: { w: number; quote: string; night?: bo
           <mesh geometry={SPH} material={gold} position={[0, 0.58, 0]} scale={0.18} castShadow />
         </group>
       ))}
-      {/* MVP trophy on top shelf + rings tray + game ball */}
+      {/* silver award on the top shelf, a row of medals and a game ball */}
       <group position={[-w / 2 + 0.45, 1.25, 0.02]}>
         <B p={[0, 0.05, 0]} s={[0.22, 0.1, 0.16]} c="#111827" />
         <B p={[0, 0.3, 0]} s={[0.08, 0.4, 0.05]} m={mat("#e5e7eb", { metal: 0.9, rough: 0.2 })} />
         <mesh geometry={SPH} material={mat("#e5e7eb", { metal: 0.9, rough: 0.2 })} position={[0, 0.55, 0]} scale={0.12} />
       </group>
       <group position={[0, 1.22, 0.05]}>
-        <B p={[0, 0.03, 0]} s={[1.0, 0.06, 0.3]} c="#552583" />
-        {[-0.36, -0.18, 0, 0.18, 0.36].map((x, i) => (
-          <mesh key={i} geometry={TORUS} material={gold} position={[x, 0.11, 0]} rotation={[Math.PI / 2.4, 0, 0]} scale={[0.11, 0.11, 0.2]} castShadow />
+        <B p={[0, 0.03, 0]} s={[1.0, 0.06, 0.3]} c="#1e3a5f" />
+        {[-0.3, 0, 0.3].map((x, i) => (
+          <mesh key={i} geometry={SPH} material={i === 1 ? mat("#e5e7eb", { metal: 0.9, rough: 0.2 }) : gold} position={[x, 0.13, 0]} scale={[0.1, 0.1, 0.02]} castShadow />
         ))}
       </group>
       <group position={[w / 2 - 0.45, 1.25, 0.02]}>
@@ -866,7 +857,7 @@ function KobeCabinet({ w, quote, night }: { w: number; quote: string; night?: bo
   );
 }
 
-/** Court-floor lounge rug with the "24" centre circle and a ball by the sofa. */
+/** Court-floor lounge rug with the "OV" centre circle and a ball by the sofa. */
 function CourtRug({ w, d }: { w: number; d: number }) {
   const tex = useMemo(
     () =>
@@ -885,16 +876,16 @@ function CourtRug({ w, d }: { w: number; d: number }) {
           g.strokeStyle = "#fff";
           g.lineWidth = 8;
           g.strokeRect(6, 6, W - 12, H - 12);
-          g.fillStyle = "#552583";
+          g.fillStyle = "#1e3a5f";
           g.beginPath();
           g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2);
           g.fill();
           g.stroke();
-          g.fillStyle = "#fdb927";
+          g.fillStyle = "#f59e0b";
           g.font = `900 ${Math.round(H * 0.3)}px system-ui, sans-serif`;
           g.textAlign = "center";
           g.textBaseline = "middle";
-          g.fillText("24", W / 2, H / 2 + 4);
+          g.fillText("OV", W / 2, H / 2 + 4);
         },
         768,
         Math.round((768 * d) / w),
@@ -988,11 +979,10 @@ function Aquarium({ w, night }: { w: number; night?: boolean }) {
   );
 }
 
-/** Glowing neon lettering on a dark backing board (wall-mounted). On Kobe Day the game-room sign changes. */
+/** Glowing neon lettering on a dark backing board (wall-mounted). */
 function NeonSign({ w, text, color = "#ec4899", night }: { w: number; text: string; color?: string; night?: boolean }) {
-  const kobe = useMemo(() => isKobeDay(), []);
-  const label = kobe && text === "PLAY" ? "MAMBA FOREVER 8·24" : text;
-  const tint = kobe && text === "PLAY" ? "#fdb927" : color;
+  const label = text;
+  const tint = color;
   const h = 0.62;
   const tex = useMemo(
     () =>
@@ -1094,8 +1084,8 @@ export function FunVisual({ item, w, d, night }: { item: FurnitureItem; w: numbe
       return <SneakerWall w={w} night={night} />;
     case "jersey_frame":
       return <JerseyFrame number={item.color} night={night} />;
-    case "kobe_cabinet":
-      return <KobeCabinet w={w} quote={item.label ?? "Rest at the end, not in the middle."} night={night} />;
+    case "showcase_cabinet":
+      return <TrophyCabinet w={w} quote={item.label ?? "Small steps, every day."} night={night} />;
     case "court_rug":
       return <CourtRug w={w} d={d} />;
     case "mini_hoop":

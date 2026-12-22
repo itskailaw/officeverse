@@ -21,7 +21,7 @@ const SHOWN_KEY = "ov:welcome-shown-at"; // localStorage: when it was last shown
 /** Open the pop-up from anywhere (e.g. the clock in the top bar). */
 export const openWelcome = () => window.dispatchEvent(new Event("ov:open-welcome"));
 
-const FESTIVE: Record<string, string> = { raya: "Selamat Hari Raya! 🌙", cny: "Gong Xi Fa Cai! 🧧", deepavali: "Happy Deepavali! 🪔", kobe: "Happy Kobe Day — Mamba mentality 🐍" };
+const FESTIVE: Record<string, string> = { raya: "Selamat Hari Raya! 🌙", cny: "Gong Xi Fa Cai! 🧧", deepavali: "Happy Deepavali! 🪔" };
 
 function greeting(now: Date) {
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", hourCycle: "h23" }).format(now));

@@ -244,7 +244,7 @@ export interface OfficeSettings {
   appliedMigrations?: string[];
   /** bigger heads, shorter legs (default on) */
   chibi?: boolean;
-  /** festive outfits on Hari Raya, CNY, Deepavali and Kobe Day (default on) */
+  /** festive outfits on Hari Raya, CNY and Deepavali (default on) */
   festiveOutfits?: boolean;
   /** unit cost (RM) per product name, for estimated profit */
   productCosts?: Record<string, number>;
@@ -402,7 +402,7 @@ export type FurnitureType =
   | "printer_3d"
   | "sneaker_wall"
   | "jersey_frame"
-  | "kobe_cabinet"
+  | "showcase_cabinet"
   | "court_rug"
   | "mini_hoop"
   | "aquarium"

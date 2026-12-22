@@ -26,7 +26,6 @@ import { useUI } from "@/lib/store/ui-store";
 import { useSimBridge } from "@/lib/office/useSimBridge";
 import { resolveLighting } from "@/lib/office/lighting";
 import { recoverInterruptedTasks } from "@/lib/ai/runner";
-import { KobeDay } from "@/components/hud/KobeDay";
 import { Fulfilment } from "@/components/hud/Fulfilment";
 import { Purchases } from "@/components/hud/Purchases";
 import { SubtitleStudio } from "@/components/hud/SubtitleStudio";
@@ -253,7 +252,6 @@ export default function OfficeApp() {
       <EmployeeEditor />
       <MeetingCallDialog />
       <SettingsDialog />
-      <KobeDay />
       <Fulfilment />
       <Purchases />
       <SubtitleStudio />
