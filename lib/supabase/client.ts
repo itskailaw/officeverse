@@ -14,6 +14,7 @@ let client: SupabaseClient | null = null;
 /** Browser Supabase client (anon key + user session; RLS enforces access). */
 export function getSupabase(): SupabaseClient | null {
   if (!supabaseConfigured) return null;
-  if (!client) client = createBrowserClient(url!, anon!);
+  // links from Supabase emails are read by /auth/confirm itself (so expired-link errors can be explained there)
+  if (!client) client = createBrowserClient(url!, anon!, { auth: { detectSessionInUrl: false } });
   return client;
 }

@@ -73,9 +73,10 @@ import { useMoments } from "@/lib/office/moments";
 import { translate } from "@/lib/i18n";
 import { ceoMonitorTexture, logoScreenTexture, meetingTexture, perfScreenTexture, receptionTexture, wallTexture } from "./screens";
 import { demoEcommerce } from "@/lib/data/demo";
+import { framePlaceholder } from "./materials";
 
 /** Display pieces that zoom the camera in when clicked. */
-const SHOWCASE = new Set(["sneaker_wall", "showcase_cabinet", "jersey_frame", "aquarium"]);
+const SHOWCASE = new Set(["sneaker_wall", "showcase_cabinet", "ceo_cabinet", "jersey_frame", "aquarium"]);
 const CENTER = new THREE.Vector3(OFFICE_W / 2, 0, OFFICE_D / 2);
 const pressedKeys = new Set<string>();
 // start view: looking in from the reception corner, road on the right, CEO suite at the back
@@ -467,7 +468,9 @@ function FurnitureLayer({ night, brands }: { night: boolean; brands: Record<stri
   const f0 = useTextureFromUrl(settings.photoFrames[0] ?? null);
   const f1 = useTextureFromUrl(settings.photoFrames[1] ?? null);
   const f2 = useTextureFromUrl(settings.photoFrames[2] ?? null);
-  const frames = useMemo(() => [f0, f1, f2], [f0, f1, f2]);
+  // empty frames show a picture (landscape, sunset, flowers) instead of a blank screen
+  const placeholders = useMemo(() => [0, 1, 2].map((i) => framePlaceholder(i)), []);
+  const frames = useMemo(() => [f0 ?? placeholders[0], f1 ?? placeholders[1], f2 ?? placeholders[2]], [f0, f1, f2, placeholders]);
 
   const liveSummary = useLive((x) => x.summary);
   // the sales screen counts up to the new revenue in a few steps, and flashes for a big order

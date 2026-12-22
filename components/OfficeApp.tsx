@@ -39,6 +39,7 @@ import { useServiceWorker } from "@/components/hud/AppInstall";
 import { bootLiveData, watchLiveData } from "@/lib/integrations/client";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
 import { ensureWorkspace, acceptPendingInvite, startSync } from "@/lib/data/sync";
+import { isAuthLink } from "@/lib/auth/confirm";
 import { Button } from "@/components/ui/button";
 import { BuildPanel, CameraControls, NotificationsPanel, Toasts, Toolbar, TopBar } from "./hud/Chrome";
 import { Minimap, TourButton, WelcomeTour } from "./hud/Extras";
@@ -182,6 +183,11 @@ export default function OfficeApp() {
       if (!sb) {
         useOffice.getState().applyTeamUpdates();
         return setPhase("ready");
+      }
+      // opened from a confirmation email that Supabase sent to the office: hand it to the confirm page
+      if (isAuthLink(window.location.search, window.location.hash)) {
+        window.location.replace(`/auth/confirm${window.location.search}${window.location.hash}`);
+        return;
       }
       const { data } = await sb.auth.getSession();
       if (!data.session) {

@@ -857,6 +857,113 @@ function TrophyCabinet({ w, quote, night }: { w: number; quote: string; night?: 
   );
 }
 
+/** Display cabinet behind the CEO desk (new offices): books, a globe, a crystal award, a framed certificate, a vase, and a name plaque. */
+function CeoCabinet({ w, label, night }: { w: number; label: string; night?: boolean }) {
+  const gold = GOLD_M();
+  const plaque = useMemo(
+    () =>
+      makeScreenTexture(
+        (g, W, H) => {
+          g.fillStyle = "#1f1712";
+          g.fillRect(0, 0, W, H);
+          g.fillStyle = "#e9c46a";
+          g.font = `600 ${Math.round(H * 0.42)}px Georgia, serif`;
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(label, W / 2, H / 2 + 2, W - 30);
+        },
+        1024,
+        96,
+      ),
+    [label],
+  );
+  const cert = useMemo(
+    () =>
+      makeScreenTexture(
+        (g, W, H) => {
+          g.fillStyle = "#fdfaf3";
+          g.fillRect(0, 0, W, H);
+          g.strokeStyle = "#b08d3c";
+          g.lineWidth = 6;
+          g.strokeRect(10, 10, W - 20, H - 20);
+          g.fillStyle = "#334155";
+          g.textAlign = "center";
+          g.font = `700 ${Math.round(H * 0.13)}px Georgia, serif`;
+          g.fillText("CERTIFICATE", W / 2, H * 0.32);
+          g.font = `400 ${Math.round(H * 0.07)}px Georgia, serif`;
+          g.fillText("of registration", W / 2, H * 0.46);
+          g.fillStyle = "#94a3b8";
+          for (const y of [0.6, 0.68, 0.76]) g.fillRect(W * 0.2, H * y, W * 0.6, 3);
+          g.fillStyle = "#b91c1c";
+          g.beginPath();
+          g.arc(W * 0.78, H * 0.82, H * 0.07, 0, Math.PI * 2);
+          g.fill();
+        },
+        256,
+        200,
+      ),
+    [],
+  );
+  useEffect(() => () => (plaque.dispose(), cert.dispose()), [plaque, cert]);
+  const BOOKS = ["#1e3a5f", "#7c2d12", "#166534", "#b45309", "#334155", "#9f1239", "#0f766e", "#475569"];
+  const glass = mat("#dbeafe", { opacity: 0.45, rough: 0.05 });
+  return (
+    <group>
+      <B p={[0, 0.25, 0]} s={[w, 0.5, 0.6]} c="#1f1712" />
+      <mesh geometry={PLANE} position={[0, 0.26, 0.302]} scale={[w - 0.2, 0.22, 1]}>
+        <meshStandardMaterial map={plaque} roughness={0.5} />
+      </mesh>
+      {/* open-front cabinet: walnut back, sides, glass shelf, brass top */}
+      <B p={[0, 1.15, -0.27]} s={[w, 1.3, 0.04]} c="#3b2a1f" />
+      <B p={[-w / 2 + 0.03, 1.15, 0]} s={[0.06, 1.3, 0.56]} c="#2a1f17" />
+      <B p={[w / 2 - 0.03, 1.15, 0]} s={[0.06, 1.3, 0.56]} c="#2a1f17" />
+      <B p={[0, 1.2, -0.02]} s={[w - 0.1, 0.04, 0.5]} m={mat("#dbeafe", { opacity: 0.35, rough: 0.05 })} shadow={false} />
+      <B p={[0, 1.83, 0]} s={[w + 0.05, 0.08, 0.6]} m={gold} />
+      <B p={[0, 0.52, 0.27]} s={[w, 0.03, 0.03]} m={gold} />
+      <B p={[0, 1.77, -0.05]} s={[w - 0.2, 0.02, 0.3]} m={mat("#fde68a", { emissive: "#fde68a", ei: night ? 1.6 : 0.7 })} shadow={false} />
+      {/* lower shelf: a row of books, a globe, a vase with greenery */}
+      <group position={[-w / 2 + 0.25, 0.5, -0.05]}>
+        {BOOKS.map((c, i) => (
+          <B key={i} p={[i * 0.09, 0.17 + (i % 3) * 0.015, 0]} s={[0.07, 0.34 + (i % 3) * 0.03, 0.26]} c={c} />
+        ))}
+      </group>
+      <group position={[0.1, 0.5, 0]}>
+        <C p={[0, 0.03, 0]} s={[0.2, 0.06, 0.2]} m={gold} />
+        <B p={[0, 0.14, 0]} s={[0.03, 0.18, 0.03]} m={gold} />
+        <mesh geometry={SPH} material={mat("#2563eb", { rough: 0.5 })} position={[0, 0.38, 0]} scale={0.34} castShadow />
+        <mesh geometry={SPH} material={mat("#16a34a", { rough: 0.7 })} position={[0.04, 0.42, 0.06]} scale={[0.2, 0.14, 0.2]} />
+      </group>
+      <group position={[w / 2 - 0.45, 0.5, 0]}>
+        <C p={[0, 0.16, 0]} s={[0.18, 0.32, 0.18]} c="#e2e8f0" />
+        {[-0.08, 0, 0.08].map((x, i) => (
+          <mesh key={i} geometry={SPH} material={mat("#15803d", { rough: 0.8 })} position={[x, 0.42 + (i === 1 ? 0.06 : 0), 0]} scale={[0.14, 0.2, 0.14]} />
+        ))}
+      </group>
+      {/* top shelf: framed certificate, crystal award, small clock */}
+      <group position={[-w / 2 + 0.55, 1.22, -0.12]}>
+        <B p={[0, 0.2, 0]} s={[0.5, 0.4, 0.03]} m={gold} />
+        <mesh geometry={PLANE} position={[0, 0.2, 0.017]} scale={[0.44, 0.34, 1]}>
+          <meshStandardMaterial map={cert} roughness={0.7} />
+        </mesh>
+      </group>
+      <group position={[0, 1.22, 0.02]}>
+        <B p={[0, 0.04, 0]} s={[0.24, 0.08, 0.16]} c="#111827" />
+        <B p={[0, 0.27, 0]} s={[0.14, 0.38, 0.06]} m={glass} />
+        <mesh geometry={SPH} material={glass} position={[0, 0.5, 0]} scale={[0.14, 0.14, 0.06]} />
+      </group>
+      <group position={[w / 2 - 0.5, 1.22, 0.02]}>
+        <B p={[0, 0.12, 0]} s={[0.26, 0.24, 0.1]} c="#3b2a1f" />
+        <mesh position={[0, 0.13, 0.052]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.085, 0.085, 0.01, 24]} />
+          <meshStandardMaterial color="#f8fafc" />
+        </mesh>
+        <B p={[0.02, 0.15, 0.06]} s={[0.05, 0.008, 0.004]} c="#111827" shadow={false} />
+        <B p={[0, 0.16, 0.06]} s={[0.008, 0.06, 0.004]} c="#111827" shadow={false} />
+      </group>
+    </group>
+  );
+}
+
 /** Court-floor lounge rug with the "OV" centre circle and a ball by the sofa. */
 function CourtRug({ w, d }: { w: number; d: number }) {
   const tex = useMemo(
@@ -1084,6 +1191,8 @@ export function FunVisual({ item, w, d, night }: { item: FurnitureItem; w: numbe
       return <SneakerWall w={w} night={night} />;
     case "jersey_frame":
       return <JerseyFrame number={item.color} night={night} />;
+    case "ceo_cabinet":
+      return <CeoCabinet w={w} label={item.label ?? "Our company"} night={night} />;
     case "showcase_cabinet":
       return <TrophyCabinet w={w} quote={item.label ?? "Small steps, every day."} night={night} />;
     case "court_rug":

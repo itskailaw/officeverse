@@ -183,3 +183,72 @@ export function vinyl(color: string, opts: { gloss?: number } = {}) {
   }
   return m;
 }
+
+/** A picture for an empty photo frame: 0 mountains at dawn, 1 sunset over the sea, 2 flowers in a vase. */
+export function framePlaceholder(i: number) {
+  return makeScreenTexture(
+    (g, W, H) => {
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      if (i === 0) {
+        sky.addColorStop(0, "#bfdbfe");
+        sky.addColorStop(1, "#fef3c7");
+        g.fillStyle = sky;
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = "#fbbf24";
+        g.beginPath();
+        g.arc(W * 0.7, H * 0.32, W * 0.1, 0, Math.PI * 2);
+        g.fill();
+        const hill = (c: string, pts: [number, number][]) => {
+          g.fillStyle = c;
+          g.beginPath();
+          g.moveTo(0, H);
+          for (const [x, y] of pts) g.lineTo(W * x, H * y);
+          g.lineTo(W, H);
+          g.fill();
+        };
+        hill("#64748b", [[0, 0.62], [0.28, 0.36], [0.5, 0.58], [0.72, 0.4], [1, 0.6]]);
+        hill("#15803d", [[0, 0.8], [0.35, 0.66], [0.7, 0.78], [1, 0.7]]);
+      } else if (i === 1) {
+        sky.addColorStop(0, "#7c3aed");
+        sky.addColorStop(0.55, "#fb923c");
+        sky.addColorStop(0.56, "#0e7490");
+        sky.addColorStop(1, "#164e63");
+        g.fillStyle = sky;
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = "#fde68a";
+        g.beginPath();
+        g.arc(W * 0.5, H * 0.56, W * 0.14, Math.PI, 0);
+        g.fill();
+        g.fillStyle = "rgba(253,230,138,0.6)";
+        for (let k = 0; k < 5; k++) g.fillRect(W * (0.38 + k * 0.01), H * (0.62 + k * 0.06), W * (0.24 - k * 0.02), 4);
+      } else {
+        g.fillStyle = "#f5efe6";
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = "#94a3b8";
+        g.fillRect(W * 0.4, H * 0.6, W * 0.2, H * 0.3);
+        g.strokeStyle = "#166534";
+        g.lineWidth = 6;
+        for (const [x, y] of [[0.3, 0.3], [0.5, 0.2], [0.7, 0.32]]) {
+          g.beginPath();
+          g.moveTo(W * 0.5, H * 0.62);
+          g.lineTo(W * x, H * y);
+          g.stroke();
+        }
+        for (const [x, y, c] of [[0.3, 0.3, "#f472b6"], [0.5, 0.2, "#facc15"], [0.7, 0.32, "#f87171"]] as const) {
+          g.fillStyle = c;
+          for (let k = 0; k < 6; k++) {
+            g.beginPath();
+            g.arc(W * x + Math.cos((k * Math.PI) / 3) * W * 0.05, H * y + Math.sin((k * Math.PI) / 3) * W * 0.05, W * 0.045, 0, Math.PI * 2);
+            g.fill();
+          }
+          g.fillStyle = "#fef3c7";
+          g.beginPath();
+          g.arc(W * x, H * y, W * 0.035, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+    },
+    240,
+    300,
+  );
+}

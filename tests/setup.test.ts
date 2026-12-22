@@ -79,3 +79,15 @@ test("Simple office keeps the team of a side business that is switched on", () =
   assert.ok(ids.includes("emp-pc") && !ids.includes("emp-translator"));
   assert.equal(fullStaff(SEED_EMPLOYEES).length, SEED_EMPLOYEES.filter((e) => e.id !== "ceo").length);
 });
+
+import { personaliseCeoSuite } from "../lib/data/setup.ts";
+import { DEFAULT_LAYOUT } from "../lib/office/layout.ts";
+test("new owner's CEO suite: no sneaker wall, cabinet with their name", () => {
+  const out = personaliseCeoSuite(DEFAULT_LAYOUT.furniture, "Sarah's Kitchen", 2026);
+  assert.equal(out.find((f) => f.id === "ceo-sneakers")!.type, "planter_divider");
+  const cab = out.find((f) => f.id === "ceo-trophies")!;
+  assert.equal(cab.type, "ceo_cabinet");
+  assert.equal(cab.label, "Sarah's Kitchen · Est. 2026");
+  assert.ok(!out.some((f) => f.type === "sneaker_wall"));
+  assert.equal(out.length, DEFAULT_LAYOUT.furniture.length);
+});

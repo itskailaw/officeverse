@@ -6,7 +6,7 @@
 //   co-amare    services business (jobs, deadlines)  — optional
 // Shared departments (executive, finance, marketing, IT) serve all of them.
 
-import type { Company, Department, Employee, OfficeSettings } from "./types.ts";
+import type { Company, Department, Employee, FurnitureItem, OfficeSettings } from "./types.ts";
 
 export type Platform = "shopee" | "lazada";
 
@@ -151,4 +151,16 @@ export function defaultAnswers(employees: Employee[]): SetupAnswers {
     staff: fullStaff(employees),
     sampleData: true,
   };
+}
+
+/**
+ * The CEO suite for a new owner: the sneaker wall becomes a planter, and the cabinet behind the desk
+ * shows books, a globe and awards with the shop's name on its plaque (offices made before the wizard keep theirs).
+ */
+export function personaliseCeoSuite<T extends Pick<FurnitureItem, "id" | "type">>(furniture: T[], shopName: string, year = new Date().getFullYear()): T[] {
+  return furniture.map((f) => {
+    if (f.id === "ceo-sneakers" && f.type === "sneaker_wall") return { ...f, type: "planter_divider", size: [3.8, 0.45] } as T;
+    if (f.id === "ceo-trophies" && f.type === "showcase_cabinet") return { ...f, type: "ceo_cabinet", label: `${clean(shopName, 40) || "Our company"} · Est. ${year}` } as T;
+    return f;
+  });
 }

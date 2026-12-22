@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
+import { isAuthLink } from "@/lib/auth/confirm";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
@@ -16,6 +17,13 @@ export default function LoginPage() {
   const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   // arriving from an invite link: say which office, and start on "create account" for new people
   const [joining, setJoining] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => {
+    // opened straight from a confirmation email (Supabase sent it here): let the confirm page handle it
+    if (isAuthLink(window.location.search, window.location.hash)) return window.location.replace(`/auth/confirm${window.location.search}${window.location.hash}`);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the address once
+    if (new URLSearchParams(window.location.search).get("confirmed")) setConfirmed(true);
+  }, []);
   useEffect(() => {
     try {
       if (!localStorage.getItem("ov:pending-invite")) return;
@@ -31,10 +39,10 @@ export default function LoginPage() {
     if (!sb) return;
     setBusy(true);
     setMsg(null);
-    const res = mode === "signin" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password });
+    const res = mode === "signin" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/confirm` } });
     setBusy(false);
     if (res.error) return setMsg({ kind: "error", text: res.error.message });
-    if (mode === "signup" && !res.data.session) return setMsg({ kind: "info", text: "Check your inbox to confirm your email, then sign in." });
+    if (mode === "signup" && !res.data.session) return setMsg({ kind: "info", text: "Almost there: we sent a confirmation link to your email. Open it on this device to go straight to your office (check Spam if it isn't there in a minute)." });
     // a fresh sign-in always gets the "today at a glance" pop-up
     try {
       sessionStorage.removeItem("ov:welcome-seen");
@@ -62,6 +70,9 @@ export default function LoginPage() {
             <div className="text-xs text-slate-500">Your Business. Your People. Your Universe.</div>
           </div>
         </div>
+        {confirmed && !joining && (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">✅ Email confirmed. Sign in to open your office.</div>
+        )}
         {joining && (
           <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
             You&apos;re joining <b>{joining}</b>. Use the email the invite was sent to.

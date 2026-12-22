@@ -403,6 +403,7 @@ export type FurnitureType =
   | "sneaker_wall"
   | "jersey_frame"
   | "showcase_cabinet"
+  | "ceo_cabinet"
   | "court_rug"
   | "mini_hoop"
   | "aquarium"

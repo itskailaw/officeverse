@@ -25,6 +25,7 @@ import type {
 import { DEFAULT_SETTINGS, SEED_COMPANIES, SEED_DEPARTMENTS, SEED_EMPLOYEES } from "@/lib/data/seed";
 import { applyTeamMerges } from "@/lib/data/team-migrations";
 import { applyLayoutMoves, DEFAULT_LAYOUT, LAYOUT_VERSION } from "@/lib/office/layout";
+import { personaliseCeoSuite } from "@/lib/data/setup";
 
 export const uid = (p = "id") =>
   `${p}-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`;
@@ -393,7 +394,8 @@ export const useOffice = create<OfficeState>()(
           audit("move", "furniture", id, `${x.toFixed(2)}, ${z.toFixed(2)}`);
         },
         resetLayout() {
-          set({ furniture: DEFAULT_LAYOUT.furniture });
+          const shop = get().settings.profile?.shop.name;
+          set({ furniture: shop ? personaliseCeoSuite(DEFAULT_LAYOUT.furniture, shop) : DEFAULT_LAYOUT.furniture });
           // restore default workstations for seeded employees
           set((s) => ({
             employees: s.employees.map((e) => {

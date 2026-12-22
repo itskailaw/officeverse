@@ -10,7 +10,7 @@ import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { Avatar } from "./Avatar";
 import { Switch } from "@/components/ui/switch";
-import { defaultAnswers, fullStaff, planSetup, simpleStaff, platformWords, setupErrors, slotOfDept, type Platform, type SetupAnswers } from "@/lib/data/setup";
+import { defaultAnswers, fullStaff, personaliseCeoSuite, planSetup, simpleStaff, platformWords, setupErrors, slotOfDept, type Platform, type SetupAnswers } from "@/lib/data/setup";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -54,7 +54,7 @@ function Wizard() {
     if (setupErrors(a).length) return setTried(true);
     const st = useOffice.getState();
     const plan = planSetup({ companies: st.companies, departments: st.departments, employees: st.employees }, a);
-    st.hydrate({ companies: plan.companies, departments: plan.departments, employees: plan.employees });
+    st.hydrate({ companies: plan.companies, departments: plan.departments, employees: plan.employees, furniture: personaliseCeoSuite(st.furniture, a.shopName) });
     st.updateSettings(plan.settings);
     st.recordAudit("setup", "workspace", null, `Office set up for ${plan.settings.profile?.shop.name}`);
     const ui = useUI.getState();

@@ -205,6 +205,7 @@ export const CATALOG: Record<FurnitureType, CatalogEntry> = {
   sneaker_wall: { label: "Sneaker wall", size: [3.8, 0.5], blocks: true, seats: [], movable: true },
   jersey_frame: { label: "Framed team jersey", size: [1.1, 0.12], blocks: false, seats: [], movable: true },
   showcase_cabinet: { label: "Showcase cabinet", size: [3.4, 0.6], blocks: true, seats: [], movable: true },
+  ceo_cabinet: { label: "Display cabinet", size: [3.4, 0.6], blocks: true, seats: [], movable: true },
   court_rug: { label: "Court-floor rug", size: [5, 3.6], blocks: false, seats: [], movable: true },
   conveyor: { label: "Conveyor belt", size: [10, 0.9], blocks: true, seats: [], movable: true },
   pallet_rack: { label: "Pallet rack", size: [2.6, 1.0], blocks: true, seats: [], movable: true },
