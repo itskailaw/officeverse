@@ -55,6 +55,18 @@ export function slotOfDept(deptId: string | null | undefined): keyof typeof SLOT
   return null;
 }
 
+/** The Executive Assistant: kept in every office (she sends the briefing and answers on Telegram). */
+export const ASSISTANT_ID = "emp-ea";
+
+/** "Simple" office: the assistant, the shop team, and the team of any side business that is switched on. */
+export function simpleStaff(employees: Employee[], a: Pick<SetupAnswers, "projects" | "services">): string[] {
+  const depts = new Set<string>([SLOT_DEPT.shop, ...(a.projects.on ? [SLOT_DEPT.projects] : []), ...(a.services.on ? [SLOT_DEPT.services] : [])]);
+  return employees.filter((e) => e.id !== "ceo" && (e.id === ASSISTANT_ID || depts.has(e.departmentId))).map((e) => e.id);
+}
+
+/** Everyone (the "Full team" choice). */
+export const fullStaff = (employees: Employee[]) => employees.filter((e) => e.id !== "ceo").map((e) => e.id);
+
 /** Problems that stop the wizard moving on, per step (empty = fine). */
 export function setupErrors(a: SetupAnswers): string[] {
   const out: string[] = [];
@@ -100,8 +112,14 @@ export function planSetup(s: SetupState, a: SetupAnswers): SetupState & { settin
     if (!on[k]) return { ...d, active: false };
     return { ...d, name: k === "shop" ? `${names.shop} E-Commerce` : names[k], description: about[k], active: true };
   });
-  const offDept = new Set(departments.filter((d) => !d.active).map((d) => d.id));
   const keep = new Set(a.staff);
+  // a shared team with nobody kept becomes a spare room
+  const staffed = new Set(s.employees.filter((e) => keep.has(e.id)).map((e) => e.departmentId));
+  for (let i = 0; i < departments.length; i++) {
+    const d = departments[i];
+    if (!slotOfDept(d.id) && d.active && !staffed.has(d.id)) departments[i] = { ...d, active: false };
+  }
+  const offDept = new Set(departments.filter((d) => !d.active).map((d) => d.id));
   const employees = s.employees.map((e) => {
     if (e.id === "ceo") return e;
     const active = keep.has(e.id) && !offDept.has(e.departmentId);
@@ -130,7 +148,7 @@ export function defaultAnswers(employees: Employee[]): SetupAnswers {
     salesTarget: null,
     projects: { on: false, name: "", does: "" },
     services: { on: false, name: "", does: "" },
-    staff: employees.filter((e) => e.id !== "ceo").map((e) => e.id),
+    staff: fullStaff(employees),
     sampleData: true,
   };
 }

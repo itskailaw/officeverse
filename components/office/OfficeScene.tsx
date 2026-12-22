@@ -866,7 +866,7 @@ function Labels() {
       ROOMS.filter((r) => r.id !== "corridor").map((room) => {
         const dept = departments.find((d) => d.id === room.departmentId);
         const co = companies.find((c) => c.id === dept?.companyId);
-        const raw = room.id === "ceo" ? "CEO Suite" : dept ? (dept.active ? dept.name : co && !co.active ? "Spare room" : `${dept.name} (inactive)`) : room.name;
+        const raw = room.id === "ceo" ? "CEO Suite" : dept ? (dept.active ? dept.name : !co || !co.active ? "Spare room" : `${dept.name} (inactive)`) : room.name;
         const text = translate(lang, raw);
         return { room, text, color: co?.color };
       }),

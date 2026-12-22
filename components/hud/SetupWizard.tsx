@@ -10,7 +10,7 @@ import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { Avatar } from "./Avatar";
 import { Switch } from "@/components/ui/switch";
-import { defaultAnswers, planSetup, platformWords, setupErrors, slotOfDept, type Platform, type SetupAnswers } from "@/lib/data/setup";
+import { defaultAnswers, fullStaff, planSetup, simpleStaff, platformWords, setupErrors, slotOfDept, type Platform, type SetupAnswers } from "@/lib/data/setup";
 import { cn } from "@/lib/utils";
 
 const STEPS = [
@@ -84,6 +84,15 @@ function Wizard() {
   const keep = new Set(a.staff);
   const toggle = (id: string, v: boolean) => patch({ staff: v ? [...new Set([...a.staff, id])] : a.staff.filter((x) => x !== id) });
   const visibleKept = groups.flatMap((g) => g.people).filter((p) => keep.has(p.id)).length;
+  // office size presets: Simple (assistant + business teams) or Full team; ticking switches makes it "custom"
+  const simple = useMemo(() => simpleStaff(employees, a), [employees, a]);
+  const full = useMemo(() => fullStaff(employees), [employees]);
+  const visibleIds = new Set(groups.flatMap((g) => g.people).map((p) => p.id));
+  const same = (ids: string[]) => {
+    const want = new Set(ids.filter((x) => visibleIds.has(x)));
+    return [...visibleIds].every((x) => want.has(x) === keep.has(x));
+  };
+  const size = same(simple) ? "simple" : same(full) ? "full" : "custom";
 
   const S = STEPS[step];
   return (
@@ -190,8 +199,35 @@ function Wizard() {
 
           {S.id === "team" && (
             <>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Office size">
+                {(
+                  [
+                    ["simple", "Simple", `Your assistant and your business team${a.projects.on || a.services.on ? "s" : ""}`, simple],
+                    ["full", "Full team", "Plus marketing, finance and IT staff", full],
+                  ] as const
+                ).map(([id, title, sub, ids]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={size === id}
+                    onClick={() => patch({ staff: ids })}
+                    className={cn(
+                      "rounded-2xl p-3 text-left ring-1 transition-colors",
+                      size === id ? "bg-sky-50 ring-2 ring-sky-500" : "ring-slate-200 hover:bg-slate-50",
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                      {size === id && <Check className="h-4 w-4 text-sky-600" />}
+                      {title}
+                      <span className="ml-auto text-xs font-medium text-slate-500">{ids.filter((x) => visibleIds.has(x)).length} staff</span>
+                    </div>
+                    <div className="mt-0.5 text-[12px] leading-snug text-slate-500">{sub}</div>
+                  </button>
+                ))}
+              </div>
               <p className="text-sm text-slate-600">
-                Keep the staff you want. Everyone is an AI employee with their own job; switched-off staff leave their desks and can be brought back anytime from Team.
+                {size === "custom" ? "Your own mix. " : ""}Fine-tune below. Everyone is an AI employee with their own job; switched-off staff leave their desks and can be brought back anytime from Team. Rooms with nobody in them become spare rooms.
               </p>
               {tried && errs.length > 0 && <p className="text-sm font-medium text-rose-600">{errs[0]}</p>}
               {groups.map((g) => {

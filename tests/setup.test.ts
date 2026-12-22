@@ -56,3 +56,26 @@ test("the AI staff's description of the shop", () => {
   assert.equal(platformWords([]), "online marketplaces");
   assert.equal(platformWords(["lazada", "shopee"]), "Shopee and Lazada");
 });
+
+import { simpleStaff, fullStaff, ASSISTANT_ID } from "../lib/data/setup.ts";
+test("Simple office: assistant and shop team only; empty shared rooms become spare", () => {
+  const ids = simpleStaff(SEED_EMPLOYEES, answers());
+  assert.ok(ids.includes(ASSISTANT_ID));
+  assert.ok(ids.includes("emp-orders") && ids.includes("emp-ops"));
+  assert.ok(!ids.includes("emp-fin") && !ids.includes("emp-it") && !ids.includes("emp-cd") && !ids.includes("emp-recep"));
+  const out = planSetup(state, answers({ staff: ids }));
+  const dept = (id: string) => out.departments.find((d) => d.id === id)!;
+  assert.equal(dept("dept-finance").active, false);
+  assert.equal(dept("dept-marketing").active, false);
+  assert.equal(dept("dept-it").active, false);
+  assert.equal(dept("dept-exec").active, true);
+  assert.equal(dept("dept-wgs").active, true);
+  assert.equal(out.employees.filter((e) => e.active && e.id !== "ceo").length, ids.length);
+});
+
+test("Simple office keeps the team of a side business that is switched on", () => {
+  const a = answers({ projects: { on: true, name: "Sarah Reno", does: "" } });
+  const ids = simpleStaff(SEED_EMPLOYEES, a);
+  assert.ok(ids.includes("emp-pc") && !ids.includes("emp-translator"));
+  assert.equal(fullStaff(SEED_EMPLOYEES).length, SEED_EMPLOYEES.filter((e) => e.id !== "ceo").length);
+});
