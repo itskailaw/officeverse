@@ -12,7 +12,7 @@ export async function getMembership(): Promise<{ userId: string; workspaceId: st
   if (!sb) throw new HttpError(400, "Integrations need accounts: connect Supabase first.");
   const { data: u, error } = await sb.auth.getUser();
   if (error || !u.user) throw new HttpError(401, "Please sign in again.");
-  const { data, error: e2 } = await sb.from("workspace_members").select("workspace_id, role").eq("user_id", u.user.id).limit(1);
+  const { data, error: e2 } = await sb.from("workspace_members").select("workspace_id, role").eq("user_id", u.user.id).order("created_at", { ascending: false }).limit(1);
   if (e2) throw new HttpError(500, `Couldn't read your workspace: ${e2.message}`);
   if (!data?.length) throw new HttpError(403, "No workspace found for this account. Open the office once to create it.");
   return { userId: u.user.id, workspaceId: data[0].workspace_id as string, role: data[0].role as Role };

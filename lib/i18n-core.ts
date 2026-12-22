@@ -49,6 +49,7 @@ const D: Dict = {
   CEO: ["CEO", "总裁"],
   Integrations: ["Integrasi", "集成"],
   "Data & system": ["Data & sistem", "数据与系统"],
+  People: ["Ahli", "成员"],
   Language: ["Bahasa", "语言"],
   "Menus and labels, and the language your AI staff reply in.": ["Menu dan label, serta bahasa yang digunakan oleh staf AI anda.", "菜单和标签，以及 AI 员工回复所用的语言。"],
   // ── lite / welcome ──

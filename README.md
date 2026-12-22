@@ -110,3 +110,7 @@ Sophia (Executive Assistant) sends the briefing — the figures come straight fr
 | `npm run build` / `npm start` | production build / serve |
 | `npm run typecheck` | TypeScript |
 | `npm test` | navigation & simulation tests (Node test runner) |
+
+### Inviting people (run `supabase/migrations/0009_invites.sql` once)
+
+Settings → **People**: the owner or a partner types someone's email, picks **Staff** (works in the office) or **Partner** (full access, connects shops, invites people) and gets a link to send by WhatsApp or copy. The person opens it, signs in or creates an account **with that email**, and lands in the office. Links work once and expire after 7 days; unused ones can be cancelled, and people can be removed (the owner can't be). Someone who belongs to more than one office opens the one they joined most recently.

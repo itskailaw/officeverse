@@ -2,7 +2,7 @@
 
 import { useLive } from "@/lib/integrations/client";
 import { useEffect, useState } from "react";
-import { PlugZap, Database, Download, ImagePlus, Lamp, Moon, RotateCcw, Sun, Sunset, Trash2, User } from "lucide-react";
+import { PlugZap, Database, Users, Download, ImagePlus, Lamp, Moon, RotateCcw, Sun, Sunset, Trash2, User } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import type { LightingMode, UITheme, WallMode } from "@/lib/data/types";
@@ -23,6 +23,7 @@ import { playSound } from "@/lib/motion";
 import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
 import { ACHIEVEMENTS } from "@/lib/office/achievements";
 import { AppInstallCard } from "./AppInstall";
+import { People } from "./People";
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const ALLOWED = ["image/png", "image/jpeg", "image/webp"];
@@ -50,6 +51,12 @@ export function SettingsDialog() {
   const open = useUI((s) => s.dialog === "settings");
   const setUI = useUI((s) => s.set);
   const tab = useUI((s) => s.settingsTab);
+  // on a phone the tab row scrolls sideways: keep the open tab in view
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => document.querySelector('[role="tab"][data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    return () => cancelAnimationFrame(id);
+  }, [open, tab]);
   const toast = useUI((s) => s.toast);
   const s = useOffice();
   const st = s.settings;
@@ -96,8 +103,8 @@ export function SettingsDialog() {
     <Dialog open={open} onOpenChange={(o) => !o && setUI({ dialog: null })}>
       <DialogContent title={t("Settings")} description="Office customisation, CEO profile, notifications and data." className="max-w-2xl">
         <Tabs value={tab} onValueChange={(v) => setUI({ settingsTab: v })} className="flex flex-col">
-          <div className="border-b border-slate-100 px-5 py-2">
-            <TabsList>
+          <div className="overflow-x-auto border-b border-slate-100 px-5 py-2 [scrollbar-width:none]">
+            <TabsList className="whitespace-nowrap">
               <TabsTrigger value="office">
                 <Lamp /> {t("Office")}
               </TabsTrigger>
@@ -107,6 +114,9 @@ export function SettingsDialog() {
               <TabsTrigger value="notifications">{t("Notifications")}</TabsTrigger>
               <TabsTrigger value="integrations">
                 <PlugZap /> {t("Integrations")}
+              </TabsTrigger>
+              <TabsTrigger value="people">
+                <Users /> {t("People")}
               </TabsTrigger>
               <TabsTrigger value="data">
                 <Database /> {t("Data & system")}
@@ -479,6 +489,10 @@ export function SettingsDialog() {
 
           <TabsContent value="integrations" className="p-5">
             <IntegrationsPanel />
+          </TabsContent>
+
+          <TabsContent value="people" className="p-5">
+            <People />
           </TabsContent>
 
           <TabsContent value="data" className="space-y-5 p-5">

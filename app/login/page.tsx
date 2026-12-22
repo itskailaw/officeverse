@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
@@ -14,6 +14,16 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+  // arriving from an invite link: say which office, and start on "create account" for new people
+  const [joining, setJoining] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem("ov:pending-invite")) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved invite once
+      setJoining(localStorage.getItem("ov:pending-invite-office") || "an office");
+      if (new URLSearchParams(window.location.search).get("invite")) setMode("signup");
+    } catch {}
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +62,11 @@ export default function LoginPage() {
             <div className="text-xs text-slate-500">Your Business. Your People. Your Universe.</div>
           </div>
         </div>
+        {joining && (
+          <div className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            You&apos;re joining <b>{joining}</b>. Use the email the invite was sent to.
+          </div>
+        )}
         {supabaseConfigured ? (
           <form onSubmit={submit} className="space-y-3">
             <div>

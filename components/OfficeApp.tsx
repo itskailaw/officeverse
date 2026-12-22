@@ -38,7 +38,7 @@ import { CommandPalette } from "@/components/hud/CommandPalette";
 import { useServiceWorker } from "@/components/hud/AppInstall";
 import { bootLiveData, watchLiveData } from "@/lib/integrations/client";
 import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
-import { ensureWorkspace, startSync } from "@/lib/data/sync";
+import { ensureWorkspace, acceptPendingInvite, startSync } from "@/lib/data/sync";
 import { Button } from "@/components/ui/button";
 import { BuildPanel, CameraControls, NotificationsPanel, Toasts, Toolbar, TopBar } from "./hud/Chrome";
 import { Minimap, TourButton, WelcomeTour } from "./hud/Extras";
@@ -191,6 +191,8 @@ export default function OfficeApp() {
       }
       setEmail(data.session.user.email ?? null);
       try {
+        const joined = await acceptPendingInvite(sb);
+        if (joined) useUI.getState().toast(joined.ok ? "success" : "error", joined.text);
         const ws = await ensureWorkspace(sb);
         if (cancelled) return;
         stop = await startSync(sb, ws);

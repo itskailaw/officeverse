@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useOffice, type OfficeData } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { applyLayoutMoves, DEFAULT_LAYOUT, LAYOUT_VERSION } from "@/lib/office/layout";
+import { acceptInvite, PENDING_KEY } from "./invites";
 
 const COLLECTIONS = {
   companies: "companies",
@@ -39,16 +40,43 @@ function fromRow<T>(row: Record<string, unknown>): T {
 }
 
 /** Find (or create) the signed-in user's workspace. */
+/** Accept an invite opened before sign-in (saved by the /invite page). Returns a message for the toast. */
+export async function acceptPendingInvite(sb: SupabaseClient): Promise<{ ok: boolean; text: string } | null> {
+  let token: string | null = null;
+  try {
+    token = localStorage.getItem(PENDING_KEY);
+  } catch {}
+  if (!token) return null;
+  try {
+    await acceptInvite(sb, token);
+    return { ok: true, text: "You've joined the office. Welcome!" };
+  } catch (e) {
+    return { ok: false, text: e instanceof Error ? e.message : String(e) };
+  } finally {
+    try {
+      localStorage.removeItem(PENDING_KEY);
+    } catch {}
+  }
+}
+
 export async function ensureWorkspace(sb: SupabaseClient): Promise<string> {
   const { data: user } = await sb.auth.getUser();
   if (!user.user) throw new Error("Not signed in");
-  const { data: m, error } = await sb.from("workspace_members").select("workspace_id").eq("user_id", user.user.id).limit(1);
+  // the newest membership wins, so someone who accepts an invite lands in that office
+  const { data: m, error } = await sb.from("workspace_members").select("workspace_id, role").eq("user_id", user.user.id).order("created_at", { ascending: false }).limit(1);
   if (error) throw error;
-  if (m && m.length) return m[0].workspace_id as string;
+  if (m && m.length) {
+    currentWorkspace = { id: m[0].workspace_id as string, role: m[0].role as string };
+    return currentWorkspace.id;
+  }
   const { data: ws, error: e2 } = await sb.from("workspaces").insert({ name: "My OfficeVerse", owner_id: user.user.id }).select("id").single();
   if (e2) throw e2;
+  currentWorkspace = { id: ws.id as string, role: "owner" };
   return ws.id as string;
 }
+
+/** The office this browser is signed in to (set by ensureWorkspace). */
+export let currentWorkspace: { id: string; role: string } | null = null;
 
 export async function startSync(sb: SupabaseClient, workspaceId: string) {
   const store = useOffice;
