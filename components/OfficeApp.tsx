@@ -49,6 +49,7 @@ import { EmployeeEditor } from "./hud/EmployeeEditor";
 import { MeetingCallDialog, MeetingPanel } from "./hud/Meeting";
 import { SettingsDialog } from "./hud/SettingsDialog";
 import { LiteApp } from "./hud/lite/LiteApp";
+import { SetupWizard } from "./hud/SetupWizard";
 import { ConfirmHost } from "./hud/ConfirmHost";
 
 const OfficeScene = dynamic(() => import("./office/OfficeScene"), {
@@ -268,6 +269,7 @@ export default function OfficeApp() {
       <ConfirmHost />
       <VideoCall />
       <WakeWord />
+      <SetupWizard />
     </>
   );
 

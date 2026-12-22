@@ -1,0 +1,136 @@
+// First-run setup wizard: turns a new owner's answers into their office (pure — unit-tested).
+//
+// The office has three business "slots", each with its own room and team:
+//   co-wgs      online shop (Shopee / Lazada)      — always on
+//   co-artides  projects business (quotes, installs) — optional
+//   co-amare    services business (jobs, deadlines)  — optional
+// Shared departments (executive, finance, marketing, IT) serve all of them.
+
+import type { Company, Department, Employee, OfficeSettings } from "./types.ts";
+
+export type Platform = "shopee" | "lazada";
+
+export interface BusinessProfile {
+  shop: { name: string; sells: string; platforms: Platform[] };
+  projects: { name: string; does: string } | null;
+  services: { name: string; does: string } | null;
+}
+
+export interface SetupAnswers {
+  ownerName: string;
+  language: "en" | "ms" | "zh";
+  shopName: string;
+  sells: string;
+  platforms: Platform[];
+  salesTarget: number | null;
+  projects: { on: boolean; name: string; does: string };
+  services: { on: boolean; name: string; does: string };
+  /** ids of the staff to keep (everyone else is switched off, never deleted) */
+  staff: string[];
+  /** show clearly labelled sample numbers until a shop is connected */
+  sampleData: boolean;
+}
+
+export const SLOT = { shop: "co-wgs", projects: "co-artides", services: "co-amare" } as const;
+const SLOT_DEPT = { shop: "dept-wgs", projects: "dept-artides", services: "dept-amare" } as const;
+
+const clean = (s: string, max = 60) => s.replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Readable list of platforms: "Shopee and Lazada", "Shopee", "online marketplaces". */
+export function platformWords(p: Platform[]): string {
+  const names = (["shopee", "lazada"] as const).filter((x) => p.includes(x)).map((x) => (x === "shopee" ? "Shopee" : "Lazada"));
+  return names.length ? names.join(" and ") : "online marketplaces";
+}
+
+/** One line about the business for the AI staff: "Acme (kitchen knives, sold on Shopee and Lazada Malaysia)". */
+export function shopLine(p: BusinessProfile | null | undefined, fallback: string): string {
+  if (!p?.shop.name) return fallback;
+  const what = p.shop.sells ? `${p.shop.sells}, ` : "";
+  return `${p.shop.name} (${what}sold on ${platformWords(p.shop.platforms)} Malaysia)`;
+}
+
+/** Which business slot (if any) a department belongs to. */
+export function slotOfDept(deptId: string | null | undefined): keyof typeof SLOT | null {
+  for (const k of Object.keys(SLOT_DEPT) as (keyof typeof SLOT_DEPT)[]) if (SLOT_DEPT[k] === deptId) return k;
+  return null;
+}
+
+/** Problems that stop the wizard moving on, per step (empty = fine). */
+export function setupErrors(a: SetupAnswers): string[] {
+  const out: string[] = [];
+  if (!clean(a.shopName)) out.push("Enter your shop or brand name.");
+  if (a.projects.on && !clean(a.projects.name)) out.push("Enter the name of your projects business, or switch it off.");
+  if (a.services.on && !clean(a.services.name)) out.push("Enter the name of your services business, or switch it off.");
+  if (a.salesTarget != null && (!Number.isFinite(a.salesTarget) || a.salesTarget < 0)) out.push("The monthly sales target must be a positive number.");
+  if (!a.staff.length) out.push("Keep at least one staff member.");
+  return out;
+}
+
+export interface SetupState {
+  companies: Company[];
+  departments: Department[];
+  employees: Employee[];
+}
+
+/** Apply the answers: rename the business slots, switch off the unused ones and their teams, and fill in settings. */
+export function planSetup(s: SetupState, a: SetupAnswers): SetupState & { settings: Partial<OfficeSettings> } {
+  const shopName = clean(a.shopName);
+  const sells = clean(a.sells, 120);
+  const profile: BusinessProfile = {
+    shop: { name: shopName, sells, platforms: a.platforms.filter((p) => p === "shopee" || p === "lazada") },
+    projects: a.projects.on ? { name: clean(a.projects.name), does: clean(a.projects.does, 120) } : null,
+    services: a.services.on ? { name: clean(a.services.name), does: clean(a.services.does, 120) } : null,
+  };
+  const on = { shop: true, projects: !!profile.projects, services: !!profile.services };
+  const names = { shop: shopName, projects: profile.projects?.name ?? "", services: profile.services?.name ?? "" };
+  const about = {
+    shop: `Online shop — ${sells || "products"} on ${platformWords(profile.shop.platforms)}.`,
+    projects: profile.projects ? `Projects business — ${profile.projects.does || "projects, quotations and follow-ups"}.` : "",
+    services: profile.services ? `Services business — ${profile.services.does || "client jobs and deadlines"}.` : "",
+  };
+
+  const companies = s.companies.map((c) => {
+    const k = (Object.keys(SLOT) as (keyof typeof SLOT)[]).find((x) => SLOT[x] === c.id);
+    if (!k) return c;
+    return on[k] ? { ...c, name: names[k], description: about[k], active: true } : { ...c, active: false };
+  });
+  const departments = s.departments.map((d) => {
+    const k = slotOfDept(d.id);
+    if (!k) return d;
+    if (!on[k]) return { ...d, active: false };
+    return { ...d, name: k === "shop" ? `${names.shop} E-Commerce` : names[k], description: about[k], active: true };
+  });
+  const offDept = new Set(departments.filter((d) => !d.active).map((d) => d.id));
+  const keep = new Set(a.staff);
+  const employees = s.employees.map((e) => {
+    if (e.id === "ceo") return e;
+    const active = keep.has(e.id) && !offDept.has(e.departmentId);
+    return active === e.active ? e : { ...e, active };
+  });
+
+  const settings: Partial<OfficeSettings> = {
+    setupDone: true,
+    profile,
+    ceoName: clean(a.ownerName, 40) || "CEO",
+    language: a.language,
+    demoMode: a.sampleData,
+    ...(a.salesTarget && a.salesTarget > 0 ? { salesTarget: Math.round(a.salesTarget) } : {}),
+  };
+  return { companies, departments, employees, settings };
+}
+
+/** Starting answers for a fresh office: every staff member kept, both platforms, no side businesses. */
+export function defaultAnswers(employees: Employee[]): SetupAnswers {
+  return {
+    ownerName: "",
+    language: "en",
+    shopName: "",
+    sells: "",
+    platforms: ["shopee", "lazada"],
+    salesTarget: null,
+    projects: { on: false, name: "", does: "" },
+    services: { on: false, name: "", does: "" },
+    staff: employees.filter((e) => e.id !== "ceo").map((e) => e.id),
+    sampleData: true,
+  };
+}

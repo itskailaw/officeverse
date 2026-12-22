@@ -290,4 +290,5 @@ export const DEFAULT_SETTINGS: OfficeSettings = {
   uiTheme: "auto",
   showBubbles: true,
   logoUrl: null,
+  setupDone: false,
 };

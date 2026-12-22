@@ -301,6 +301,10 @@ export interface OfficeSettings {
   weather?: { mode?: "live" | "off"; lat?: number; lon?: number; place?: string };
   /** monthly sales goal in RM (dashboard target ring) */
   salesTarget?: number;
+  /** first-run setup wizard finished (missing on offices made before the wizard = finished) */
+  setupDone?: boolean;
+  /** the owner's businesses, from the setup wizard; the AI staff use it to know what the shop sells */
+  profile?: import("./setup.ts").BusinessProfile;
   /** OfficeVerse language: English, Bahasa Melayu or Chinese (staff reply in it too) */
   language?: "en" | "ms" | "zh";
   /** 3D graphics quality (auto = by device) */

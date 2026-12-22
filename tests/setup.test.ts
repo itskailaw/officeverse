@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { defaultAnswers, planSetup, setupErrors, shopLine, platformWords } from "../lib/data/setup.ts";
+import { SEED_COMPANIES, SEED_DEPARTMENTS, SEED_EMPLOYEES } from "../lib/data/seed.ts";
+
+const state = { companies: SEED_COMPANIES, departments: SEED_DEPARTMENTS, employees: SEED_EMPLOYEES };
+const answers = (p = {}) => ({ ...defaultAnswers(SEED_EMPLOYEES), shopName: "Sarah's Kitchen", sells: "kitchen knives", ...p });
+
+test("shop only: renames the shop, switches off the other businesses and their teams", () => {
+  const out = planSetup(state, answers());
+  const shop = out.companies.find((c) => c.id === "co-wgs")!;
+  assert.equal(shop.name, "Sarah's Kitchen");
+  assert.match(shop.description, /kitchen knives/);
+  assert.equal(out.companies.find((c) => c.id === "co-artides")!.active, false);
+  assert.equal(out.companies.find((c) => c.id === "co-amare")!.active, false);
+  assert.equal(out.departments.find((d) => d.id === "dept-wgs")!.name, "Sarah's Kitchen E-Commerce");
+  const artidesStaff = out.employees.filter((e) => e.departmentId === "dept-artides");
+  assert.ok(artidesStaff.length > 0 && artidesStaff.every((e) => !e.active));
+  // shared teams stay
+  assert.ok(out.employees.filter((e) => e.departmentId === "dept-finance").every((e) => e.active));
+  assert.equal(out.settings.setupDone, true);
+  assert.equal(out.settings.profile?.projects, null);
+  // nothing is deleted
+  assert.equal(out.employees.length, SEED_EMPLOYEES.length);
+});
+
+test("side businesses get their names, and unticked staff are switched off", () => {
+  const a = answers({ projects: { on: true, name: "Sarah Reno", does: "kitchen renovation" }, staff: defaultAnswers(SEED_EMPLOYEES).staff.filter((id) => id !== "emp-ads") });
+  const out = planSetup(state, a);
+  assert.equal(out.companies.find((c) => c.id === "co-artides")!.name, "Sarah Reno");
+  assert.equal(out.departments.find((d) => d.id === "dept-artides")!.active, true);
+  assert.equal(out.employees.find((e) => e.id === "emp-ads")!.active, false);
+  assert.equal(out.companies.find((c) => c.id === "co-amare")!.active, false);
+});
+
+test("settings: owner name, language, target and sample data", () => {
+  const out = planSetup(state, answers({ ownerName: "  Sarah  ", language: "ms", salesTarget: 50000.4, sampleData: false }));
+  assert.equal(out.settings.ceoName, "Sarah");
+  assert.equal(out.settings.language, "ms");
+  assert.equal(out.settings.salesTarget, 50000);
+  assert.equal(out.settings.demoMode, false);
+  assert.equal(planSetup(state, answers({ ownerName: "" })).settings.ceoName, "CEO");
+});
+
+test("errors: shop name, side business names, staff", () => {
+  assert.deepEqual(setupErrors(answers()), []);
+  assert.equal(setupErrors(answers({ shopName: "  " })).length, 1);
+  assert.equal(setupErrors(answers({ services: { on: true, name: "", does: "" } })).length, 1);
+  assert.equal(setupErrors(answers({ staff: [] })).length, 1);
+});
+
+test("the AI staff's description of the shop", () => {
+  const p = planSetup(state, answers({ platforms: ["shopee"] })).settings.profile;
+  assert.equal(shopLine(p, "fallback"), "Sarah's Kitchen (kitchen knives, sold on Shopee Malaysia)");
+  assert.equal(shopLine(undefined, "fallback"), "fallback");
+  assert.equal(platformWords([]), "online marketplaces");
+  assert.equal(platformWords(["lazada", "shopee"]), "Shopee and Lazada");
+});

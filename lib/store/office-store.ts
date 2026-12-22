@@ -464,6 +464,8 @@ export const useOffice = create<OfficeState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<OfficeData>;
         const merged = { ...current, ...p, settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) } };
+        // offices saved before the setup wizard existed are already set up
+        if (p.settings && p.settings.setupDone === undefined) merged.settings = { ...merged.settings, setupDone: true };
         // a new floor plan replaces furniture saved for an older one (desk ids are kept, so seats stay)
         if (p.furniture && (p.settings?.layoutVersion ?? 1) < LAYOUT_VERSION) {
           merged.furniture = DEFAULT_LAYOUT.furniture;

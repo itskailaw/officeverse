@@ -1,4 +1,5 @@
 import "server-only";
+import { shopFromSettings } from "@/lib/ai/server/shop";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { aiConfigured } from "@/lib/ai/server/guard";
 import { weeklyNotes } from "@/lib/ai/server/engine";
@@ -52,7 +53,7 @@ export async function sendWeeklyReview(ws: string) {
   const facts = weekFacts(orders, (rets ?? []) as { requested_at: string }[], Date.now(), packNames(settings.stock));
 
   let notes: string[] = [];
-  if (aiConfigured()) notes = await Promise.race([weeklyNotes(facts, undefined, lang).catch(() => []), new Promise<string[]>((r) => setTimeout(() => r([]), 45_000))]);
+  if (aiConfigured()) notes = await Promise.race([weeklyNotes(facts, undefined, lang, shopFromSettings(lay?.settings)).catch(() => []), new Promise<string[]>((r) => setTimeout(() => r([]), 45_000))]);
 
   const tg = (await listIntegrations(ws, "telegram")).find((r) => r.status === "connected" && r.shop_id);
   let sent = 0;

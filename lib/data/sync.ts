@@ -88,17 +88,19 @@ export async function startSync(sb: SupabaseClient, workspaceId: string) {
       // cloud furniture saved for an older floor plan is replaced by the current default
       ...(layout
         ? (layout.settings?.layoutVersion ?? 1) < LAYOUT_VERSION
-          ? { furniture: DEFAULT_LAYOUT.furniture, settings: { ...store.getState().settings, ...layout.settings, layoutVersion: LAYOUT_VERSION } }
+          ? { furniture: DEFAULT_LAYOUT.furniture, settings: { ...store.getState().settings, ...layout.settings, setupDone: layout.settings?.setupDone ?? true, layoutVersion: LAYOUT_VERSION } }
           : {
               // same floor plan: keep the saved positions, add any newly introduced default pieces
               furniture: [
                 ...applyLayoutMoves(layout.furniture as OfficeData["furniture"]),
                 ...DEFAULT_LAYOUT.furniture.filter((d) => !(layout.furniture as OfficeData["furniture"]).some((x) => x.id === d.id)),
               ],
-              settings: { ...store.getState().settings, ...layout.settings },
+              settings: { ...store.getState().settings, ...layout.settings, setupDone: layout.settings?.setupDone ?? true },
             }
         : {}),
     });
+    // an office made before the setup wizard existed is already set up
+    if (layout?.settings?.setupDone === undefined) store.getState().updateSettings({ setupDone: true });
   }
 
   // ---- outgoing changes (debounced diff, tracked per collection)

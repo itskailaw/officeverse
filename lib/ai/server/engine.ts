@@ -1,4 +1,5 @@
 import "server-only";
+import { DEFAULT_SHOP } from "./shop";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AIUsage } from "@/lib/data/types";
 import type { ChatRequest, ChatResponse, TaskRunRequest, TaskRunResponse } from "@/lib/ai/protocol";
@@ -200,8 +201,8 @@ export async function chat(req: ChatRequest): Promise<ChatResponse> {
  */
 const LANG_OUT = { en: "English", ms: "Bahasa Melayu", zh: "Simplified Chinese (简体中文)" } as const;
 
-export async function briefingNotes(facts: unknown, assistant = { name: "Sophia Chen", title: "Executive Assistant" }, lang: "en" | "ms" | "zh" = "en"): Promise<string[]> {
-  const system = `You are ${assistant.name}, ${assistant.title} to the CEO of Water Guardian Solution (MDBC water filters, sold on Shopee and Lazada Malaysia).
+export async function briefingNotes(facts: unknown, assistant = { name: "Sophia Chen", title: "Executive Assistant" }, lang: "en" | "ms" | "zh" = "en", shop = DEFAULT_SHOP): Promise<string[]> {
+  const system = `You are ${assistant.name}, ${assistant.title} to the CEO of ${shop}.
 Each morning the CEO receives the raw figures; you add 2 to 4 short notes on what matters today.
 Rules:
 - Use ONLY the facts given. Never invent numbers, causes, products or events. Quote figures exactly as given (RM, percentages).
@@ -229,8 +230,8 @@ Rules:
 }
 
 /** 2-4 short observations for the Monday weekly review, from pre-computed facts only. */
-export async function weeklyNotes(facts: unknown, assistant = { name: "Sophia Chen", title: "Executive Assistant" }, lang: "en" | "ms" | "zh" = "en"): Promise<string[]> {
-  const system = `You are ${assistant.name}, ${assistant.title} to the CEO of Water Guardian Solution (MDBC water filters on Shopee and Lazada Malaysia).
+export async function weeklyNotes(facts: unknown, assistant = { name: "Sophia Chen", title: "Executive Assistant" }, lang: "en" | "ms" | "zh" = "en", shop = DEFAULT_SHOP): Promise<string[]> {
+  const system = `You are ${assistant.name}, ${assistant.title} to the CEO of ${shop}.
 Each Monday the CEO gets last week's figures compared with the week before; you add 2 to 4 short notes on what matters.
 Rules:
 - Use ONLY the facts given. Never invent numbers, causes or products. Quote figures exactly as given.
@@ -256,8 +257,8 @@ Rules:
 }
 
 /** Mei Ling's draft reply to a low product rating (polite, specific, no promises she can't keep). */
-export async function reviewReplyDraft(r: { rating: number; comment: string; product: string }, who = { name: "Mei Ling Wong", title: "Customer Service Executive" }): Promise<string> {
-  const system = `You are ${who.name}, ${who.title} for Water Guardian Solution (MDBC water filters, sold on Shopee Malaysia).
+export async function reviewReplyDraft(r: { rating: number; comment: string; product: string }, who = { name: "Mei Ling Wong", title: "Customer Service Executive" }, shop = DEFAULT_SHOP): Promise<string> {
+  const system = `You are ${who.name}, ${who.title} for ${shop}.
 Write the public seller reply to a buyer's product review.
 Rules: warm, professional and short (2-3 sentences, under 60 words). Thank them, acknowledge the specific problem, and invite them to chat with the shop so it can be sorted out.
 Do NOT promise refunds, replacements, compensation or anything specific. Do not argue or blame the buyer. No emojis except at most one 🙏.

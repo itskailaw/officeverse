@@ -1,4 +1,5 @@
 import "server-only";
+import { shopForWorkspace } from "@/lib/ai/server/shop";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { aiConfigured } from "@/lib/ai/server/guard";
 import { reviewReplyDraft } from "@/lib/ai/server/engine";
@@ -72,7 +73,7 @@ export async function reviewWatch(ws: string) {
   const created: { id: string; kind: string; summary: string; draft: string; employee_id: string }[] = [];
   for (const r of fresh) {
     const product = r.item_name ?? "your product";
-    const draft = aiConfigured() ? await reviewReplyDraft({ rating: r.rating, comment: r.comment || "(no text)", product }).catch(() => "") : "";
+    const draft = aiConfigured() ? await reviewReplyDraft({ rating: r.rating, comment: r.comment || "(no text)", product }, undefined, await shopForWorkspace(ws)).catch(() => "") : "";
     const reply = draft || "Thank you for your feedback, and sorry to hear about this. Please chat with us so we can look into it and help you 🙏";
     await sb.from("marketplace_reviews").update({ draft: reply, status: "drafted" }).eq("workspace_id", ws).eq("platform", "shopee").eq("review_id", r.review_id);
     const a = {

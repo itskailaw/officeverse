@@ -47,6 +47,7 @@ import { DashboardHQ } from "./DashboardHQ";
 import { useT } from "@/lib/i18n";
 import { liveSources, useLive, type LiveSummary, type PlatformFigures } from "@/lib/integrations/client";
 import type { Employee, Task } from "@/lib/data/types";
+import { useBizNames } from "@/lib/hooks/useBizNames";
 
 const SERIES = { lazada: "#2a78d6", shopee: "#eb6834" };
 
@@ -145,8 +146,9 @@ function Overview() {
   const pending = tasks.filter((t) => scopedIds.has(t.employeeId) && ["queued", "validating", "running", "waiting_data", "waiting_approval"].includes(t.status));
   const completed = tasks.filter((t) => scopedIds.has(t.employeeId) && t.status === "completed");
   const showWgs = companyFilter === "all" || companyFilter === "co-wgs";
-  const showArtides = companyFilter === "all" || companyFilter === "co-artides";
-  const showAmare = companyFilter === "all" || companyFilter === "co-amare";
+  const biz = useBizNames();
+  const showArtides = biz.projectsOn && (companyFilter === "all" || companyFilter === "co-artides");
+  const showAmare = biz.servicesOn && (companyFilter === "all" || companyFilter === "co-amare");
 
   if (liveData && showWgs)
     return (
@@ -584,6 +586,7 @@ const PERIODS = Object.keys(PERIOD_LABEL) as Period[];
 const hasLz = (s: LiveSummary) => s.platforms.lazada.connected;
 
 function LiveEcommerceSection({ s }: { s: LiveSummary }) {
+  const biz = useBizNames();
   const [range, setRange] = useState<7 | 14 | 30>(14);
   const syncing = useLive((x) => x.syncing);
   const syncAll = useLive((x) => x.syncAll);
@@ -629,7 +632,7 @@ function LiveEcommerceSection({ s }: { s: LiveSummary }) {
     <Card>
       <CardHeader className="flex-wrap gap-3 pb-3">
         <div className="min-w-0">
-          <CardTitle>Water Guardian Solution — E-commerce</CardTitle>
+          <CardTitle>{biz.shop} — E-commerce</CardTitle>
           <p className="text-[11px] text-slate-500" title={s.definition}>
             Gross order value in MYR (before fees, refunds and payouts) · Malaysia time
           </p>
@@ -817,6 +820,7 @@ function LiveEcommerceSection({ s }: { s: LiveSummary }) {
 }
 
 function EcommerceSection({ demo }: { demo: boolean }) {
+  const biz = useBizNames();
   const [range, setRange] = useState<7 | 14 | 30>(14);
   const d = useMemo(() => (demo ? demoEcommerce() : null), [demo]);
   const chart = d?.days.slice(-range).map((x) => ({ date: x.date.slice(5), Shopee: x.shopee, Lazada: x.lazada }));
@@ -826,7 +830,7 @@ function EcommerceSection({ demo }: { demo: boolean }) {
     <Card>
       <CardHeader className="pb-3">
         <div>
-          <CardTitle>Water Guardian Solution — E-commerce</CardTitle>
+          <CardTitle>{biz.shop} — E-commerce</CardTitle>
           <p className="text-[11px] text-slate-500">Shopee Malaysia · Lazada Malaysia · Gross sales in MYR (before fees & refunds)</p>
         </div>
       </CardHeader>
@@ -956,6 +960,7 @@ function EcommerceSection({ demo }: { demo: boolean }) {
 }
 
 function ArtidesCard({ demo }: { demo: boolean }) {
+  const biz = useBizNames();
   const data = useOffice((s) => s.settings.artides);
   const real = !!(data && (data.projects.length || data.quotes.length));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -964,7 +969,7 @@ function ArtidesCard({ demo }: { demo: boolean }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle>Artides Home — Projects</CardTitle>
+        <CardTitle>{biz.projects} — Projects</CardTitle>
         <Button size="sm" variant="ghost" onClick={() => openTracker("projects")}>
           {real ? "Open" : "Set up"} <ArrowRight />
         </Button>
@@ -987,6 +992,7 @@ function ArtidesCard({ demo }: { demo: boolean }) {
 }
 
 function AmareCard({ demo }: { demo: boolean }) {
+  const biz = useBizNames();
   const data = useOffice((s) => s.settings.amare);
   const real = !!data?.jobs.length;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -995,7 +1001,7 @@ function AmareCard({ demo }: { demo: boolean }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle>Amare Localization — Jobs</CardTitle>
+        <CardTitle>{biz.services} — Jobs</CardTitle>
         <Button size="sm" variant="ghost" onClick={() => openTracker("jobs")}>
           {real ? "Open" : "Set up"} <ArrowRight />
         </Button>

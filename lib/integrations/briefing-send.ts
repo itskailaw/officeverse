@@ -1,4 +1,5 @@
 import "server-only";
+import { shopFromSettings } from "@/lib/ai/server/shop";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { listIntegrations, updateIntegration } from "./store";
 import { liveSummary } from "./summary";
@@ -35,7 +36,7 @@ export async function sendBriefing(workspaceId: string, opts: { refresh?: boolea
     try {
       const { data: lay } = await getAdminSupabase().from("office_layouts").select("settings").eq("workspace_id", workspaceId).maybeSingle();
       const l = (lay?.settings as { language?: string } | null)?.language;
-      notes = await Promise.race([briefingNotes(briefingFacts(s), undefined, l === "ms" || l === "zh" ? l : "en"), new Promise<string[]>((r) => setTimeout(() => r([]), 45_000))]);
+      notes = await Promise.race([briefingNotes(briefingFacts(s), undefined, l === "ms" || l === "zh" ? l : "en", shopFromSettings(lay?.settings)), new Promise<string[]>((r) => setTimeout(() => r([]), 45_000))]);
     } catch (e) {
       console.error("[briefing] notes failed", e instanceof Error ? e.message : e);
     }

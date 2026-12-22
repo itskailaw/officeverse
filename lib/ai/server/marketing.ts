@@ -1,13 +1,13 @@
 import "server-only";
 import { HttpError } from "./guard";
 import { loop, resolveModel } from "./engine";
+import { DEFAULT_SHOP } from "./shop";
 
 export interface Who {
   name: string;
   title: string;
   model?: string;
 }
-const SHOP = "Water Guardian Solution (WGS), a Malaysian brand selling MDBC water filters and replacement cartridges on Shopee and Lazada Malaysia";
 
 /** Pull the JSON value out of a model reply (tolerates ```json fences). */
 function jsonOf<T>(text: string): T {
@@ -50,7 +50,7 @@ export interface ListingBrief {
 }
 const TITLE_MAX = { shopee: 120, lazada: 255 } as const;
 
-export async function writeListing(who: Who, b: ListingBrief) {
+export async function writeListing(who: Who, b: ListingBrief, SHOP = DEFAULT_SHOP) {
   const max = TITLE_MAX[b.platform];
   const plat = b.platform === "shopee" ? "Shopee Malaysia" : "Lazada Malaysia";
   const langs = b.languages.map((l) => (l === "en" ? '"en" (English)' : '"ms" (Bahasa Melayu, natural Malaysian usage)')).join(" and ");
@@ -76,7 +76,7 @@ Reply with ONLY JSON: {"listings":[{"lang":"en","title":"...","description":"...
 }
 
 // ------------------------------------------------------------------ buyer chat replies
-export async function chatReplies(who: Who, b: { message: string; context?: string; tone: "friendly" | "formal" }) {
+export async function chatReplies(who: Who, b: { message: string; context?: string; tone: "friendly" | "formal" }, SHOP = DEFAULT_SHOP) {
   const system = `You are ${who.name}, ${who.title} at ${SHOP}. You draft replies to buyer chat messages; the owner copies one into Shopee or Lazada chat.
 Rules:
 - Reply in the buyer's language (English, Bahasa Melayu, Chinese or a Malaysian mix such as "boleh", "ya") — match how they wrote.
@@ -105,7 +105,7 @@ export interface CampaignBrief {
   budget?: string;
   notes?: string;
 }
-export async function campaignPlan(who: Who, b: CampaignBrief) {
+export async function campaignPlan(who: Who, b: CampaignBrief, SHOP = DEFAULT_SHOP) {
   const system = `You are ${who.name}, ${who.title} at ${SHOP}. Plan the shop's campaign for an upcoming Malaysian sale event.
 Be concrete and practical for a small team: which products to push, voucher mechanics (shop voucher / free-shipping threshold / bundle deal / add-on deal / flash deal), suggested discount levels as ranges, ad timing, and how much stock to have ready based on the sales speed given (assume sales on the event day run 3–5× a normal day and the week around it about 1.5×; show the arithmetic briefly).
 Flag stock that will run short before the event. Mention courier cut-offs around festivals when relevant.

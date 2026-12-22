@@ -27,6 +27,7 @@ import {
   type QuoteStatus,
 } from "@/lib/data/business";
 import { cn } from "@/lib/utils";
+import { useBizNames } from "@/lib/hooks/useBizNames";
 
 type Tab = "projects" | "quotes" | "jobs";
 const klDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
@@ -70,6 +71,7 @@ export function BusinessTracker() {
   const amare = useOffice((s) => s.settings.amare);
   const update = useOffice((s) => s.updateSettings);
   const [tab, setTab] = useState<Tab>("projects");
+  const biz = useBizNames();
   const slider = useSlider<HTMLDivElement>(tab);
   const [q, setQ] = useState("");
   const [showDone, setShowDone] = useState(false);
@@ -180,17 +182,17 @@ export function BusinessTracker() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => set({ dialog: o ? "business" : null })}>
-      <DialogContent title="Artides & Amare" description="Projects, quotations and translation jobs — your staff and the dashboard use these, so keep them up to date (or import your spreadsheet)." className="h-[90vh] max-w-6xl" onBack={() => set({ dialog: "dashboard" })} backLabel="Dashboard">
+      <DialogContent title={[biz.projectsOn && biz.projects, biz.servicesOn && biz.services].filter(Boolean).join(" & ") || "Projects & jobs"} description="Projects, quotations and client jobs — your staff and the dashboard use these, so keep them up to date (or import your spreadsheet)." className="h-[90vh] max-w-6xl" onBack={() => set({ dialog: "dashboard" })} backLabel="Dashboard">
         <div className="flex h-full min-h-0 flex-col">
           <div ref={slider.ref} className="relative flex gap-1 border-b border-slate-100 px-5 pt-2">
             {slider.box && <span aria-hidden className="pointer-events-none absolute h-0.5 rounded-full bg-navy transition-[left,width] duration-300 dark:bg-sky-400" style={{ left: slider.box.left, width: slider.box.width, top: slider.box.top + slider.box.height - 2 }} />}
             {(
               [
-                ["projects", "🪑 Artides · Projects", projects.length],
-                ["quotes", "🧾 Artides · Quotations", quotes.length],
-                ["jobs", "🌐 Amare · Jobs", jobs.length],
-              ] as const
-            ).map(([v, l, n]) => (
+                ["projects", `🪑 ${biz.projects} · Projects`, projects.length],
+                ["quotes", `🧾 ${biz.projects} · Quotations`, quotes.length],
+                ["jobs", `🌐 ${biz.services} · Jobs`, jobs.length],
+              ] as [Tab, string, number][]
+            ).filter(([v]) => (v === "jobs" ? biz.servicesOn || !biz.projectsOn : biz.projectsOn || !biz.servicesOn)).map(([v, l, n]) => (
               <button key={v} type="button" data-active={tab === v} onClick={() => (setTab(v), setExpanded(null))} className={cn("-mb-px px-3 py-2 text-xs font-semibold transition-colors", tab === v ? "text-slate-900" : "text-slate-500 hover:text-slate-800")}>
                 {l} <span className="text-slate-400">{n}</span>
               </button>

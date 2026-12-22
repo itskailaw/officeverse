@@ -46,6 +46,7 @@ import { Logo } from "../Extras";
 import { StatusBadge } from "../EmployeePanel";
 import { openWelcome } from "../WelcomeBrief";
 import { openTracker } from "../BusinessTracker";
+import { useBizNames } from "@/lib/hooks/useBizNames";
 import { openMarketing } from "../MarketingStudio";
 import { openCommandPalette } from "../CommandPalette";
 import { goTo, useNeedsYou } from "../NeedsYou";
@@ -465,6 +466,7 @@ function InboxTab() {
 
 function MoreTab({ onOpen3D, account }: { onOpen3D: () => void; account?: Account }) {
   const { t } = useT();
+  const biz = useBizNames();
   const set = useUI((s) => s.set);
   const leave = async () => {
     const ok = await askConfirm({
@@ -483,7 +485,9 @@ function MoreTab({ onOpen3D, account }: { onOpen3D: () => void; account?: Accoun
       <Section title={t("Business")}>
         <Row icon={<LayoutDashboard />} tone="bg-indigo-500" title={t("Dashboard")} sub={t("Sales, ads, profit and trends")} onClick={() => set({ dialog: "dashboard", dashboardTab: "overview" })} />
         <Row icon={<Megaphone />} tone="bg-pink-500" title={t("Marketing Studio")} sub={t("Listings, buyer replies, campaigns")} onClick={() => openMarketing("listing")} />
-        <Row icon={<Briefcase />} tone="bg-amber-600" title="Artides & Amare" sub={t("Projects, quotations and translation jobs")} onClick={() => openTracker("projects")} />
+        {(biz.projectsOn || biz.servicesOn) && (
+          <Row icon={<Briefcase />} tone="bg-amber-600" title={[biz.projectsOn && biz.projects, biz.servicesOn && biz.services].filter(Boolean).join(" & ")} sub={t("Projects, quotations and jobs")} onClick={() => openTracker(biz.projectsOn ? "projects" : "jobs")} />
+        )}
       </Section>
       <Section title={t("Team")}>
         <Row icon={<Network />} tone="bg-violet-500" title={t("Org chart")} onClick={() => set({ dialog: "dashboard", dashboardTab: "org" })} />

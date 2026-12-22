@@ -84,9 +84,9 @@ function ago(iso: string | null) {
 
 /** CEO office performance wall: live Shopee data when connected, else labelled demo data or "unavailable". */
 /** `tick`: the revenue figure shown while it counts up; `flash`: big-order highlight. */
-export function perfScreenTexture(demoMode: boolean, live?: LiveSummary | null, opts?: { revenue?: number; flash?: boolean }) {
+export function perfScreenTexture(demoMode: boolean, live?: LiveSummary | null, opts?: { revenue?: number; flash?: boolean; shop?: string }) {
   return makeScreenTexture((g, w) => {
-    header(g, w, "Business Performance", "Water Guardian Solution · MYR · Asia/Kuala_Lumpur");
+    header(g, w, "Business Performance", `${opts?.shop ?? "Your shop"} · MYR · Asia/Kuala_Lumpur`);
     if (live) {
       const sources = liveSources(live).toUpperCase();
       pill(g, w - 40, 44, `LIVE · ${sources}`, "#10b981", "#ffffff");

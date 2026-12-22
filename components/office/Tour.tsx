@@ -13,6 +13,7 @@ import { useLive } from "@/lib/integrations/client";
 import { demoEcommerce } from "@/lib/data/demo";
 import { shareCardHeadline, shareCardStats } from "@/lib/office/share-card";
 import { composeShareCard, shareOrDownload } from "./shareCard";
+import { platformWords } from "@/lib/data/setup";
 
 /** Tour stops: where to stand, and what to say about the room. */
 const STOPS: { room: string; title?: string; text: string; at?: [number, number] }[] = [
@@ -99,7 +100,7 @@ export function TourRig() {
 
   useEffect(() => {
     const s = STOPS[0];
-    useTour.getState().set({ index: 0, total: STOPS.length, title: titleOf(s, departments), text: s.text, walking: false });
+    useTour.getState().set({ index: 0, total: STOPS.length, title: titleOf(s, departments), text: textOf(s), walking: false });
     return () => useTour.getState().set({ title: "", text: "", walking: false });
   }, [departments]);
 
@@ -122,7 +123,7 @@ export function TourRig() {
         if (s.stop >= STOPS.length - 1) return useUI.getState().set({ tour: false });
         s.stop++;
         const n = STOPS[s.stop];
-        useTour.getState().set({ index: s.stop, title: titleOf(n, departments), text: n.text, walking: true });
+        useTour.getState().set({ index: s.stop, title: titleOf(n, departments), text: textOf(n), walking: true });
       }
     } else {
       const a = pts[s.seg];
@@ -155,10 +156,21 @@ export function TourRig() {
   return <PerspectiveCamera ref={cam} makeDefault fov={70} near={0.05} far={400} position={route.pts[0]?.toArray() ?? [4.5, EYE, 22]} />;
 }
 
+/** A business room's line from the owner's setup answers (offices set up before the wizard keep the original words). */
+function textOf(s: (typeof STOPS)[number]) {
+  const p = useOffice.getState().settings.profile;
+  if (!p) return s.text;
+  if (s.room === "wgs") return `${p.shop.name} — ${platformWords(p.shop.platforms)} orders, stock, ads and customer service.`;
+  if (s.room === "artides") return p.projects ? `${p.projects.name} — ${p.projects.does || "projects, quotations and client follow-ups"}.` : "A spare room, ready for your next business.";
+  if (s.room === "amare") return p.services ? `${p.services.name} — ${p.services.does || "client jobs, deadlines and invoices"}.` : "Another spare room, waiting for its team.";
+  return s.text;
+}
+
 function titleOf(s: (typeof STOPS)[number], departments: { id: string; name: string }[]) {
   if (s.title) return s.title;
   const r = ROOMS.find((x) => x.id === s.room);
-  return departments.find((d) => d.id === r?.departmentId)?.name ?? r?.name ?? "";
+  const d = departments.find((x) => x.id === r?.departmentId) as { name: string; active?: boolean } | undefined;
+  return d ? (d.active === false ? "Spare room" : d.name) : (r?.name ?? "");
 }
 
 /** Caption and controls shown during the tour. */
