@@ -46,7 +46,7 @@ export default function LoginPage() {
     <div className="relative grid h-dvh place-items-center overflow-hidden bg-[#0b1222] p-4">
       {/* the office, slowly drifting behind the sign-in card */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/login-hero.jpg" alt="" aria-hidden className="ov-kenburns pointer-events-none absolute inset-0 h-full w-full object-cover" />
+      <img src="/login-hero.jpg?v=2" alt="" aria-hidden className="ov-kenburns pointer-events-none absolute inset-0 h-full w-full object-cover" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(11,18,34,0.15),rgba(11,18,34,0.75))]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0b1222] to-transparent" />
       <div className="pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 text-center text-[#e2e8f0] sm:block">

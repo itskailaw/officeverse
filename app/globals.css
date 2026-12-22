@@ -86,6 +86,9 @@ body {
 .dark .text-navy { color: #93c5fd; }
 .dark .border-navy { border-color: #3b82f6; }
 .dark .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; }
+/* switches: on must be obvious on dark panels (navy on midnight looked "off") */
+.dark button[role="switch"][data-state="checked"] { background-color: #0ea5e9; }
+.dark button[role="switch"] > span { background-color: #e2e8f0; }
 
 /* music equaliser bars */
 @keyframes ovEq {
