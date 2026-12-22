@@ -14,6 +14,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import { displayOf } from "@/lib/data/product-names";
 import { SMART_DEFAULTS, type PackingSettings } from "@/lib/integrations/packing-format";
 import { packNames } from "@/lib/data/stock";
+import { isInstalledApp, LabelsReady, type LabelFile } from "./LabelsReady";
 
 type Plat = "shopee" | "lazada";
 interface Order {
@@ -718,13 +719,21 @@ export function Fulfilment() {
     void useLive.getState().loadSummary(true);
   };
 
+  const [labelFiles, setLabelFiles] = useState<LabelFile[]>([]);
+  const closeLabels = useCallback(() => {
+    setLabelFiles((xs) => {
+      xs.forEach((x) => URL.revokeObjectURL(x.url));
+      return [];
+    });
+  }, []);
   const print = () => printFor(chosen.map((o) => ({ platform: o.platform, id: o.id })));
   const printFor = async (targets: { platform: Plat; id: string }[]) => {
     if (!targets.length) return;
     setBusy("print");
     const open = async (orders: { platform: Plat; id: string }[]) => {
-      // open the tab first (popup blockers), show the loading screen, then swap in the file
-      const tab = window.open("", "_blank");
+      // open the tab first (popup blockers), show the loading screen, then swap in the file.
+      // In the installed app there is no browser tab: the labels open in the in-app viewer instead.
+      const tab = isInstalledApp() ? null : window.open("", "_blank");
       try {
         tab?.document.open();
         tab?.document.write(loadingPage(orders.length));
@@ -747,7 +756,8 @@ export function Fulfilment() {
         if (blob.size < 100) throw new Error("the marketplace sent an empty label file — try again in a minute");
         const url = URL.createObjectURL(blob);
         if (tab) tab.location.href = url;
-        else window.location.assign(url);
+        // never replace the app with the file (that left no way back): show it in the viewer
+        else setLabelFiles((xs) => [...xs, { url, blob, name: blob.type.includes("html") ? "airway-bills.html" : "airway-bills.pdf", count: orders.length }]);
         useOffice.getState().recordAudit("print_labels", "order", null, `Airway bills: ${orders.map((o) => `${NAME[o.platform]} ${o.id}`).join(", ")}`);
         useOfficeFx.getState().parcelRun(orders.length);
         return r.headers.get("X-OV-Separate") as Plat | null;
@@ -815,6 +825,8 @@ export function Fulfilment() {
         onBack={() => set({ dialog: "dashboard" })}
         backLabel="Dashboard"
       >
+        {/* inside the dialog (rendered on top via a portal) so taps on it don't count as "outside" and close the dialog */}
+        {labelFiles.length > 0 && <LabelsReady files={labelFiles} onClose={closeLabels} />}
         {role !== "owner" ? (
           <p className="p-6 text-sm text-slate-600">Only the workspace owner can arrange shipments and print labels.</p>
         ) : (
