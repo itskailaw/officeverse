@@ -80,7 +80,8 @@ export const DEFAULT_SKUS = [
   "MDBC BOX (BIG)", "MDBC BOX (MEDIUM)", "MDBC BOX (SMALL)",
 ];
 
-export const emptyInventory = (): Inventory => ({ skus: DEFAULT_SKUS.map((sku) => ({ sku })), suppliers: [], receipts: [], invoices: [] });
+/** A fresh stock list. Offices set up with the wizard (`blank`) start with no SKUs; older offices get the original list. */
+export const emptyInventory = (blank = false): Inventory => ({ skus: blank ? [] : DEFAULT_SKUS.map((sku) => ({ sku })), suppliers: [], receipts: [], invoices: [] });
 
 /** Pieces for a quantity entered in pcs or boxes (null when boxes but the box size isn't set). */
 export function toPcs(qty: number, unit: Unit, pcsPerBox?: number): number | null {

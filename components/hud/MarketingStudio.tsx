@@ -148,14 +148,14 @@ function ShopNotes() {
   return (
     <details className="rounded-xl border border-slate-200 p-3 text-xs">
       <summary className="cursor-pointer font-medium text-slate-700">Shop facts the team may use {notes ? "✓" : "(add once)"}</summary>
-      <p className="mt-1 text-[11px] text-slate-500">Warranty, delivery times, cartridge life, install help, return policy… Used by both the listing writer and buyer replies. Saved for everyone in your workspace.</p>
+      <p className="mt-1 text-[11px] text-slate-500">Warranty, delivery times, care and refills, setup help, return policy… Used by both the listing writer and buyer replies. Saved for everyone in your workspace.</p>
       <Textarea
         value={v}
         onChange={(e) => setV(e.target.value)}
         onBlur={() => v !== notes && update({ shopNotes: v.slice(0, 2000) })}
         rows={4}
         className="mt-2 text-xs"
-        placeholder="e.g. 1-year warranty on the housing. Cartridge lasts 6–12 months. Ships from Selangor in 1–2 days. Free installation video in the box."
+        placeholder="e.g. 1-year warranty. Ships from Selangor in 1–2 days. Free how-to video in the box. Returns within 7 days if unopened."
       />
     </details>
   );
@@ -209,7 +209,7 @@ function ListingTab({ catalog }: { catalog: CatalogRow[] }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-[11px] font-medium text-slate-600">
           Product
-          <Input list="ov-products" value={product} onChange={(e) => pick(e.target.value)} placeholder="e.g. MDBC shower filter" className="mt-1" />
+          <Input list="ov-products" value={product} onChange={(e) => pick(e.target.value)} placeholder="e.g. Signature gift set" className="mt-1" />
           <datalist id="ov-products">
             {products.map((p) => (
               <option key={p} value={p} />
@@ -218,12 +218,12 @@ function ListingTab({ catalog }: { catalog: CatalogRow[] }) {
         </label>
         <label className="text-[11px] font-medium text-slate-600">
           Variations
-          <Input value={variations} onChange={(e) => setVariations(e.target.value)} placeholder="e.g. 1 set, 2 sets, refill cartridge" className="mt-1" />
+          <Input value={variations} onChange={(e) => setVariations(e.target.value)} placeholder="e.g. 1 set, 2 sets, refill pack" className="mt-1" />
         </label>
       </div>
       <label className="block text-[11px] font-medium text-slate-600">
         What&apos;s special about it (facts only)
-        <Textarea value={facts} onChange={(e) => setFacts(e.target.value)} rows={3} className="mt-1" placeholder="e.g. 15-stage filter, removes chlorine and rust, fits most shower heads, lasts 6 months" />
+        <Textarea value={facts} onChange={(e) => setFacts(e.target.value)} rows={3} className="mt-1" placeholder="e.g. Handmade, food-safe finish, comes gift-wrapped, lasts for years with simple care" />
       </label>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -326,7 +326,7 @@ function ReplyTab() {
       <p className="text-xs text-slate-600">
         Paste a buyer&apos;s chat message. <b className="text-slate-800">{mei.first}</b> drafts replies in the buyer&apos;s language — copy the one you like into Shopee or Lazada chat.
       </p>
-      <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="e.g. Hi boss, filter ni boleh pasang dekat shower kat rumah sewa tak? Berapa lama tahan?" />
+      <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="e.g. Hi boss, barang ni ada stok lagi tak? Berapa hari sampai ke Penang?" />
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
           {(["friendly", "formal"] as const).map((t) => (

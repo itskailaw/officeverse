@@ -45,12 +45,12 @@ export interface DemoEcommerce {
 }
 
 const PRODUCTS = [
-  { name: "MDBC Water Filter", price: 289 },
-  { name: "MDBC Showerhead", price: 129 },
-  { name: "PP Replacement Cartridge", price: 39 },
-  { name: "Activated Carbon Cartridge", price: 45 },
-  { name: "PP + CaSO₃ Cartridge", price: 59 },
-  { name: "MDBC Water Tester", price: 69 },
+  { name: "Signature Set", price: 289 },
+  { name: "Best-Seller Bundle", price: 129 },
+  { name: "Refill Pack", price: 39 },
+  { name: "Starter Kit", price: 45 },
+  { name: "Gift Box", price: 59 },
+  { name: "Travel Size", price: 69 },
 ];
 
 export function demoEcommerce(now = new Date(), nDays = 30): DemoEcommerce {
@@ -85,8 +85,8 @@ export function demoEcommerce(now = new Date(), nDays = 30): DemoEcommerce {
       { platform: "Lazada", balance: 410, avg7: 26, roas: 5.1, daysLeft: 410 / 26 },
     ],
     lowStock: [
-      { sku: "PP-10", name: "PP Replacement Cartridge", qty: 42, daysCover: 4 },
-      { sku: "CS-10", name: "PP + CaSO₃ Cartridge", qty: 18, daysCover: 6 },
+      { sku: "RF-01", name: "Refill Pack", qty: 42, daysCover: 4 },
+      { sku: "GB-01", name: "Gift Box", qty: 18, daysCover: 6 },
     ],
     bestSellers: PRODUCTS.slice(0, 5).map((p, i) => {
       const units = Math.round(420 / (i + 1) + rnd() * 30);

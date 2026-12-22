@@ -90,7 +90,7 @@ export function useBusinessMoments() {
       if (s.today.revenue - before.today.revenue >= BIG_ORDER) {
         fx.tvFlash();
         useEventCam.getState().show(16.5, 4.5, `Big order — ${Math.round(s.today.revenue - before.today.revenue).toLocaleString("en-MY")} RM`);
-        // the Water Guardian team cheers a big order
+        // the shop team cheers a big order
         const m = useMoments.getState();
         for (const e of useOffice.getState().employees.filter((x) => x.active && x.departmentId === "dept-wgs")) {
           m.emote(e.id, "🎉", 4000);

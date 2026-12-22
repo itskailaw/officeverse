@@ -1,7 +1,7 @@
 "use client";
 
 // Atrium campus + warehouse pieces: conveyor belt, pallet racks, delivery van and roller door
-// for Water Guardian's packing floor; koi pond, stage and trees for the courtyard.
+// for the shop's packing floor; koi pond, stage and trees for the courtyard.
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -127,6 +127,9 @@ function DeliveryVan({ d }: { d: number }) {
 /** The van itself (also driven around outside by the delivery run). */
 export function VanBody({ d = 5.2 }: { d?: number }) {
   const L = d;
+  // the shop's name on the van; offices set up before the wizard keep the original slogan
+  const shop = useOffice((s) => s.companies.find((c) => c.id === "co-wgs")?.name ?? "Your shop");
+  const tagline = useOffice((s) => (s.settings.profile ? "Delivered with care" : "Clean water, delivered"));
   const body = mat("#f8fafc", { rough: 0.35, metal: 0.15 });
   const glass = mat("#0f172a", { rough: 0.15, metal: 0.4 });
   const sign = useMemo(
@@ -139,15 +142,15 @@ export function VanBody({ d = 5.2 }: { d?: number }) {
           g.fillRect(0, H * 0.68, W, H * 0.16);
           g.fillStyle = "#0f172a";
           g.font = "800 58px system-ui, sans-serif";
-          g.fillText("WATER GUARDIAN", 36, 118);
+          g.fillText(shop.toUpperCase(), 36, 118, W - 60);
           g.font = "600 36px system-ui, sans-serif";
           g.fillStyle = "#0369a1";
-          g.fillText("Clean water, delivered", 40, 172);
+          g.fillText(tagline, 40, 172, W - 70);
         },
         640,
         280,
       ),
-    [],
+    [shop, tagline],
   );
   return (
     <group>

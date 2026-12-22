@@ -16,8 +16,9 @@ const inp = "h-8 rounded-md border border-slate-200 bg-panel px-2 text-xs text-s
 
 function useInventory() {
   const saved = useOffice((s) => s.settings.inventory);
+  const blank = useOffice((s) => !!s.settings.profile);
   const update = useOffice((s) => s.updateSettings);
-  const inv = useMemo<Inventory>(() => saved ?? emptyInventory(), [saved]);
+  const inv = useMemo<Inventory>(() => saved ?? emptyInventory(blank), [saved, blank]);
   const save = (next: Inventory) => update({ inventory: next });
   return { inv, save };
 }
@@ -70,7 +71,7 @@ function undoToast(text: string, restore: (cur: Inventory) => Inventory) {
       label: "Undo",
       run: () => {
         const st = useOffice.getState();
-        st.updateSettings({ inventory: restore(st.settings.inventory ?? emptyInventory()) });
+        st.updateSettings({ inventory: restore(st.settings.inventory ?? emptyInventory(!!st.settings.profile)) });
       },
     },
   });
@@ -599,7 +600,7 @@ function NewInvoice({ inv, save, toast, onDone, onCancel }: { inv: Inventory; sa
 }
 
 function InvoiceDoc({ inv, save, invoice: iv, onBack }: { inv: Inventory; save: (i: Inventory) => void; invoice: SupplierInvoice; onBack: () => void }) {
-  const company = useOffice((s) => s.companies.find((c) => c.id === "co-wgs")?.name) ?? "Water Guardian Solution";
+  const company = useOffice((s) => s.companies.find((c) => c.id === "co-wgs")?.name) ?? "Your shop";
   const toast = useUI((s) => s.toast);
   const [edit, setEdit] = useState<{ no: string; date: string; supplier: string; drafts: LineDraft[] } | null>(null);
   const total = invoiceTotal(iv);
