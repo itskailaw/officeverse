@@ -6,7 +6,7 @@ const base = { integrations: [], logoUrl: null, salesTarget: undefined, ceoExtra
 
 test("a brand-new office has every step to do", () => {
   const s = gettingStartedSteps(base);
-  assert.deepEqual(s.map((x) => x.id), ["shop", "telegram", "logo", "target", "furnish", "invite"]);
+  assert.deepEqual(s.map((x) => x.id), ["shop", "telegram", "logo", "target", "furnish", "launch", "invite"]);
   assert.ok(s.every((x) => !x.done));
 });
 
@@ -20,7 +20,7 @@ test("steps tick themselves", () => {
     invited: true,
   });
   const done = Object.fromEntries(s.map((x) => [x.id, x.done]));
-  assert.deepEqual(done, { shop: true, telegram: false, logo: true, target: true, furnish: true, invite: true });
+  assert.deepEqual(done, { shop: true, telegram: false, logo: true, target: true, furnish: true, launch: false, invite: true });
 });
 
 test("no invite step in a browser-only office", () => {

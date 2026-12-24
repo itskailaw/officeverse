@@ -11,6 +11,7 @@ import { useOffice } from "@/lib/store/office-store";
 import { useMusic } from "@/lib/audio/music";
 import { openWelcome } from "./WelcomeBrief";
 import { openMarketing } from "./MarketingStudio";
+import { openLaunch } from "./LaunchStudio";
 import { startDance } from "@/lib/office/dance";
 import { runStandup } from "@/lib/hooks/useStaffTalk";
 import { useT } from "@/lib/i18n";
@@ -77,6 +78,7 @@ export function CommandPalette() {
       { id: "team", label: "Team & scorecards", hint: "Everyone's work this month", keywords: "staff employees scorecards", run: () => ui().set({ dialog: "dashboard", dashboardTab: "team" }) },
       { id: "glance", label: "Today at a glance", hint: "Parcels, sales, alerts", keywords: "welcome summary today", run: () => openWelcome() },
       { id: "subtitles", label: "Subtitle Studio", hint: "Lina translates, Adam checks", keywords: "translate srt cip amare", run: () => ui().set({ dialog: "subtitles" }) },
+      { id: "launch", label: "Launch a new product", hint: "Photo → listing, posters, video, price", keywords: "new product launch poster video price competitor listing photo", run: openLaunch },
       { id: "listing", label: "Write a product listing", hint: "Hafiz · English & Malay", keywords: "marketing title description keywords seo shopee lazada", run: () => openMarketing("listing") },
       { id: "reply", label: "Draft a buyer reply", hint: "Mei Ling · chat answers", keywords: "customer chat message answer question", run: () => openMarketing("reply") },
       { id: "campaign", label: "Sale campaigns", hint: "11.11, Raya, payday… with plans", keywords: "campaign festive 11.11 12.12 raya cny voucher calendar", run: () => openMarketing("campaign") },

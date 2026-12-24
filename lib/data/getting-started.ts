@@ -1,6 +1,6 @@
 // The getting-started checklist for a new owner (pure — unit-tested).
 
-export type StepId = "shop" | "telegram" | "logo" | "target" | "furnish" | "invite";
+export type StepId = "shop" | "telegram" | "logo" | "target" | "furnish" | "launch" | "invite";
 
 export interface StepInput {
   /** marketplace / telegram links from the integrations status; null while it is still loading */
@@ -9,6 +9,8 @@ export interface StepInput {
   salesTarget: number | undefined;
   ceoExtras: number;
   invited: boolean;
+  /** the first new-product launch pack was made */
+  launched?: boolean;
   /** a cloud office (invites only work there) */
   cloud: boolean;
 }
@@ -29,6 +31,7 @@ export function gettingStartedSteps(x: StepInput): Step[] {
     { id: "logo", label: "Add your logo", hint: "On your van and around the office.", done: !!x.logoUrl },
     { id: "target", label: "Set a monthly sales target", hint: "The dashboard tracks your progress.", done: (x.salesTarget ?? 0) > 0 },
     { id: "furnish", label: "Furnish your CEO office", hint: "Pick a cabinet, sofa, plants and more.", done: x.ceoExtras > 0 },
+    { id: "launch", label: "Launch a product", hint: "Hand the team a photo: listing, posters, video and price.", done: !!x.launched },
   ];
   if (x.cloud) steps.push({ id: "invite", label: "Invite a teammate", hint: "A partner or staff member, with their own login.", done: x.invited });
   return steps;

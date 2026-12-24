@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, Link2, Loader2, PlugZap, RefreshCw, Send, Unplug, XCircle } from "lucide-react";
 import { useLive, type IntegrationStatus } from "@/lib/integrations/client";
 import { useUI } from "@/lib/store/ui-store";
+import { useOffice } from "@/lib/store/office-store";
 import { askConfirm } from "@/lib/confirm";
 import { supabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -168,6 +169,8 @@ function MarketplaceCard({ provider, status }: { provider: keyof typeof MARKETS;
 }
 
 export function IntegrationsPanel() {
+  const chosen = useOffice((x) => x.settings.profile?.shop.platforms);
+  const [showAll, setShowAll] = useState(false);
   const { status, loadStatus, error } = useLive();
 
   useEffect(() => {
@@ -188,11 +191,19 @@ export function IntegrationsPanel() {
       </div>
     );
   if (!status) return <Loader2 className="h-5 w-5 animate-spin text-slate-400" />;
+  // a new owner sees only the platforms they chose in setup (and any already connected)
+  const shows = (p: "shopee" | "lazada") => showAll || !chosen || chosen.includes(p) || status.integrations.some((i) => i.provider === p);
+  const hidden = (["shopee", "lazada"] as const).filter((p) => !shows(p));
 
   return (
     <div className="space-y-4">
-      <MarketplaceCard provider="shopee" status={status} />
-      <MarketplaceCard provider="lazada" status={status} />
+      {shows("shopee") && <MarketplaceCard provider="shopee" status={status} />}
+      {shows("lazada") && <MarketplaceCard provider="lazada" status={status} />}
+      {hidden.length > 0 && (
+        <button type="button" className="text-[11px] text-slate-500 hover:underline" onClick={() => setShowAll(true)}>
+          Also sell on {hidden.map((p) => (p === "shopee" ? "Shopee" : "Lazada")).join(" and ")}? Show it
+        </button>
+      )}
       <TelegramCard status={status} />
       <VoiceCard owner={status.role === "owner"} />
       <p className="text-[11px] text-slate-500">

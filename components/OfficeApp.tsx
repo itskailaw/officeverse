@@ -41,6 +41,7 @@ import { getSupabase, supabaseConfigured } from "@/lib/supabase/client";
 import { ensureWorkspace, acceptPendingInvite, startSync } from "@/lib/data/sync";
 import { isAuthLink } from "@/lib/auth/confirm";
 import { GettingStarted } from "@/components/hud/GettingStarted";
+import { LaunchStudio } from "@/components/hud/LaunchStudio";
 import { Button } from "@/components/ui/button";
 import { BuildPanel, CameraControls, NotificationsPanel, Toasts, Toolbar, TopBar } from "./hud/Chrome";
 import { Minimap, TourButton, WelcomeTour } from "./hud/Extras";
@@ -265,6 +266,7 @@ export default function OfficeApp() {
       <Purchases />
       <SubtitleStudio />
       <MarketingStudio />
+      <LaunchStudio />
       <WelcomeBrief />
       <StockDialog />
       <PayoutCheck />

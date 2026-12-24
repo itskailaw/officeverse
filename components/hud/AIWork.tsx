@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Markdown } from "@/components/ui/markdown";
 import { openMarketing } from "./MarketingStudio";
+import { openLaunch } from "./LaunchStudio";
 import { primeSpeech, speak, stopSpeaking, useVoiceInput, type VoiceLang } from "@/lib/hooks/useVoice";
 import { cn, timeAgo } from "@/lib/utils";
 
@@ -201,6 +202,19 @@ export function TaskComposer({ emp }: { emp: Employee }) {
             <b>Subtitle job</b> — upload .cip / .srt / .vtt / .ass / .sbv. Lina translates, Adam checks every line, you download the file.
           </span>
           <span className="font-semibold">Open →</span>
+        </button>
+      )}
+      {emp.id !== "ceo" && (
+        <button
+          type="button"
+          onClick={openLaunch}
+          className="flex w-full items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-left text-xs text-emerald-900 hover:bg-emerald-100"
+        >
+          <span aria-hidden>🚀</span>
+          <span className="flex-1">
+            <b>New product?</b> Hand {emp.name.split(" ")[0]} a photo: the team writes the listing, designs posters, makes a video and suggests a price.
+          </span>
+          <span className="font-semibold">Start →</span>
         </button>
       )}
       {(["emp-mkt-spec", "emp-cs", "emp-ads", "emp-social"].includes(emp.id) || emp.departmentId === "dept-marketing") && (

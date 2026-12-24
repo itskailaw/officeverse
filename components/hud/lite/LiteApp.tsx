@@ -26,6 +26,7 @@ import {
   Printer,
   Receipt,
   RefreshCw,
+  Rocket,
   Search,
   Settings,
   Sun,
@@ -48,6 +49,7 @@ import { openWelcome } from "../WelcomeBrief";
 import { openTracker } from "../BusinessTracker";
 import { useBizNames } from "@/lib/hooks/useBizNames";
 import { openMarketing } from "../MarketingStudio";
+import { openLaunch } from "@/components/hud/LaunchStudio";
 import { openCommandPalette } from "../CommandPalette";
 import { goTo, useNeedsYou } from "../NeedsYou";
 import { AskSheet } from "./AskSheet";
@@ -484,6 +486,7 @@ function MoreTab({ onOpen3D, account }: { onOpen3D: () => void; account?: Accoun
     <>
       <Section title={t("Business")}>
         <Row icon={<LayoutDashboard />} tone="bg-indigo-500" title={t("Dashboard")} sub={t("Sales, ads, profit and trends")} onClick={() => set({ dialog: "dashboard", dashboardTab: "overview" })} />
+        <Row icon={<Rocket />} tone="bg-emerald-600" title={t("New product launch")} sub={t("Photo in: listing, posters, video, price")} onClick={openLaunch} />
         <Row icon={<Megaphone />} tone="bg-pink-500" title={t("Marketing Studio")} sub={t("Listings, buyer replies, campaigns")} onClick={() => openMarketing("listing")} />
         {(biz.projectsOn || biz.servicesOn) && (
           <Row icon={<Briefcase />} tone="bg-amber-600" title={[biz.projectsOn && biz.projects, biz.servicesOn && biz.services].filter(Boolean).join(" & ")} sub={t("Projects, quotations and jobs")} onClick={() => openTracker(biz.projectsOn ? "projects" : "jobs")} />

@@ -44,7 +44,7 @@ export function GettingStarted() {
   }, [demoMode, profile, gs?.demoAutoOff, integrations]);
 
   if (!profile || !setupDone || gs?.hidden) return null;
-  const steps = gettingStartedSteps({ integrations, logoUrl, salesTarget, ceoExtras, invited: !!gs?.invited, cloud: supabaseConfigured });
+  const steps = gettingStartedSteps({ integrations, logoUrl, salesTarget, ceoExtras, invited: !!gs?.invited, launched: !!gs?.launched, cloud: supabaseConfigured });
   const done = steps.filter((s) => s.done).length;
   const all = done === steps.length;
 
@@ -54,6 +54,7 @@ export function GettingStarted() {
     else if (id === "logo") ui.set({ dialog: "settings", settingsTab: "office" });
     else if (id === "furnish") ui.set({ dialog: "settings", settingsTab: "ceo" });
     else if (id === "invite") ui.set({ dialog: "settings", settingsTab: "people" });
+    else if (id === "launch") ui.set({ dialog: "launch" });
     else if (id === "target") ui.set({ dialog: "dashboard", dashboardTab: "overview" });
   };
   const toggle = () => {
