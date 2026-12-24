@@ -7,6 +7,7 @@
 // Shared departments (executive, finance, marketing, IT) serve all of them.
 
 import type { Company, Department, Employee, FurnitureItem, OfficeSettings } from "./types.ts";
+import { CEO_EXTRA_IDS, CEO_EXTRAS, DEFAULT_LAYOUT } from "../office/layout.ts";
 
 export type Platform = "shopee" | "lazada";
 
@@ -163,4 +164,36 @@ export function personaliseCeoSuite<T extends Pick<FurnitureItem, "id" | "type">
     if (f.id === "ceo-trophies" && f.type === "showcase_cabinet") return { ...f, type: "ceo_cabinet", label: `${clean(shopName, 40) || "Our company"} · Est. ${year}` } as T;
     return f;
   });
+}
+
+/** The office's own default furniture: personalised for a wizard-made office, minus what the owner took out. */
+export function defaultFurniture(settings: Pick<OfficeSettings, "profile" | "removedFurniture">): FurnitureItem[] {
+  const shop = settings.profile?.shop.name;
+  const all = shop ? personaliseCeoSuite(DEFAULT_LAYOUT.furniture, shop) : DEFAULT_LAYOUT.furniture;
+  const gone = new Set(settings.removedFurniture ?? []);
+  return all.filter((f) => !gone.has(f.id));
+}
+
+/** Default pieces missing from a saved layout (newly introduced ones), skipping those the owner removed. */
+export function missingDefaults(furniture: { id: string }[], settings: Pick<OfficeSettings, "profile" | "removedFurniture">): FurnitureItem[] {
+  const have = new Set(furniture.map((f) => f.id));
+  return defaultFurniture(settings).filter((d) => !have.has(d.id));
+}
+
+/** Which CEO-office extras are in the room now. */
+export function ceoExtrasOn(furniture: { id: string }[]): string[] {
+  const have = new Set(furniture.map((f) => f.id));
+  return CEO_EXTRAS.filter((x) => x.ids.every((id) => have.has(id))).map((x) => x.key);
+}
+
+/** Furnish the CEO office with exactly these extras (added back in their default spot, others taken out). */
+export function furnishCeoOffice(
+  furniture: FurnitureItem[],
+  settings: Pick<OfficeSettings, "profile" | "removedFurniture">,
+  keys: string[],
+): { furniture: FurnitureItem[]; removedFurniture: string[] } {
+  const off = new Set(CEO_EXTRAS.filter((x) => !keys.includes(x.key)).flatMap((x) => x.ids));
+  const removedFurniture = [...(settings.removedFurniture ?? []).filter((id) => !CEO_EXTRA_IDS.includes(id)), ...off];
+  const kept = furniture.filter((f) => !off.has(f.id));
+  return { furniture: [...kept, ...missingDefaults(kept, { ...settings, removedFurniture })], removedFurniture };
 }

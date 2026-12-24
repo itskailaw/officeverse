@@ -5,13 +5,14 @@
 
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, Check, ShoppingBag, Sparkles, Users, Briefcase, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ShoppingBag, Sparkles, Users, Briefcase, Rocket, ImagePlus } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { Avatar } from "./Avatar";
 import { Switch } from "@/components/ui/switch";
 import { defaultAnswers, fullStaff, personaliseCeoSuite, planSetup, simpleStaff, platformWords, setupErrors, slotOfDept, type Platform, type SetupAnswers } from "@/lib/data/setup";
 import { cn } from "@/lib/utils";
+import { toFrameImage } from "./SettingsDialog";
 
 const STEPS = [
   { id: "you", label: "You", icon: Sparkles },
@@ -50,15 +51,18 @@ function Wizard() {
   };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
+  const [logo, setLogo] = useState<string | null>(null);
   const finish = (openIntegrations: boolean) => {
     if (setupErrors(a).length) return setTried(true);
     const st = useOffice.getState();
     const plan = planSetup({ companies: st.companies, departments: st.departments, employees: st.employees }, a);
     st.hydrate({ companies: plan.companies, departments: plan.departments, employees: plan.employees, furniture: personaliseCeoSuite(st.furniture, a.shopName) });
-    st.updateSettings(plan.settings);
+    st.updateSettings(logo ? { ...plan.settings, logoUrl: logo } : plan.settings);
+    // a clean CEO office: desk, rug and lamp only; the owner adds the rest in Settings → CEO
+    st.furnishCeoOffice([]);
     st.recordAudit("setup", "workspace", null, `Office set up for ${plan.settings.profile?.shop.name}`);
     const ui = useUI.getState();
-    ui.toast("success", `Welcome to your office, ${plan.settings.ceoName}!`);
+    ui.toast("success", `Welcome to your office, ${plan.settings.ceoName}! Furnish your room in Settings → CEO.`);
     if (openIntegrations) ui.set({ dialog: "settings", settingsTab: "integrations" });
   };
 
@@ -141,6 +145,41 @@ function Wizard() {
             <>
               <Field label="Shop or brand name" error={tried && !a.shopName.trim() ? "Enter your shop or brand name." : undefined}>
                 <input className={INPUT} value={a.shopName} onChange={(e) => patch({ shopName: e.target.value })} placeholder="e.g. Sarah's Kitchen" autoFocus maxLength={60} />
+              </Field>
+              <Field label="Logo" hint="Optional. Goes on your delivery van and in the office. You can change it later in Settings.">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    {logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logo} alt="Your logo" className="h-full w-full object-contain p-1" />
+                    ) : (
+                      <ImagePlus className="h-5 w-5 text-slate-400" />
+                    )}
+                  </span>
+                  <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    {logo ? "Change logo" : "Upload logo"}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!f) return;
+                        try {
+                          setLogo(await toFrameImage(f, "image/png"));
+                        } catch (err) {
+                          useUI.getState().toast("error", err instanceof Error ? err.message : "Couldn't use that image");
+                        }
+                      }}
+                    />
+                  </label>
+                  {logo && (
+                    <button type="button" className="text-xs text-slate-500 hover:text-red-600" onClick={() => setLogo(null)}>
+                      Remove
+                    </button>
+                  )}
+                </div>
               </Field>
               <Field label="What do you sell?" hint="A few words. Your staff use this when they write listings and replies.">
                 <input className={INPUT} value={a.sells} onChange={(e) => patch({ sells: e.target.value })} placeholder="e.g. kitchen knives and chopping boards" maxLength={120} />

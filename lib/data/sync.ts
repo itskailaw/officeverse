@@ -8,7 +8,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useOffice, type OfficeData } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
-import { applyLayoutMoves, DEFAULT_LAYOUT, LAYOUT_VERSION } from "@/lib/office/layout";
+import { applyLayoutMoves, LAYOUT_VERSION } from "@/lib/office/layout";
+import { defaultFurniture, missingDefaults } from "@/lib/data/setup";
 import { acceptInvite, PENDING_KEY } from "./invites";
 
 const COLLECTIONS = {
@@ -116,12 +117,12 @@ export async function startSync(sb: SupabaseClient, workspaceId: string) {
       // cloud furniture saved for an older floor plan is replaced by the current default
       ...(layout
         ? (layout.settings?.layoutVersion ?? 1) < LAYOUT_VERSION
-          ? { furniture: DEFAULT_LAYOUT.furniture, settings: { ...store.getState().settings, ...layout.settings, setupDone: layout.settings?.setupDone ?? true, layoutVersion: LAYOUT_VERSION } }
+          ? { furniture: defaultFurniture({ ...store.getState().settings, ...layout.settings }), settings: { ...store.getState().settings, ...layout.settings, setupDone: layout.settings?.setupDone ?? true, layoutVersion: LAYOUT_VERSION } }
           : {
               // same floor plan: keep the saved positions, add any newly introduced default pieces
               furniture: [
                 ...applyLayoutMoves(layout.furniture as OfficeData["furniture"]),
-                ...DEFAULT_LAYOUT.furniture.filter((d) => !(layout.furniture as OfficeData["furniture"]).some((x) => x.id === d.id)),
+                ...missingDefaults(layout.furniture as OfficeData["furniture"], { ...store.getState().settings, ...layout.settings }),
               ],
               settings: { ...store.getState().settings, ...layout.settings, setupDone: layout.settings?.setupDone ?? true },
             }

@@ -233,6 +233,8 @@ export interface OfficeSettings {
   accentColor: string;
   floorWood: string;
   photoFrames: (string | null)[];
+  /** default furniture the owner took out (e.g. CEO-office extras); never put back automatically */
+  removedFurniture?: string[];
   ceoName: string;
   ceoAppearance: Appearance;
   demoMode: boolean;

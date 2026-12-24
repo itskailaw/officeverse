@@ -25,7 +25,7 @@ import type {
 import { DEFAULT_SETTINGS, SEED_COMPANIES, SEED_DEPARTMENTS, SEED_EMPLOYEES } from "@/lib/data/seed";
 import { applyTeamMerges } from "@/lib/data/team-migrations";
 import { applyLayoutMoves, DEFAULT_LAYOUT, LAYOUT_VERSION } from "@/lib/office/layout";
-import { personaliseCeoSuite } from "@/lib/data/setup";
+import { defaultFurniture, furnishCeoOffice, missingDefaults } from "@/lib/data/setup";
 
 export const uid = (p = "id") =>
   `${p}-${typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 10)}`;
@@ -86,6 +86,8 @@ interface Actions {
   // settings & layout
   updateSettings(patch: Partial<OfficeSettings>): void;
   moveFurniture(id: string, x: number, z: number, rot: number): void;
+  /** put exactly these CEO-office extras in the room (see CEO_EXTRAS) */
+  furnishCeoOffice(keys: string[]): void;
   resetLayout(): void;
   resetAppearance(): void;
   resetAll(): void;
@@ -389,13 +391,18 @@ export const useOffice = create<OfficeState>()(
         updateSettings(patch) {
           set((s) => ({ settings: { ...s.settings, ...patch } }));
         },
+        furnishCeoOffice(keys) {
+          const s = get();
+          const out = furnishCeoOffice(s.furniture, s.settings, keys);
+          set({ furniture: out.furniture, settings: { ...s.settings, removedFurniture: out.removedFurniture } });
+          audit("update", "furniture", "ceo", `CEO office: ${keys.join(", ") || "desk only"}`);
+        },
         moveFurniture(id, x, z, rot) {
           set((s) => ({ furniture: s.furniture.map((f) => (f.id === id ? { ...f, x, z, rot } : f)) }));
           audit("move", "furniture", id, `${x.toFixed(2)}, ${z.toFixed(2)}`);
         },
         resetLayout() {
-          const shop = get().settings.profile?.shop.name;
-          set({ furniture: shop ? personaliseCeoSuite(DEFAULT_LAYOUT.furniture, shop) : DEFAULT_LAYOUT.furniture });
+          set({ furniture: defaultFurniture(get().settings) });
           // restore default workstations for seeded employees
           set((s) => ({
             employees: s.employees.map((e) => {
@@ -424,7 +431,7 @@ export const useOffice = create<OfficeState>()(
         applyTeamUpdates() {
           // cloud data may still hold furniture for an older floor plan
           if ((get().settings.layoutVersion ?? 1) < LAYOUT_VERSION) {
-            set((s) => ({ furniture: DEFAULT_LAYOUT.furniture, settings: { ...s.settings, layoutVersion: LAYOUT_VERSION } }));
+            set((s) => ({ furniture: defaultFurniture(s.settings), settings: { ...s.settings, layoutVersion: LAYOUT_VERSION } }));
             audit("upgrade", "layout", null, `floor plan v${LAYOUT_VERSION}`);
           }
           const st = get();
@@ -470,12 +477,11 @@ export const useOffice = create<OfficeState>()(
         if (p.settings && p.settings.setupDone === undefined) merged.settings = { ...merged.settings, setupDone: true };
         // a new floor plan replaces furniture saved for an older one (desk ids are kept, so seats stay)
         if (p.furniture && (p.settings?.layoutVersion ?? 1) < LAYOUT_VERSION) {
-          merged.furniture = DEFAULT_LAYOUT.furniture;
+          merged.furniture = defaultFurniture(merged.settings);
           merged.settings = { ...merged.settings, layoutVersion: LAYOUT_VERSION };
         } else if (p.furniture) {
           // forward-migrate older saves: add newly introduced default furniture
-          const have = new Set(p.furniture.map((f) => f.id));
-          merged.furniture = [...applyLayoutMoves(p.furniture), ...DEFAULT_LAYOUT.furniture.filter((f) => !have.has(f.id))];
+          merged.furniture = [...applyLayoutMoves(p.furniture), ...missingDefaults(p.furniture, merged.settings)];
         }
         if (!p.settings?.layoutVersion) merged.settings = { ...merged.settings, layoutVersion: LAYOUT_VERSION };
         // ...and give seeded employees their default outfit if they have none yet

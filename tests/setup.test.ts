@@ -91,3 +91,32 @@ test("new owner's CEO suite: no sneaker wall, cabinet with their name", () => {
   assert.ok(!out.some((f) => f.type === "sneaker_wall"));
   assert.equal(out.length, DEFAULT_LAYOUT.furniture.length);
 });
+
+import { ceoExtrasOn, defaultFurniture, furnishCeoOffice, missingDefaults } from "../lib/data/setup.ts";
+import { CEO_EXTRA_IDS, CEO_EXTRAS } from "../lib/office/layout.ts";
+test("a new owner's CEO office starts bare, and pieces they took out stay out", () => {
+  const profile = { shop: { name: "Sarah's Kitchen" } } as never;
+  const bare = furnishCeoOffice(defaultFurniture({ profile }), { profile }, []);
+  const ceo = bare.furniture.filter((f) => f.roomId === "ceo").map((f) => f.id).sort();
+  assert.deepEqual(ceo, ["ceo-desk", "ceo-pendant", "ceo-rug"]);
+  assert.deepEqual(ceoExtrasOn(bare.furniture), []);
+  // reloading never puts them back
+  assert.deepEqual(missingDefaults(bare.furniture, { profile, removedFurniture: bare.removedFurniture }), []);
+  // adding the cabinet brings the personalised one, in its usual spot
+  const one = furnishCeoOffice(bare.furniture, { profile, removedFurniture: bare.removedFurniture }, ["cabinet"]);
+  const cab = one.furniture.find((f) => f.id === "ceo-trophies")!;
+  assert.equal(cab.type, "ceo_cabinet");
+  assert.deepEqual(ceoExtrasOn(one.furniture), ["cabinet"]);
+  assert.ok(!one.removedFurniture.includes("ceo-trophies"));
+  // everything back
+  const all = furnishCeoOffice(one.furniture, { profile, removedFurniture: one.removedFurniture }, CEO_EXTRAS.map((x) => x.key));
+  assert.equal(all.removedFurniture.length, 0);
+  assert.ok(CEO_EXTRA_IDS.every((id) => all.furniture.some((f) => f.id === id)));
+  assert.equal(all.furniture.length, DEFAULT_LAYOUT.furniture.length);
+});
+
+test("an office made before the wizard keeps its full CEO suite", () => {
+  assert.equal(defaultFurniture({}).length, DEFAULT_LAYOUT.furniture.length);
+  assert.equal(ceoExtrasOn(DEFAULT_LAYOUT.furniture).length, CEO_EXTRAS.length);
+  assert.ok(defaultFurniture({}).some((f) => f.type === "sneaker_wall"));
+});

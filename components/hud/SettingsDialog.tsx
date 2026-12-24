@@ -24,12 +24,15 @@ import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
 import { ACHIEVEMENTS } from "@/lib/office/achievements";
 import { AppInstallCard } from "./AppInstall";
 import { People } from "./People";
+import { CEO_EXTRAS } from "@/lib/office/layout";
+import { ceoExtrasOn } from "@/lib/data/setup";
+import { cn } from "@/lib/utils";
 
 const MAX_UPLOAD = 5 * 1024 * 1024;
 const ALLOWED = ["image/png", "image/jpeg", "image/webp"];
 
 /** Validate + downscale an image to a compact JPEG data URL. */
-async function toFrameImage(file: File, type: "image/jpeg" | "image/png" = "image/jpeg"): Promise<string> {
+export async function toFrameImage(file: File, type: "image/jpeg" | "image/png" = "image/jpeg"): Promise<string> {
   if (!ALLOWED.includes(file.type)) throw new Error("Use a PNG, JPEG or WebP image.");
   if (file.size > MAX_UPLOAD) throw new Error("Image must be under 5 MB.");
   const bmp = await createImageBitmap(file);
@@ -428,6 +431,7 @@ export function SettingsDialog() {
               <p className="mb-2 text-[11px] text-slate-500">How you look in the office, walk mode, the tour and stand-ups. Changes show right away.</p>
               <AppearanceEditor value={st.ceoAppearance} onChange={(a) => s.updateSettings({ ceoAppearance: a })} />
             </div>
+            <CeoFurnishing />
             <div>
               <Label>CEO office photo frames</Label>
               <div className="grid grid-cols-3 gap-3">
@@ -673,3 +677,47 @@ function AchievementsGrid() {
 }
 const NO_STATS = {};
 const NO_IDS: string[] = [];
+
+/** Settings → CEO: pick what goes in the CEO office (a new owner starts with just the desk). */
+function CeoFurnishing() {
+  const furniture = useOffice((x) => x.furniture);
+  const furnish = useOffice((x) => x.furnishCeoOffice);
+  const toast = useUI((x) => x.toast);
+  const on = ceoExtrasOn(furniture);
+  const set = (key: string, v: boolean) => {
+    furnish(v ? [...on, key] : on.filter((k) => k !== key));
+    const label = CEO_EXTRAS.find((x) => x.key === key)?.label ?? "Furniture";
+    toast("success", v ? `${label} added to your office` : `${label} taken out`);
+  };
+  return (
+    <div>
+      <Label>Furnish your CEO office</Label>
+      <p className="mb-2 text-[11px] text-slate-500">Tick what you want in your room. Pieces appear in their usual spot; move them in Edit mode.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {CEO_EXTRAS.map((x) => {
+          const checked = on.includes(x.key);
+          return (
+            <label
+              key={x.key}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition",
+                checked ? "border-sky-400 bg-sky-50 text-sky-900 dark:bg-sky-500/10 dark:text-sky-100" : "border-slate-200 text-slate-700 hover:bg-slate-50",
+              )}
+            >
+              <input type="checkbox" className="h-4 w-4 accent-sky-600" checked={checked} onChange={(e) => set(x.key, e.target.checked)} />
+              {x.label}
+            </label>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <Button variant="ghost" size="sm" onClick={() => (furnish(CEO_EXTRAS.map((x) => x.key)), toast("success", "Your office is fully furnished"))}>
+          Add everything
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => (furnish([]), toast("success", "Back to just your desk"))}>
+          Clear the room
+        </Button>
+      </div>
+    </div>
+  );
+}

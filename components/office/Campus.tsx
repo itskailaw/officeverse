@@ -3,7 +3,7 @@
 // Atrium campus + warehouse pieces: conveyor belt, pallet racks, delivery van and roller door
 // for the shop's packing floor; koi pond, stage and trees for the courtyard.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import type { FurnitureItem } from "@/lib/data/types";
@@ -130,6 +130,16 @@ export function VanBody({ d = 5.2 }: { d?: number }) {
   // the shop's name on the van; offices set up before the wizard keep the original slogan
   const shop = useOffice((s) => s.companies.find((c) => c.id === "co-wgs")?.name ?? "Your shop");
   const tagline = useOffice((s) => (s.settings.profile ? "Delivered with care" : "Clean water, delivered"));
+  // the company logo (Settings → Office) goes beside the name
+  const logoUrl = useOffice((s) => s.settings.logoUrl);
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    if (!logoUrl) return setLogo(null);
+    const img = new Image();
+    img.onload = () => setLogo(img);
+    img.onerror = () => setLogo(null);
+    img.src = logoUrl;
+  }, [logoUrl]);
   const body = mat("#f8fafc", { rough: 0.35, metal: 0.15 });
   const glass = mat("#0f172a", { rough: 0.15, metal: 0.4 });
   const sign = useMemo(
@@ -140,18 +150,28 @@ export function VanBody({ d = 5.2 }: { d?: number }) {
           g.fillRect(0, 0, W, H);
           g.fillStyle = "#0ea5e9";
           g.fillRect(0, H * 0.68, W, H * 0.16);
+          let x0 = 36;
+          if (logo) {
+            const box = 150;
+            const k = Math.min(box / logo.width, box / logo.height);
+            const lw = logo.width * k;
+            const lh = logo.height * k;
+            g.drawImage(logo, 30 + (box - lw) / 2, 30 + (box - lh) / 2, lw, lh);
+            x0 = 30 + box + 20;
+          }
           g.fillStyle = "#0f172a";
           g.font = "800 58px system-ui, sans-serif";
-          g.fillText(shop.toUpperCase(), 36, 118, W - 60);
+          g.fillText(shop.toUpperCase(), x0, 118, W - x0 - 24);
           g.font = "600 36px system-ui, sans-serif";
           g.fillStyle = "#0369a1";
-          g.fillText(tagline, 40, 172, W - 70);
+          g.fillText(tagline, x0 + 4, 172, W - x0 - 34);
         },
         640,
         280,
       ),
-    [shop, tagline],
+    [shop, tagline, logo],
   );
+  useEffect(() => () => sign.dispose(), [sign]);
   return (
     <group>
       {/* cargo box */}

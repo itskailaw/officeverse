@@ -370,6 +370,20 @@ export const DEFAULT_LAYOUT: OfficeLayout = {
 };
 
 export const CEO_DESK_ID = "ceo-desk";
+
+/** The CEO office's optional pieces. A new owner starts with only the desk, rug and lamp, and adds these in Settings → CEO. */
+export const CEO_EXTRAS: { key: string; label: string; ids: string[] }[] = [
+  { key: "visitors", label: "Visitor chairs", ids: ["ceo-visitor-1", "ceo-visitor-2"] },
+  { key: "cabinet", label: "Display cabinet", ids: ["ceo-trophies"] },
+  { key: "screen", label: "Sales screen", ids: ["ceo-screen"] },
+  { key: "frames", label: "Photo frames", ids: ["ceo-frames"] },
+  { key: "lounge", label: "Sofa corner", ids: ["ceo-sofa", "ceo-coffee", "ceo-arm"] },
+  { key: "plants", label: "Plants", ids: ["ceo-plant-1", "ceo-plant-2", "ceo-plant-3", "ceo-sneakers"] },
+  { key: "aquarium", label: "Aquarium", ids: ["ceo-aquarium"] },
+  { key: "court", label: "Mini basketball court", ids: ["ceo-court", "ceo-hoop"] },
+  { key: "jerseys", label: "Framed jerseys", ids: ["ceo-jersey-8", "ceo-jersey-24"] },
+];
+export const CEO_EXTRA_IDS = CEO_EXTRAS.flatMap((x) => x.ids);
 export const MEETING_TABLE_ID = "meeting-table";
 export const CEO_MEETING_SEAT_INDEX = 9;
 
