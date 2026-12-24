@@ -320,7 +320,7 @@ function Wizard() {
                 </span>
                 <Switch checked={a.sampleData} onCheckedChange={(v) => patch({ sampleData: v })} aria-label="Show sample numbers" />
               </label>
-              <p className="text-[12px] text-slate-500">Next: connect your Shopee and Lazada shops, link Telegram for the morning briefing, and add the app to your phone’s Home Screen.</p>
+              <p className="text-[12px] text-slate-500">Next: connect your {platformWords(a.platforms)} {a.platforms.length > 1 ? "shops" : "shop"}, link Telegram for the morning briefing, and add the app to your phone’s Home Screen.</p>
             </>
           )}
         </div>
