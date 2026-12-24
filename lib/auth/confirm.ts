@@ -36,3 +36,10 @@ export function confirmLinkState(search: string, hash: string): ConfirmLink {
 
 /** True when a page was opened from an auth email link (so it should hand over to /auth/confirm). */
 export const isAuthLink = (search: string, hash: string) => confirmLinkState(search, hash).kind !== "none";
+
+/** True when the link is a password-reset ("recovery") link, wherever it landed. */
+export function isRecoveryLink(search: string, hash: string): boolean {
+  const q = new URLSearchParams(search.replace(/^\?/, ""));
+  const h = new URLSearchParams(hash.replace(/^#/, ""));
+  return (q.get("type") ?? h.get("type")) === "recovery";
+}

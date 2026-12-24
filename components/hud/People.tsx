@@ -79,6 +79,9 @@ export function People() {
     setBusy(true);
     try {
       const inv = await createInvite(sb, ws.id, clean, role);
+      // ticks "Invite a teammate" on the getting-started card
+      const st = useOffice.getState();
+      st.updateSettings({ gettingStarted: { ...st.settings.gettingStarted, invited: true } });
       setFresh(inv);
       setEmail("");
       setInvites((xs) => [inv, ...xs]);

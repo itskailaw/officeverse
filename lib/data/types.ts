@@ -235,6 +235,8 @@ export interface OfficeSettings {
   photoFrames: (string | null)[];
   /** default furniture the owner took out (e.g. CEO-office extras); never put back automatically */
   removedFurniture?: string[];
+  /** new owners' getting-started card: hidden by the owner, and steps done outside the office (e.g. an invite sent) */
+  gettingStarted?: { hidden?: boolean; invited?: boolean; demoAutoOff?: boolean };
   ceoName: string;
   ceoAppearance: Appearance;
   demoMode: boolean;

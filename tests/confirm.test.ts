@@ -23,3 +23,11 @@ test("the shop's own return links are not mistaken for email links", () => {
   assert.equal(isAuthLink("?nointro&debug=1", ""), false);
   assert.equal(isAuthLink("?code=x", ""), true);
 });
+
+import { isRecoveryLink } from "../lib/auth/confirm.ts";
+test("password-reset links are told apart from sign-up links", () => {
+  assert.equal(isRecoveryLink("?token_hash=t&type=recovery", ""), true);
+  assert.equal(isRecoveryLink("", "#access_token=a&refresh_token=r&type=recovery"), true);
+  assert.equal(isRecoveryLink("?token_hash=t&type=signup", ""), false);
+  assert.equal(isRecoveryLink("?code=x", ""), false);
+});

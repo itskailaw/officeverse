@@ -12,7 +12,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "info"; text: string } | null>(null);
   // arriving from an invite link: say which office, and start on "create account" for new people
@@ -39,6 +39,12 @@ export default function LoginPage() {
     if (!sb) return;
     setBusy(true);
     setMsg(null);
+    if (mode === "forgot") {
+      const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/reset` });
+      setBusy(false);
+      // the same answer whether or not the email has an account
+      return setMsg(error && !/rate|seconds/i.test(error.message) ? { kind: "error", text: error.message } : error ? { kind: "error", text: "Please wait a minute before asking for another link." } : { kind: "info", text: "If that email has an account, a reset link is on its way. Open it on this device (check Spam if it isn't there in a minute)." });
+    }
     const res = mode === "signin" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/confirm` } });
     setBusy(false);
     if (res.error) return setMsg({ kind: "error", text: res.error.message });
@@ -84,8 +90,16 @@ export default function LoginPage() {
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
+            {mode !== "forgot" && (
             <div>
-              <Label htmlFor="pw">Password</Label>
+              <div className="flex items-baseline justify-between">
+                <Label htmlFor="pw">Password</Label>
+                {mode === "signin" && (
+                  <button type="button" className="text-[11px] text-slate-500 hover:underline" onClick={() => (setMode("forgot"), setMsg(null))}>
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <Input
                 id="pw"
                 type="password"
@@ -96,12 +110,14 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
+            )}
+            {mode === "forgot" && <p className="text-xs text-slate-600">Enter your email and we&apos;ll send you a link to choose a new password.</p>}
             {msg && <p className={`text-xs ${msg.kind === "error" ? "text-red-600" : "text-sky-700"}`}>{msg.text}</p>}
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
+              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "forgot" ? "Send reset link" : "Create account"}
             </Button>
-            <button type="button" className="w-full text-center text-xs text-slate-500 hover:underline" onClick={() => setMode(mode === "signin" ? "signup" : "signin")}>
-              {mode === "signin" ? "New here? Create an account" : "Have an account? Sign in"}
+            <button type="button" className="w-full text-center text-xs text-slate-500 hover:underline" onClick={() => (setMode(mode === "signin" ? "signup" : "signin"), setMsg(null))}>
+              {mode === "signin" ? "New here? Create an account" : mode === "forgot" ? "Back to sign in" : "Have an account? Sign in"}
             </button>
           </form>
         ) : (

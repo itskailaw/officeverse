@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, MailWarning } from "lucide-react";
 import { getSupabase } from "@/lib/supabase/client";
-import { confirmLinkState } from "@/lib/auth/confirm";
+import { confirmLinkState, isRecoveryLink } from "@/lib/auth/confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -27,6 +27,8 @@ export default function ConfirmPage() {
     // read the link once (the address bar is tidied right after)
     if (ran.current) return;
     ran.current = true;
+    // a password-reset link that landed here: the reset page asks for the new password
+    if (isRecoveryLink(window.location.search, window.location.hash)) return window.location.replace(`/auth/reset${window.location.search}${window.location.hash}`);
     const sb = getSupabase();
     const link = confirmLinkState(window.location.search, window.location.hash);
     // tidy the address bar (the link's codes shouldn't stay in history)
