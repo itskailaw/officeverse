@@ -826,12 +826,13 @@ function EcommerceSection({ demo }: { demo: boolean }) {
   const chart = d?.days.slice(-range).map((x) => ({ date: x.date.slice(5), Shopee: x.shopee, Lazada: x.lazada }));
   const total = (x?: { shopee: number; lazada: number }) => (x ? x.shopee + x.lazada : 0);
   const lowAd = d?.ads.filter((a) => a.daysLeft < 4) ?? [];
+  const plats = useOffice((x) => x.settings.profile?.shop.platforms);
   return (
     <Card>
       <CardHeader className="pb-3">
         <div>
           <CardTitle>{biz.shop} — E-commerce</CardTitle>
-          <p className="text-[11px] text-slate-500">Shopee Malaysia · Lazada Malaysia · Gross sales in MYR (before fees & refunds)</p>
+          <p className="text-[11px] text-slate-500">{(plats ?? ["shopee", "lazada"]).map((x) => (x === "shopee" ? "Shopee Malaysia" : "Lazada Malaysia")).join(" · ")} · Gross sales in MYR (before fees & refunds)</p>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">

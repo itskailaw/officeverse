@@ -77,6 +77,11 @@ const download = (href: string, name: string) => {
   a.download = name;
   a.click();
 };
+/** "Hafiz", "Hafiz and Aisyah", "Hafiz, Farah and Aisyah" — each person once */
+function listNames(names: string[]) {
+  const u = [...new Set(names)];
+  return u.length > 1 ? `${u.slice(0, -1).join(", ")} and ${u[u.length - 1]}` : (u[0] ?? "the team");
+}
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "product";
 
 interface Saved {
@@ -424,7 +429,7 @@ function Results({
           <div className="text-base font-bold text-slate-900">{pack.product}</div>
           <div className="text-xs text-slate-500">
             {pack.category ? `${pack.category} · ` : ""}
-            {saved.platforms.map((p) => PLAT_LABEL[p]).join(" & ")} · prepared by {team.lead.first}, {team.design.first}, {team.video.first} and {team.price.first}
+            {saved.platforms.map((p) => PLAT_LABEL[p]).join(" & ")} · prepared by {listNames([team.lead.first, team.design.first, team.video.first, team.price.first])}
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={onNew}>
