@@ -2,7 +2,7 @@
 
 import { useOfficeFx } from "@/lib/motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Mail, PackageCheck, Printer, RefreshCw, Send, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Mail, PackageCheck, Printer, RefreshCw, Send, Settings2, XCircle } from "lucide-react";
 import { useUI } from "@/lib/store/ui-store";
 import { askConfirm } from "@/lib/confirm";
 import { useOffice } from "@/lib/store/office-store";
@@ -33,12 +33,12 @@ const NAME: Record<Plat, string> = { shopee: "Shopee", lazada: "Lazada" };
 
 type Sort = "paid" | "paid-new" | "oldest" | "newest" | "deadline" | "amount";
 const SORTS: { v: Sort; label: string }[] = [
-  { v: "paid", label: "Paid — oldest first" },
-  { v: "paid-new", label: "Paid — newest first" },
-  { v: "oldest", label: "Order time — oldest first" },
-  { v: "newest", label: "Order time — newest first" },
-  { v: "deadline", label: "Ship-by deadline (most urgent)" },
-  { v: "amount", label: "Amount (highest first)" },
+  { v: "paid", label: "Oldest paid first" },
+  { v: "paid-new", label: "Newest paid first" },
+  { v: "oldest", label: "Oldest order first" },
+  { v: "newest", label: "Newest order first" },
+  { v: "deadline", label: "Most urgent first" },
+  { v: "amount", label: "Highest amount first" },
 ];
 const SORT_KEY = "ov:fulfil-sort-v2";
 function readSort(): Sort {
@@ -51,11 +51,11 @@ function readSort(): Sort {
 }
 type Paper = "original" | "a5" | "a6" | "a4" | "thermal";
 const PAPERS: { v: Paper; label: string }[] = [
-  { v: "thermal", label: "A6 thermal label (100×150 mm)" },
-  { v: "a6", label: "A6 paper (105×148 mm)" },
+  { v: "thermal", label: "Thermal 100×150" },
+  { v: "a6", label: "A6 paper" },
   { v: "a5", label: "A5" },
   { v: "a4", label: "A4" },
-  { v: "original", label: "As sent by marketplace" },
+  { v: "original", label: "Original" },
 ];
 function readPaper(): Paper {
   try {
@@ -306,75 +306,52 @@ function PackingEmailBar({ paper }: { paper: Paper }) {
     void loadStatus();
   };
   const last = status?.log[0];
-  const lastText = last
-    ? `${last.status === "sent" ? `Last email: ${last.count} parcel${last.count === 1 ? "" : "s"}` : last.status === "empty" ? "Last check: nothing new to pack" : last.status === "failed" ? "Last email failed" : "Sending…"} · ${new Date(last.at).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`
-    : null;
+  const lastText = last ? (last.status === "sent" ? `${last.count} sent ${timeAgo(last.at)}` : last.status === "empty" ? `checked ${timeAgo(last.at)}` : last.status === "failed" ? "last email failed" : "sending…") : null;
+  const warn = status && !status.configured ? "Email not set up (RESEND_API_KEY)" : last?.status === "failed" ? last.error?.slice(0, 80) ?? "Last email failed" : null;
+  const [open, setOpen] = useOpenPref("ov:fulfil-email-open");
   return (
-    <div className={cn("flex flex-wrap items-center gap-3 border-b px-5 py-2 text-xs", cfg.enabled ? "border-sky-100 bg-sky-50/70" : "border-slate-100 bg-slate-50/70")}>
-      <Mail className="h-4 w-4 shrink-0 self-start text-slate-500 sm:self-center" />
-      <div className="min-w-[16rem] flex-1">
-        <div className="font-semibold text-slate-800">Packing list & airway bills by email</div>
-        <div className="text-[11px] text-slate-500">
-          {status && !status.configured ? (
-            <span className="font-medium text-amber-700">Email isn&apos;t set up yet — add RESEND_API_KEY in Vercel, then redeploy.</span>
-          ) : cfg.enabled ? (
-            cfg.mode === "smart"
-              ? `On — Smart: instantly during working hours (${cfg.workStart || SMART_DEFAULTS.workStart}–${cfg.workEnd || SMART_DEFAULTS.workEnd}), overnight orders in one morning email${(cfg.cutoff ?? SMART_DEFAULTS.cutoff) ? `, and a final send ${cfg.cutoffLead ?? SMART_DEFAULTS.cutoffLead} min before the ${cfg.cutoff ?? SMART_DEFAULTS.cutoff} courier cut-off` : ""}. Working days only${(cfg.skipHolidays ?? true) ? ", public holidays skipped" : ""}.${cfg.telegram ? " Also to Telegram." : ""}`
-              : cfg.mode === "instant"
-                ? "On — right after Farid confirms new orders: their airway bills (one merged PDF) + packing list, emailed within a minute."
-                : `On — every day at ${cfg.time}: new To-ship parcels + one merged airway-bill PDF (Shopee & Lazada).`
-          ) : (
-            "Off — Farid can email new parcels and their airway bills to you every day."
-          )}
-          {lastText && <span className={cn("ml-1", last?.status === "failed" && "text-red-700")} title={last?.error ?? undefined}>· {lastText}{last?.status === "failed" && last.error ? ` — ${last.error.slice(0, 120)}` : ""}</span>}
-        </div>
-      </div>
+    <Bar
+      icon={<Mail className="h-4 w-4 text-slate-500" />}
+      title="Email packing list"
+      sub={cfg.enabled ? [{ smart: "Smart", instant: "Instant", daily: `Daily ${cfg.time}` }[cfg.mode ?? "daily"], lastText].filter(Boolean).join(" · ") : "Off"}
+      warn={warn}
+      on={cfg.enabled}
+      onToggle={() => {
+        if (!cfg.enabled && !valid) {
+          setOpen(true);
+          return toast("error", "Enter the email address first");
+        }
+        set({ enabled: !cfg.enabled });
+        toast("success", cfg.enabled ? "Packing email off" : "Packing email on");
+      }}
+      open={open}
+      setOpen={setOpen}
+      action={
+        <button onClick={sendNow} disabled={busy || !valid} title="Send now" aria-label="Send now" className="grid h-8 w-8 place-items-center rounded-md text-slate-500 hover:bg-slate-100 disabled:opacity-40">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        </button>
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
-      <input
-        type="email"
-        value={to}
-        onChange={(e) => setTo(e.target.value)}
-        onBlur={() => to.trim() !== cfg.to && set({})}
-        placeholder="packer@example.com, you@example.com"
-        title="One or more addresses, separated by commas"
-        className="h-7 w-60 rounded-md border border-slate-200 bg-panel px-2 text-[11px] text-slate-800 placeholder:text-slate-400"
-        aria-label="Send the packing list to"
-      />
-      <select
-        value={cfg.mode ?? "daily"}
-        onChange={(e) => set({ mode: e.target.value as "daily" | "instant" | "smart" })}
-        className="h-7 rounded-md border border-slate-200 bg-panel px-1 text-[11px] text-slate-800"
-        aria-label="When to email"
-      >
-        <option value="smart">Smart (recommended)</option>
-        <option value="instant">Right after Farid confirms</option>
-        <option value="daily">Once a day</option>
-      </select>
-      {(cfg.mode ?? "daily") === "daily" && (
-        <label className="flex items-center gap-1 text-[11px] text-slate-500">
-          at
-          <input type="time" value={cfg.time} onChange={(e) => set({ time: e.target.value || "12:00" })} className="h-7 rounded-md border border-slate-200 bg-panel px-1 text-[11px] text-slate-800" />
-        </label>
-      )}
-      <Button size="sm" variant="outline" onClick={sendNow} disabled={busy || !valid} title="Email the new To-ship parcels now">
-        {busy ? <Loader2 className="animate-spin" /> : <Send />} Send now
-      </Button>
-      <button
-        role="switch"
-        aria-checked={cfg.enabled}
-        aria-label="Daily packing email"
-        onClick={() => {
-          if (!cfg.enabled && !valid) return toast("error", "Enter the email address first");
-          set({ enabled: !cfg.enabled });
-          toast("success", cfg.enabled ? "Packing email off" : cfg.mode === "smart" ? "Packing email on — Smart schedule" : cfg.mode === "instant" ? "Packing email on — right after Farid confirms new orders" : `Packing email on — every day at ${cfg.time}`);
-        }}
-        className={cn("relative h-6 w-11 rounded-full transition", cfg.enabled ? "bg-sky-500" : "bg-slate-300")}
-      >
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", cfg.enabled ? "left-[22px]" : "left-0.5")} />
-      </button>
+        <input
+          type="email"
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+          onBlur={() => to.trim() !== cfg.to && set({})}
+          placeholder="packer@example.com"
+          title="One or more addresses, separated by commas"
+          className={cn(INP, "w-64 max-w-full")}
+          aria-label="Send the packing list to"
+        />
+        <select value={cfg.mode ?? "daily"} onChange={(e) => set({ mode: e.target.value as "daily" | "instant" | "smart" })} className={INP} aria-label="When to email">
+          <option value="smart">Smart</option>
+          <option value="instant">Instant</option>
+          <option value="daily">Once a day</option>
+        </select>
+        {(cfg.mode ?? "daily") === "daily" && <input type="time" value={cfg.time} onChange={(e) => set({ time: e.target.value || "12:00" })} className={INP} aria-label="Time" />}
       </div>
       {cfg.mode === "smart" && <SmartOptions cfg={cfg} set={set} />}
-    </div>
+    </Bar>
   );
 }
 
@@ -383,11 +360,11 @@ const DAY_CHIPS = ["S", "M", "T", "W", "T", "F", "S"];
 function SmartOptions({ cfg, set }: { cfg: PackingSettings; set: (p: Partial<PackingSettings>) => void }) {
   const days = cfg.workDays ?? [...SMART_DEFAULTS.workDays];
   const time = (v: string | undefined, d: string) => (v === undefined ? d : v);
-  const inp = "h-7 rounded-md border border-slate-200 bg-panel px-1 text-[11px] text-slate-800";
+  const inp = INP;
   return (
-    <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-sky-100 bg-panel/70 px-3 py-2 text-[11px] text-slate-600">
+    <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-600">
       <label className="flex items-center gap-1">
-        Working hours
+        Hours
         <input type="time" className={inp} value={time(cfg.workStart, SMART_DEFAULTS.workStart)} onChange={(e) => set({ workStart: e.target.value || SMART_DEFAULTS.workStart })} />–
         <input type="time" className={inp} value={time(cfg.workEnd, SMART_DEFAULTS.workEnd)} onChange={(e) => set({ workEnd: e.target.value || SMART_DEFAULTS.workEnd })} />
       </label>
@@ -408,21 +385,21 @@ function SmartOptions({ cfg, set }: { cfg: PackingSettings; set: (p: Partial<Pac
         ))}
       </div>
       <label className="flex items-center gap-1">
-        <input type="checkbox" checked={cfg.skipHolidays ?? true} onChange={(e) => set({ skipHolidays: e.target.checked })} /> Skip public holidays
+        <input type="checkbox" checked={cfg.skipHolidays ?? true} onChange={(e) => set({ skipHolidays: e.target.checked })} /> Skip holidays
       </label>
       <label className="flex items-center gap-1" title="When courier drop-off / pickup closes — Farid sends everything waiting before then. Empty = off.">
-        Courier cut-off
+        Cut-off
         <input type="time" className={inp} value={time(cfg.cutoff, SMART_DEFAULTS.cutoff)} onChange={(e) => set({ cutoff: e.target.value })} />
         <select className={inp} value={cfg.cutoffLead ?? SMART_DEFAULTS.cutoffLead} onChange={(e) => set({ cutoffLead: Number(e.target.value) })} aria-label="How long before the cut-off">
           {[30, 60, 90, 120].map((m) => (
             <option key={m} value={m}>
-              {m} min before
+              {m} min early
             </option>
           ))}
         </select>
       </label>
       <label className="flex items-center gap-1" title="The packing list and the airway-bill PDF also go to your linked Telegram chat (add the bot to a group with your packer to share it)">
-        <input type="checkbox" checked={!!cfg.telegram} onChange={(e) => set({ telegram: e.target.checked })} /> Also send to Telegram
+        <input type="checkbox" checked={!!cfg.telegram} onChange={(e) => set({ telegram: e.target.checked })} /> Telegram too
       </label>
     </div>
   );
@@ -437,39 +414,24 @@ type StoreRun = {
   error: string | null;
 };
 
-/** One line per store: when the marketplace last pushed an update, and what Farid did on his last check. */
+/** One short line per store; details on hover. */
 function FaridStatus({ stores, checking, onCheck }: { stores: StoreRun[] | null; checking: boolean; onCheck: () => void }) {
   if (!stores?.length) return null;
-  const SRC: Record<string, string> = { push: "instant update", schedule: "10-min check", manual: "your check", sync: "sync" };
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-1 px-5 pb-2 pl-[3.1rem] text-[11px] text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-600">
       {stores.map((st) => {
         const run = st.lastRun;
-        const what = !run
-          ? "hasn't checked yet"
-          : run.state === "off"
-            ? "switched off"
-            : run.state === "outside_hours"
-              ? "outside working hours"
-              : run.arranged || run.failed
-                ? `confirmed ${run.arranged ?? 0}${run.failed ? `, ${run.failed} failed` : ""}`
-                : run.waiting
-                  ? `${run.waiting} waiting (already tried — confirm these yourself)`
-                  : "no new orders";
-        const noPush = !st.lastPush;
+        const what = !run ? "not checked yet" : run.arranged || run.failed ? `${run.arranged ?? 0} confirmed${run.failed ? `, ${run.failed} failed` : ""}` : run.waiting ? `${run.waiting} need you` : "no new orders";
         return (
-          <span key={st.platform} className="flex items-center gap-1">
+          <span key={st.platform} className="flex items-center gap-1.5" title={st.lastPush ? `Last instant update ${timeAgo(st.lastPush)}` : "No instant updates yet. Checked every 10 min."}>
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: st.platform === "shopee" ? "#eb6834" : "#2a78d6" }} />
             <b className="font-semibold">{st.platform === "shopee" ? "Shopee" : "Lazada"}</b>
-            {run ? ` · checked ${timeAgo(run.at)} (${SRC[run.source] ?? run.source}): ${what}` : ` · ${what}`}
-            <span className={cn(noPush ? "font-medium text-amber-700" : "text-slate-400")} title={noPush ? "OfficeVerse has never received an instant order update from this store. New orders are still picked up by the 10-minute check." : undefined}>
-              {noPush ? " · no instant updates received" : ` · last instant update ${timeAgo(st.lastPush!)}`}
-            </span>
-            {st.status !== "connected" && <span className="font-medium text-red-700"> · {st.status}{st.error ? `: ${st.error.slice(0, 60)}` : ""}</span>}
+            <span className="text-slate-500">{run ? `${timeAgo(run.at)} · ${what}` : what}</span>
+            {st.status !== "connected" && <span className="font-medium text-red-700">· {st.status}</span>}
           </span>
         );
       })}
-      <button onClick={onCheck} disabled={checking} className="ml-auto flex items-center gap-1 font-semibold text-sky-700 hover:underline disabled:opacity-50">
+      <button onClick={onCheck} disabled={checking} className="flex items-center gap-1 font-semibold text-sky-700 hover:underline disabled:opacity-50">
         {checking ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />} Check now
       </button>
     </div>
@@ -511,44 +473,99 @@ function AutoArrangeBar() {
     }
     setChecking(false);
   };
+  const [open, setOpen] = useOpenPref("ov:fulfil-auto-open");
+  const issue = stores?.find((st) => st.status !== "connected" || st.lastRun?.failed || st.lastRun?.waiting);
+  const lastRun = stores?.map((st) => st.lastRun?.at).filter(Boolean).sort().pop();
+  const warn = issue ? (issue.status !== "connected" ? `${NAME[issue.platform as Plat] ?? issue.platform} ${issue.status}` : `${(issue.lastRun?.failed ?? 0) + (issue.lastRun?.waiting ?? 0)} order(s) need you`) : null;
   return (
-    <div className={cn("border-b", auto.enabled ? "border-emerald-100 bg-emerald-50/70" : "border-slate-100 bg-slate-50/70")}>
-    <div className="flex flex-wrap items-center gap-3 px-5 py-2 text-xs">
-      <span className="text-base" aria-hidden>
-        🤖
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="font-semibold text-slate-800">{farid?.name ?? "Order assistant"} confirms new orders automatically</div>
-        <div className="text-[11px] text-slate-500">
-          {auto.enabled
-            ? `On — new paid orders get drop-off arranged within seconds (checked again every 10 min), ${auto.start}–${auto.end}. Cancellation requests come to you for approval.`
-            : "Off — you confirm orders yourself. Cancellation requests still come to you for approval."}
-        </div>
-      </div>
-      <label className="flex items-center gap-1 text-[11px] text-slate-500">
-        from
-        <input type="time" value={auto.start} onChange={(e) => set({ start: e.target.value || "00:00" })} className="h-7 rounded-md border border-slate-200 bg-panel px-1 text-[11px] text-slate-800" />
-        to
-        <input type="time" value={auto.end} onChange={(e) => set({ end: e.target.value || "23:59" })} className="h-7 rounded-md border border-slate-200 bg-panel px-1 text-[11px] text-slate-800" />
+    <Bar
+      icon={<PackageCheck className="h-4 w-4 text-slate-500" />}
+      title={`Auto-confirm${farid ? ` · ${farid.name.split(" ")[0]}` : ""}`}
+      sub={auto.enabled ? [`${auto.start}–${auto.end}`, lastRun ? `checked ${timeAgo(lastRun)}` : null].filter(Boolean).join(" · ") : "Off"}
+      warn={warn}
+      on={auto.enabled}
+      tone="emerald"
+      onToggle={async () => {
+        if (
+          !auto.enabled &&
+          !(await askConfirm({ title: "Turn on automatic confirmation?", message: "New paid orders will be arranged for DROP-OFF on Shopee/Lazada as soon as they arrive, including any waiting in To process now.", confirmLabel: "Turn on" }))
+        )
+          return;
+        set({ enabled: !auto.enabled });
+        toast("success", auto.enabled ? "Auto-confirm off" : "Auto-confirm on");
+      }}
+      open={open}
+      setOpen={setOpen}
+    >
+      <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+        Hours
+        <input type="time" value={auto.start} onChange={(e) => set({ start: e.target.value || "00:00" })} className={INP} aria-label="From" />–
+        <input type="time" value={auto.end} onChange={(e) => set({ end: e.target.value || "23:59" })} className={INP} aria-label="To" />
       </label>
-      <button
-        role="switch"
-        aria-checked={auto.enabled}
-        onClick={async () => {
-          if (
-            !auto.enabled &&
-            !(await askConfirm({ title: "Turn on automatic confirmation?", message: "New paid orders will be arranged for DROP-OFF on Shopee/Lazada as soon as they arrive, including any waiting in To process now.", confirmLabel: "Turn on" }))
-          )
-            return;
-          set({ enabled: !auto.enabled });
-          toast("success", auto.enabled ? "Automatic confirmation off" : "Automatic confirmation on — takes effect at the next order update");
-        }}
-        className={cn("relative h-6 w-11 rounded-full transition", auto.enabled ? "bg-emerald-500" : "bg-slate-300")}
-      >
-        <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition", auto.enabled ? "left-[22px]" : "left-0.5")} />
-      </button>
-    </div>
-    <FaridStatus stores={stores} checking={checking} onCheck={checkNow} />
+      <FaridStatus stores={stores} checking={checking} onCheck={checkNow} />
+      <p className="text-[11px] text-slate-400">Cancellations always come to you.</p>
+    </Bar>
+  );
+}
+
+const INP = "h-8 rounded-md border border-slate-200 bg-panel px-1.5 text-[12px] text-slate-800";
+
+/** Remembers whether a settings row is expanded. */
+function useOpenPref(k: string) {
+  const [open, setOpenS] = useState(() => {
+    try {
+      return localStorage.getItem(k) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setOpen = (v: boolean) => {
+    setOpenS(v);
+    try {
+      localStorage.setItem(k, v ? "1" : "0");
+    } catch {}
+  };
+  return [open, setOpen] as const;
+}
+
+/** One compact settings row: icon, title, a short status, a switch, and a ⚙ that opens the details. */
+function Bar(props: {
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  warn?: string | null;
+  on: boolean;
+  tone?: "sky" | "emerald";
+  onToggle: () => void;
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const { icon, title, sub, warn, on, tone = "sky", onToggle, open, setOpen, action, children } = props;
+  return (
+    <div className="border-b border-slate-100">
+      <div className="flex items-center gap-2.5 px-4 py-1.5">
+        {icon}
+        <button onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left" aria-expanded={open}>
+          <span className="block truncate text-[13px] font-semibold text-slate-800">{title}</span>
+          <span className={cn("block truncate text-[11px]", warn ? "font-medium text-amber-700" : "text-slate-500")}>{warn ?? sub}</span>
+        </button>
+        {action}
+        <button onClick={() => setOpen(!open)} title="Settings" aria-label={`${title} settings`} className={cn("grid h-8 w-8 place-items-center rounded-md hover:bg-slate-100", open ? "text-sky-600" : "text-slate-400")}>
+          <Settings2 className="h-4 w-4" />
+        </button>
+        <button
+          role="switch"
+          aria-checked={on}
+          aria-label={title}
+          onClick={onToggle}
+          className={cn("relative h-6 w-11 shrink-0 rounded-full transition", on ? (tone === "emerald" ? "bg-emerald-500" : "bg-sky-500") : "bg-slate-300")}
+        >
+          <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[22px]" : "left-0.5")} />
+        </button>
+      </div>
+      {open && <div className="space-y-2.5 px-4 pb-3 pl-[2.6rem]">{children}</div>}
     </div>
   );
 }
@@ -820,7 +837,7 @@ export function Fulfilment() {
     <Dialog open={open} onOpenChange={(o) => set({ dialog: o ? "fulfil" : null })}>
       <DialogContent
         title={stage === "process" ? "To process — arrange drop-off" : "To ship — print labels"}
-        description={stage === "process" ? "Tick the orders you've packed, then arrange drop-off. You drop the parcels at the courier yourself." : "Print the shipping labels (AWB) for arranged orders."}
+        description={stage === "process" ? "Tick packed orders, then arrange drop-off." : "Print airway bills."}
         className="h-[85vh] max-w-3xl"
         onBack={() => set({ dialog: "dashboard" })}
         backLabel="Dashboard"
@@ -858,7 +875,6 @@ export function Fulfilment() {
                 ))}
               </div>
               <div className="flex items-center gap-1 text-[11px]">
-                <span className="text-slate-500">Select</span>
                 {(
                   [
                     ["All", (o: Order) => !!o],
@@ -888,7 +904,6 @@ export function Fulfilment() {
                 </button>
               </div>
               <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                Sort
                 <select
                   value={sort}
                   onChange={(e) => chooseSort(e.target.value as Sort)}
@@ -902,15 +917,15 @@ export function Fulfilment() {
                   ))}
                 </select>
               </label>
-              <div className="ml-auto flex gap-2">
+              <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
                 <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={refreshing} title="Get the latest from Shopee and Lazada — parcels scanned at drop-off leave To ship">
                   <RefreshCw className={cn(refreshing && "animate-spin")} /> {refreshing ? "Checking scans…" : "Refresh"}
                 </Button>
                 {refreshedAt && !refreshing && <span className="self-center text-[10px] text-slate-400">Updated {refreshedAt.toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })}</span>}
                 {fullPacking && (
                   <Button size="sm" variant="outline" onClick={() => setShowPacking(true)} title="Everything in To ship — parcels with a printed airway bill first, in label order">
-                    <ClipboardCheck /> Packing list ({fullPacking.rows.length + (fullPacking.missing?.length ?? 0)}
-                    {fullPacking.missing?.length ? <span className="text-red-600"> · {fullPacking.missing.length} no label</span> : null})
+                    <ClipboardCheck /> Packing list
+                    {fullPacking.missing?.length ? <span className="rounded-full bg-red-100 px-1.5 text-[10px] font-bold text-red-700" title={`${fullPacking.missing.length} without a label`}>{fullPacking.missing.length} no label</span> : <span className="text-slate-400">{fullPacking.rows.length}</span>}
                   </Button>
                 )}
                 {stage === "process" ? (
@@ -920,7 +935,6 @@ export function Fulfilment() {
                 ) : (
                   <>
                   <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                    Paper
                     <select
                       value={paper}
                       onChange={(e) => choosePaper(e.target.value as Paper)}
