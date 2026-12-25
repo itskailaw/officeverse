@@ -126,7 +126,7 @@ function Kpi({
             {up ? "▲" : "▼"} {Math.abs(delta.pct).toFixed(1)}%{" "}
           </span>
         )}
-        {delta?.text && <span className="text-slate-400">{delta.text}</span>}
+        {delta?.text && <span className="hidden text-slate-400 sm:inline">{delta.text}</span>}
         {note && <span className={cn("font-semibold", tone === "red" ? "text-red-600" : tone === "green" ? "text-emerald-600" : "text-slate-500")}>{note}</span>}
       </div>
       {onOpen && <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] font-semibold text-slate-400 opacity-0 transition-opacity group-hover/kpi:opacity-100">details ↗</span>}
@@ -287,7 +287,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
   const cur = range === "today" ? s.today : range === "month" ? s.monthToDate : sum(days.slice(-Number(range)));
   const prev = range === "today" ? s.yesterday : range === "7" ? sum(days.slice(-14, -7)) : null;
   const pct = (a: number, b: number | undefined) => (b && b > 0 ? ((a - b) / b) * 100 : null);
-  const vs = range === "today" ? "vs yesterday" : range === "7" ? "vs prev. 7 days" : "";
+  const vs = range === "today" ? "vs yesterday" : range === "7" ? "vs last week" : "";
   const spark = days.slice(-14).map((d) => d.revenue);
   const sparkOrders = days.slice(-14).map((d) => d.orders);
   const chartDays = days.slice(range === "30" || range === "month" ? -30 : -14);
@@ -427,7 +427,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
           <div className="text-lg font-bold text-slate-900">
             {greet}, {ceoName?.split(" ")[0] || t("Boss")}
           </div>
-          <div className="text-xs text-slate-500">{now.toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kuala_Lumpur" })} · Malaysia time</div>
+          <div className="text-xs text-slate-500">{now.toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kuala_Lumpur" })}</div>
         </div>
         <div ref={coSlider.ref} className="relative inline-flex rounded-xl bg-slate-100 p-0.5 print:hidden">
           <SliderPill box={coSlider.box} className="rounded-lg bg-panel shadow-sm" />
@@ -471,21 +471,22 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
             }}
             className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
             title="Full sync: orders, ads, fees, payouts and returns (slower)"
+            aria-label="Full sync"
           >
-            {syncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} Full sync
+            {syncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} <span className="hidden sm:inline">Full sync</span>
           </button>
           {isOwner && (
-            <button type="button" onClick={() => set({ dialog: "prices" })} className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-              <Tag className="h-3.5 w-3.5" /> Prices
+            <button type="button" onClick={() => set({ dialog: "prices" })} title="Prices" aria-label="Prices" className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+              <Tag className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Prices</span>
             </button>
           )}
           {isOwner && (
-            <button type="button" onClick={() => set({ dialog: "purchases" })} className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-              <ClipboardList className="h-3.5 w-3.5" /> Order history
+            <button type="button" onClick={() => set({ dialog: "purchases" })} title="Order history" aria-label="Order history" className="inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+              <ClipboardList className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Order history</span>
             </button>
           )}
-          <button onClick={() => window.print()} className="inline-flex h-8 items-center gap-1 rounded-xl bg-panel px-2.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
-            <Download className="h-3.5 w-3.5" /> Export PDF
+          <button onClick={() => window.print()} title="Export PDF" aria-label="Export PDF" className="inline-flex h-8 items-center gap-1 rounded-xl bg-panel px-2.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
+            <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Export PDF</span>
           </button>
         </div>
       </div>
@@ -493,12 +494,12 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
       {/* key numbers */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
         <Kpi i={0} label="Revenue" value={RM(cur.revenue)} num={cur.revenue} fmt={RM} delta={prev ? { pct: pct(cur.revenue, prev.revenue), text: vs } : null} spark={spark} flash={saleFlash} onOpen={(el) => setDetail({ kind: "revenue", el })} />
-        <Kpi i={1} label="Orders" value={String(cur.orders)} num={cur.orders} fmt={(n) => String(Math.round(n))} delta={prev ? { pct: pct(cur.orders, prev.orders), text: vs } : null} note={cur.orders ? `${prev ? " · " : ""}AOV ${RM(cur.revenue / cur.orders)}` : undefined} spark={sparkOrders} flash={saleFlash} badge={saleBadge} onOpen={(el) => setDetail({ kind: "orders", el })} />
+        <Kpi i={1} label="Orders" value={String(cur.orders)} num={cur.orders} fmt={(n) => String(Math.round(n))} delta={prev ? { pct: pct(cur.orders, prev.orders), text: vs } : null} note={cur.orders ? `${prev ? " · " : ""}avg ${RM(cur.revenue / cur.orders)}` : undefined} spark={sparkOrders} flash={saleFlash} badge={saleBadge} onOpen={(el) => setDetail({ kind: "orders", el })} />
         <PackTile
           sides={[
             {
               label: "To process",
-              sub: "not accepted yet",
+              sub: "to accept",
               n: toAccept,
               urgent: s.toPack.urgentToProcess ?? 0,
               split: plats.map((p) => ({ p, n: s.byPlatform?.[p]?.toPack.readyToShip ?? 0 })),
@@ -507,7 +508,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
             },
             {
               label: "To ship",
-              sub: "awaiting drop-off",
+              sub: "to drop off",
               n: toShip,
               urgent: s.toPack.urgentToShip ?? 0,
               split: plats.map((p) => ({ p, n: s.byPlatform?.[p]?.toPack.processed ?? 0 })),
@@ -518,7 +519,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
         />
         <Kpi
           i={3}
-          label="Net profit (month)"
+          label="Profit · month"
           value={profit ? RM(profit.estProfit) : "—"}
           num={profit ? profit.estProfit : undefined}
           fmt={RM}
@@ -528,7 +529,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
         />
         <Kpi
           i={4}
-          label="Ad spend · month"
+          label="Ads · month"
           value={RM(adsTotal)}
           num={adsTotal}
           fmt={RM}
@@ -540,10 +541,10 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
       </div>
 
       {/* chart + to-dos */}
-      <div className="grid gap-3.5 lg:grid-cols-[1.7fr_1fr]">
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[1.7fr_1fr]">
         <Card
           i={5}
-          title={`Sales · last ${chartDays.length} days`}
+          title={`Sales · ${chartDays.length} days`}
           right={
             <span className="flex items-center gap-3 text-[11px] text-slate-500">
               <button
@@ -553,7 +554,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
                 title={prevDays ? "Show the period before as a dotted line" : "Not enough history yet"}
                 className={cn("rounded-full px-2 py-0.5 font-semibold ring-1 transition-colors disabled:opacity-40", cmp ? "bg-slate-800 text-white ring-slate-800 dark:bg-slate-200 dark:text-slate-900" : "text-slate-600 ring-slate-200 hover:bg-slate-50")}
               >
-                vs before
+                Compare
               </button>
               <span className="flex items-center gap-1">
                 <span className="h-2 w-2 rounded-sm" style={{ background: SHOPEE }} />
@@ -615,7 +616,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
       </div>
 
       {/* profit · best sellers · returns */}
-      <div className="grid gap-3.5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         <Card
           i={7}
           title="Profit · month to date"
@@ -762,7 +763,7 @@ export function DashboardHQ({ s, quickRefresh }: { s: LiveSummary; quickRefresh:
       </div>
 
       {/* target · payouts · stock · coming up */}
-      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1fr_1.15fr]">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-[1.1fr_1fr_1fr_1.15fr]">
         <Card
           i={10}
           title={`${now.toLocaleDateString("en-MY", { month: "long", timeZone: "Asia/Kuala_Lumpur" })} target`}

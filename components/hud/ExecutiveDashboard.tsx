@@ -60,7 +60,7 @@ export function ExecutiveDashboard() {
     <Dialog open={open} onOpenChange={(o) => set({ dialog: o ? "dashboard" : null })}>
       <DialogContent
         title={t("Executive Dashboard")}
-        description="Company overview, team activity and approvals — all times in Malaysia time (MYT)."
+        description="Your company at a glance."
         className="h-[92vh] max-w-6xl"
       >
         <Tabs value={tab} onValueChange={(v) => set({ dashboardTab: v })} className="flex h-full flex-col">
@@ -155,7 +155,7 @@ function Overview() {
       <div className="space-y-4">
         <DashboardHQ s={liveData} quickRefresh={<QuickRefresh disabled={liveSyncing} />} />
         {(showArtides || showAmare) && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {showArtides && <ArtidesCard demo={demo} />}
             {showAmare && <AmareCard demo={demo} />}
           </div>
@@ -226,7 +226,7 @@ function Overview() {
       {showWgs && (liveData ? <LiveEcommerceSection s={liveData} /> : <EcommerceSection demo={demo} />)}
 
       {(showArtides || showAmare) && (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {showArtides && <ArtidesCard demo={demo} />}
           {showAmare && <AmareCard demo={demo} />}
         </div>
@@ -246,7 +246,7 @@ function TeamBlock({ pending, completed: completedCount, scopedEmployees }: { pe
   const completed = { length: completedCount };
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>Pending employee tasks</CardTitle>
@@ -306,7 +306,7 @@ function TeamBlock({ pending, completed: completedCount, scopedEmployees }: { pe
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Team status</CardTitle>
@@ -745,11 +745,11 @@ function LiveEcommerceSection({ s }: { s: LiveSummary }) {
             rows={rows((p, x) => ({ p, value: String(x.cancelledToday), warn: x.cancelledToday > 0 }))}
           />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ProfitPanel s={s} view={view} />
           <ReturnsPanel s={s} view={view} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-panel p-3 lg:col-span-2">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-xs font-semibold text-slate-700">Revenue by day (MYR){one ? ` — ${PLAT_NAME[one]}` : ""}</div>
@@ -865,7 +865,7 @@ function EcommerceSection({ demo }: { demo: boolean }) {
             warn={!!d && d.lowStock.length > 0}
           />
         </div>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-panel p-3 lg:col-span-2">
             <div className="mb-2 flex items-center justify-between">
               <div className="text-xs font-semibold text-slate-700">Revenue trend by platform (MYR)</div>
@@ -1050,14 +1050,14 @@ function ApprovalsInbox() {
       </div>
       <div>
         <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Waiting for you ({pending.length})</div>
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {pending.length ? pending.map((a) => <ApprovalCard key={a.id} a={a} showEmployee />) : <Empty text="Nothing needs your approval." />}
         </div>
       </div>
       {decided.length > 0 && (
         <div>
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Decided</div>
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {decided.map((a) => (
               <ApprovalCard key={a.id} a={a} showEmployee />
             ))}
@@ -1084,7 +1084,7 @@ function AllTasks() {
         </Select>
         <span className="text-xs text-slate-500">{list.length} task(s) · persisted records</span>
       </div>
-      <div className="grid gap-2 md:grid-cols-2">{list.length ? list.map((t) => <TaskRow key={t.id} t={t} showEmployee />) : <Empty text="No tasks match." />}</div>
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">{list.length ? list.map((t) => <TaskRow key={t.id} t={t} showEmployee />) : <Empty text="No tasks match." />}</div>
     </div>
   );
 }
@@ -1093,7 +1093,7 @@ function MeetingsHistory() {
   const meetings = useOffice((s) => s.meetings);
   if (!meetings.length) return <Empty text="No meetings yet. Click the meeting table in the office or use Call meeting." />;
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {meetings.map((m) => (
         <Card key={m.id}>
           <CardHeader>
