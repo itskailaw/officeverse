@@ -1,5 +1,6 @@
 "use client";
 
+import { openPlans } from "./BillingGate";
 import { useLive } from "@/lib/integrations/client";
 import { useEffect, useState } from "react";
 import { PlugZap, Database, Users, Download, ImagePlus, Lamp, Moon, RotateCcw, Sun, Sunset, Trash2, User } from "lucide-react";
@@ -500,6 +501,13 @@ export function SettingsDialog() {
           </TabsContent>
 
           <TabsContent value="data" className="space-y-5 p-5">
+            <button onClick={openPlans} className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left text-xs hover:bg-slate-50">
+              <span>
+                <b className="block text-sm text-slate-800">Plan & billing</b>
+                <span className="text-slate-500">Your plan, this month&apos;s use, invoices</span>
+              </span>
+              <span className="text-sky-700">Open</span>
+            </button>
             <Toggle
               label="Demo mode"
               hint="Shows clearly labelled SAMPLE business data so you can test dashboards. Never mixed with live data."

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { errorResponse, HttpError, rateLimit, requireUser } from "@/lib/ai/server/guard";
+import { meterUser } from "@/lib/billing/server";
 import { campaignPlan, chatReplies, writeListing, type Who } from "@/lib/ai/server/marketing";
 import { DEFAULT_SHOP, shopForWorkspace } from "@/lib/ai/server/shop";
 import { getMembership } from "@/lib/integrations/store";
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   try {
     const user = await requireUser();
     rateLimit(user);
+    await meterUser("ai");
     const body = ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     const e = (body.employee ?? {}) as Record<string, unknown>;
     const who: Who = { name: s(e.name, 60) || "Hafiz", title: s(e.title, 80) || "Marketplace Specialist", model: s(e.model, 40) || undefined };

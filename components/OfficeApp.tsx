@@ -1,5 +1,6 @@
 "use client";
 
+import { BillingGate } from "@/components/hud/BillingGate";
 import { BriefingShowOverlay, useShow } from "@/components/hud/BriefingShow";
 import { ReplayBar, useReplay, useReplayRecorder } from "@/components/office/Replay";
 import { useAchievements } from "@/lib/hooks/useAchievements";
@@ -279,6 +280,7 @@ export default function OfficeApp() {
       <VideoCall />
       <WakeWord />
       <SetupWizard />
+      <BillingGate />
     </>
   );
 
