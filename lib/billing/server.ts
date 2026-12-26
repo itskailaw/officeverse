@@ -31,20 +31,21 @@ export async function accessFor(ws: string): Promise<Access & { exempt: boolean 
   return { ...a, exempt };
 }
 
-/** Count one use of a paid feature, or refuse with 402 when the plan doesn't allow it. Never blocks without billing. */
+/** Count one use of a paid feature, or refuse with 402 when the plan doesn't allow it. Never blocks before billing is on. */
 export async function meter(ws: string, kind: Meter) {
-  if (!billingEnabled()) return;
-  const a = await accessFor(ws);
-  if (a.exempt) return;
   const used = await getUsage(ws);
-  const why = overLimit(a, used, kind);
-  if (why) throw new HttpError(402, why);
-  await setWsState(ws, usageKey(), { ...used, [kind]: (used[kind] ?? 0) + 1 });
+  if (billingEnabled()) {
+    const a = await accessFor(ws);
+    const why = a.exempt ? null : overLimit(a, used, kind);
+    if (why) throw new HttpError(402, why);
+  }
+  // always counted, so the admin page shows real use even before billing is on
+  await setWsState(ws, usageKey(), { ...used, [kind]: (used[kind] ?? 0) + 1 }).catch(() => false);
 }
 
 /** Meter for routes that only know the signed-in user: finds their workspace; skips when there are no accounts. */
 export async function meterUser(kind: Meter) {
-  if (!billingEnabled()) return;
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY && !process.env.SUPABASE_SECRET_KEY) return;
   const { getMembership } = await import("@/lib/integrations/store");
   const m = await getMembership().catch(() => null);
   if (m) await meter(m.workspaceId, kind);

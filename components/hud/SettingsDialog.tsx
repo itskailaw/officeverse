@@ -508,6 +508,15 @@ export function SettingsDialog() {
               </span>
               <span className="text-sky-700">Open</span>
             </button>
+            {useLive.getState().status?.operator && (
+              <a href="/admin" className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left text-xs hover:bg-slate-50">
+                <span>
+                  <b className="block text-sm text-slate-800">Admin</b>
+                  <span className="text-slate-500">All customers, plans and use (admins only)</span>
+                </span>
+                <span className="text-sky-700">Open</span>
+              </a>
+            )}
             <Toggle
               label="Demo mode"
               hint="Shows clearly labelled SAMPLE business data so you can test dashboards. Never mixed with live data."
