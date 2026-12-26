@@ -137,3 +137,14 @@ export function getAccessToken(cfg: ShopeeConfig, code: string, shopId: number) 
 export function refreshAccessToken(cfg: ShopeeConfig, refreshToken: string, shopId: number) {
   return publicPost<TokenResponse>(cfg, "/api/v2/auth/access_token/get", { refresh_token: refreshToken, shop_id: shopId, partner_id: cfg.partnerId });
 }
+
+/** Public (partner-level) multipart upload — v2.media_space.upload_image. */
+export async function publicUpload<T>(cfg: ShopeeConfig, path: string, form: FormData): Promise<T> {
+  const ts = now();
+  const url = new URL(apiBase(cfg) + path);
+  url.searchParams.set("partner_id", String(cfg.partnerId));
+  url.searchParams.set("timestamp", String(ts));
+  url.searchParams.set("sign", publicSign(cfg.partnerKey, cfg.partnerId, path, ts));
+  const res = await fetch(url, { method: "POST", body: form, cache: "no-store", signal: AbortSignal.timeout(45_000) });
+  return parse<T>(res);
+}

@@ -4,7 +4,7 @@
 // a short promo video and a price suggestion, ready to post on Shopee / Lazada.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Copy, Download, Film, ImagePlus, Loader2, PenLine, Rocket, Tag, Trash2, X } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Film, ImagePlus, Loader2, PenLine, Rocket, Store, Tag, Trash2, X } from "lucide-react";
 import { useUI } from "@/lib/store/ui-store";
 import { useOffice } from "@/lib/store/office-store";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -13,6 +13,8 @@ import { Input, Textarea } from "@/components/ui/input";
 import { pricePlan, type LaunchPack, type LaunchPlatform } from "@/lib/data/launch";
 import { drawPoster, loadImage, POSTER_SIZES, POSTER_STYLES, recordVideo, videoFormat, type MediaInput } from "@/lib/launch/media";
 import { cn } from "@/lib/utils";
+import { useLive } from "@/lib/integrations/client";
+import { draftProblems, sellerCentreLink, SHOPEE_TITLE_MAX, type DraftAttr, type DraftCategory, type DraftChannel } from "@/lib/data/shopee-draft";
 
 type Usage = { input: number; output: number };
 type Tab = "listing" | "posters" | "video" | "price";
@@ -90,6 +92,8 @@ interface Saved {
   cost: number | null;
   platforms: LaunchPlatform[];
   at: string;
+  /** drafts already created from this launch, so they aren't made twice */
+  drafts?: { shopee?: { itemId: number; at: string } };
 }
 
 export function LaunchStudio() {
@@ -355,7 +359,23 @@ export function LaunchStudio() {
               </Button>
             </div>
           ) : (
-            <Results saved={result} feeRates={feeRates} tab={tab} setTab={setTab} onNew={reset} shopName={shopName} color={color} logoUrl={logoUrl ?? null} team={team} />
+            <Results
+              saved={result}
+              onSaved={(x) => {
+                setResult(x);
+                try {
+                  localStorage.setItem(LAST_KEY, JSON.stringify(x));
+                } catch {}
+              }}
+              feeRates={feeRates}
+              tab={tab}
+              setTab={setTab}
+              onNew={reset}
+              shopName={shopName}
+              color={color}
+              logoUrl={logoUrl ?? null}
+              team={team}
+            />
           )}
         </div>
       </DialogContent>
@@ -379,6 +399,7 @@ function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 function Results({
   saved,
+  onSaved,
   feeRates,
   tab,
   setTab,
@@ -389,6 +410,7 @@ function Results({
   team,
 }: {
   saved: Saved;
+  onSaved: (s: Saved) => void;
   feeRates: Partial<Record<LaunchPlatform, number | null>>;
   tab: Tab;
   setTab: (t: Tab) => void;
@@ -456,6 +478,9 @@ function Results({
 
       {tab === "listing" && (
         <div className="space-y-3">
+          {saved.platforms.includes("shopee") && pack.listings.some((l) => l.platform === "shopee") && (
+            <ShopeeDraft saved={saved} onSaved={onSaved} media={media} price={plans.find((x) => x.platform === "shopee")?.price ?? null} />
+          )}
           {pack.listings.map((l, i) => (
             <div key={i} className="rounded-xl border border-slate-200 p-3">
               <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -645,6 +670,293 @@ function Video({ m, name }: { m: MediaInput; name: string }) {
         {out?.ext === "webm" && <p className="text-[11px] text-slate-500">This browser saves WebM. TikTok and Instagram accept it; for Shopee Video, open the file in CapCut and export as MP4, or make it in Safari.</p>}
         {err && <p className="text-red-600">{err}</p>}
       </div>
+    </div>
+  );
+}
+
+async function draftCall<T>(body: Record<string, unknown>): Promise<T> {
+  const r = await fetch("/api/launch/shopee-draft", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error ?? `Request failed (${r.status})`);
+  return j as T;
+}
+
+/** A JPEG data URL of at most `max` px a side (Shopee takes JPEG/PNG up to 10 MB; smaller uploads faster). */
+async function toJpeg(src: string, max = 1200): Promise<string> {
+  const img = await loadImage(src);
+  const k = Math.min(1, max / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round((img.naturalWidth || img.width) * k);
+  c.height = Math.round((img.naturalHeight || img.height) * k);
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.86);
+}
+
+type Needs = { attrs: DraftAttr[]; brandRequired: boolean; brands: { id: number; name: string }[]; channels: DraftChannel[] };
+
+/** Send the listing to Shopee as an unlisted draft: the owner checks it in Seller Centre and publishes it there. */
+function ShopeeDraft({ saved, onSaved, media, price: suggested }: { saved: Saved; onSaved: (s: Saved) => void; media: MediaInput | null; price: number | null }) {
+  const connected = useLive((x) => x.status?.integrations.some((i) => i.provider === "shopee" && i.status === "connected"));
+  const toast = useUI((x) => x.toast);
+  const listings = saved.pack.listings.filter((l) => l.platform === "shopee");
+  const [open, setOpen] = useState(false);
+  const [lang, setLang] = useState(listings[0]?.lang ?? "en");
+  const listing = listings.find((l) => l.lang === lang) ?? listings[0];
+  const [title, setTitle] = useState(listing?.title ?? "");
+  const [cats, setCats] = useState<DraftCategory[] | null>(null);
+  const [cat, setCat] = useState<number>(0);
+  const [needs, setNeeds] = useState<Needs | null>(null);
+  const [vals, setVals] = useState<Record<number, { valueId?: number; text?: string; unit?: string }>>({});
+  const [brand, setBrand] = useState<string>("");
+  const [ch, setCh] = useState<Record<number, string | true>>({});
+  const [price, setPrice] = useState(suggested ? String(suggested) : "");
+  const [stock, setStock] = useState("");
+  const [sku, setSku] = useState("");
+  const [kg, setKg] = useState("");
+  const [dims, setDims] = useState({ l: "", w: "", h: "" });
+  const [poster, setPoster] = useState(true);
+  const [busy, setBusy] = useState<null | "cats" | "needs" | "create">(null);
+  const [err, setErr] = useState<string | null>(null);
+  const done = saved.drafts?.shopee;
+
+  useEffect(() => setTitle(listing?.title ?? ""), [listing?.title]);
+
+  const start = async () => {
+    setOpen(true);
+    if (cats) return;
+    setBusy("cats");
+    setErr(null);
+    try {
+      const j = await draftCall<{ categories: DraftCategory[] }>({ action: "suggest", title: listing?.title || saved.pack.product });
+      setCats(j.categories);
+      if (j.categories[0]) void pickCat(j.categories[0].id);
+      else setErr("Shopee had no category suggestion for this title. Edit the title and try again.");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy((b) => (b === "cats" ? null : b));
+  };
+  const pickCat = async (id: number) => {
+    setCat(id);
+    setNeeds(null);
+    setVals({});
+    setBusy("needs");
+    setErr(null);
+    try {
+      const j = await draftCall<Needs>({ action: "category", categoryId: id });
+      setNeeds(j);
+      setCh(Object.fromEntries(j.channels.map((c) => [c.id, c.sizes[0]?.id ?? true])));
+      const nb = j.brands.find((b) => /^no ?brand$/i.test(b.name));
+      setBrand(nb ? String(nb.id) : "");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(null);
+  };
+
+  const n = (v: string) => Number(v.replace(",", "."));
+  const brandObj = needs?.brands.find((b) => String(b.id) === brand) ?? null;
+  const input = {
+    categoryId: cat,
+    title,
+    description: listing?.description ?? "",
+    price: n(price),
+    stock: Number.isInteger(n(stock)) ? n(stock) : NaN,
+    sku,
+    weightKg: n(kg),
+    dims: { l: n(dims.l), w: n(dims.w), h: n(dims.h) },
+    attrs: Object.entries(vals).map(([id, v]) => ({ id: Number(id), ...v })),
+    channels: Object.entries(ch).map(([id, v]) => ({ id: Number(id), ...(typeof v === "string" ? { sizeId: v } : {}) })),
+    brand: brandObj,
+  };
+  const problems = needs ? draftProblems({ ...input, imageIds: ["photo"] }, needs.attrs, needs.brandRequired) : [];
+
+  const create = async () => {
+    if (problems.length) return setErr(problems[0]);
+    setBusy("create");
+    setErr(null);
+    try {
+      const images = [await toJpeg(saved.photo)];
+      if (poster && media) {
+        const c = document.createElement("canvas");
+        drawPoster(c, "clean", media, 1080, 1080);
+        images.push(c.toDataURL("image/jpeg", 0.86));
+      }
+      const j = await draftCall<{ itemId: number; warning?: string }>({ action: "create", input, images });
+      onSaved({ ...saved, drafts: { ...saved.drafts, shopee: { itemId: j.itemId, at: new Date().toISOString() } } });
+      toast("success", "Shopee draft created (unlisted)");
+      if (j.warning) setErr(`Shopee note: ${j.warning}`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(null);
+  };
+
+  if (done)
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+        <Check className="h-4 w-4" />
+        <span className="flex-1">
+          <b>On Shopee as a draft</b> (unlisted). Check it and publish in Seller Centre.
+        </span>
+        <a href={sellerCentreLink(done.itemId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white">
+          Open <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      </div>
+    );
+  if (!connected)
+    return <div className="rounded-xl border border-slate-200 p-3 text-xs text-slate-500">Connect Shopee in Settings → Integrations to send this listing to Shopee as a draft.</div>;
+  if (!open)
+    return (
+      <button onClick={start} className="flex w-full items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-left text-xs text-orange-900 hover:bg-orange-100">
+        <Store className="h-5 w-5 shrink-0 text-orange-600" />
+        <span className="flex-1">
+          <b className="block text-[13px]">Create Shopee draft</b>
+          Sends the title, description and photos to Shopee, hidden from buyers until you publish.
+        </span>
+      </button>
+    );
+
+  const fld = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-900";
+  const lab = "block text-[11px] font-semibold text-slate-600";
+  return (
+    <div className="space-y-3 rounded-xl border border-orange-200 bg-orange-50/40 p-3">
+      <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-800">
+        <Store className="h-4 w-4 text-orange-600" /> Shopee draft
+        <button onClick={() => setOpen(false)} className="ml-auto text-slate-400" aria-label="Close">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {listings.length > 1 && (
+        <div className="flex gap-1.5">
+          {listings.map((l) => (
+            <Pill key={l.lang} on={lang === l.lang} onClick={() => setLang(l.lang)}>
+              {l.lang === "ms" ? "Bahasa Melayu" : "English"}
+            </Pill>
+          ))}
+        </div>
+      )}
+      <label className={lab}>
+        Title <span className="font-normal text-slate-400">({title.length}/{SHOPEE_TITLE_MAX})</span>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={SHOPEE_TITLE_MAX} className="mt-1" />
+      </label>
+      <label className={lab}>
+        Category
+        {busy === "cats" ? (
+          <div className="mt-1 flex items-center gap-1.5 text-xs font-normal text-slate-500">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Asking Shopee…
+          </div>
+        ) : (
+          <select value={cat || ""} onChange={(e) => void pickCat(Number(e.target.value))} className={cn(fld, "mt-1")} disabled={!cats?.length}>
+            {(cats ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        )}
+      </label>
+      {busy === "needs" && (
+        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking what this category needs…
+        </div>
+      )}
+      {needs && (
+        <>
+          {needs.attrs.map((a) => (
+            <label key={a.id} className={lab}>
+              {a.name}
+              {a.values.length && a.input !== "text" ? (
+                <select value={vals[a.id]?.valueId ?? ""} onChange={(e) => setVals({ ...vals, [a.id]: { valueId: Number(e.target.value) || undefined } })} className={cn(fld, "mt-1")}>
+                  <option value="">Choose…</option>
+                  {a.values.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="mt-1 flex gap-1.5">
+                  <Input value={vals[a.id]?.text ?? ""} onChange={(e) => setVals({ ...vals, [a.id]: { ...vals[a.id], text: e.target.value } })} />
+                  {a.units.length > 0 && (
+                    <select value={vals[a.id]?.unit ?? a.units[0]} onChange={(e) => setVals({ ...vals, [a.id]: { ...vals[a.id], unit: e.target.value } })} className={cn(fld, "w-24")}>
+                      {a.units.map((u) => (
+                        <option key={u}>{u}</option>
+                      ))}
+                    </select>
+                  )}
+                </span>
+              )}
+            </label>
+          ))}
+          {(needs.brandRequired || needs.brands.length > 0) && (
+            <label className={lab}>
+              Brand
+              <select value={brand} onChange={(e) => setBrand(e.target.value)} className={cn(fld, "mt-1")}>
+                <option value="">{needs.brandRequired ? "Choose…" : "No brand"}</option>
+                {needs.brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <label className={lab}>
+              Price (RM)
+              <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className="mt-1" />
+            </label>
+            <label className={lab}>
+              Stock
+              <Input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} className="mt-1" />
+            </label>
+            <label className={lab}>
+              Weight (kg)
+              <Input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} placeholder="0.5" className="mt-1" />
+            </label>
+            <label className={lab}>
+              SKU <span className="font-normal text-slate-400">(optional)</span>
+              <Input value={sku} onChange={(e) => setSku(e.target.value)} className="mt-1" />
+            </label>
+          </div>
+          <div className={lab}>
+            Parcel size (cm)
+            <div className="mt-1 grid grid-cols-3 gap-2">
+              {(["l", "w", "h"] as const).map((k) => (
+                <Input key={k} inputMode="numeric" placeholder={k === "l" ? "Length" : k === "w" ? "Width" : "Height"} value={dims[k]} onChange={(e) => setDims({ ...dims, [k]: e.target.value })} />
+              ))}
+            </div>
+          </div>
+          {needs.channels.length > 0 ? (
+            <div className={lab}>
+              Shipping
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {needs.channels.map((c) => (
+                  <Pill key={c.id} on={c.id in ch} onClick={() => setCh((x) => { const y = { ...x }; if (c.id in y) delete y[c.id]; else y[c.id] = c.sizes[0]?.id ?? true; return y; })}>
+                    {c.name}
+                  </Pill>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-amber-700">No shipping channel is switched on in your Shopee shop. Turn one on in Seller Centre → Shipping Settings first.</p>
+          )}
+          <label className="flex items-center gap-2 text-xs text-slate-700">
+            <input type="checkbox" checked={poster} onChange={(e) => setPoster(e.target.checked)} /> Add the square poster as a second photo
+          </label>
+        </>
+      )}
+      {err && <p className="text-xs text-red-600">{err}</p>}
+      {needs && (
+        <Button className="w-full" onClick={create} disabled={busy !== null}>
+          {busy === "create" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {busy === "create" ? "Sending to Shopee…" : "Create as unlisted draft"}
+        </Button>
+      )}
+      {needs && problems.length > 0 && !err && <p className="text-center text-[11px] text-slate-500">Still needed: {problems.length > 2 ? `${problems.slice(0, 2).join(" ")} …` : problems.join(" ")}</p>}
     </div>
   );
 }

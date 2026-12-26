@@ -6,9 +6,11 @@ import { liveSummary } from "./summary";
 import { briefingFacts, briefingText } from "./briefing";
 import { aiConfigured } from "@/lib/ai/server/guard";
 import { briefingNotes } from "@/lib/ai/server/engine";
-import { sendTelegram } from "./telegram";
+import { escapeHtml, sendTelegram } from "./telegram";
 import { syncShopee } from "./shopee/sync";
 import { syncLazada } from "./lazada/sync";
+import { systemHealth } from "./health";
+import { healthLine } from "./health-rules";
 
 const appUrl = () => {
   const host = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "");
@@ -42,7 +44,9 @@ export async function sendBriefing(workspaceId: string, opts: { refresh?: boolea
     }
   }
   try {
-    await sendTelegram(chat.shop_id, briefingText(s, { appUrl: appUrl(), from: "Sophia", notes }));
+    // one line from IT: all fine, or what needs attention (never holds the briefing back)
+    const health = await systemHealth(workspaceId).then(healthLine, () => "");
+    await sendTelegram(chat.shop_id, briefingText(s, { appUrl: appUrl(), from: "Sophia", notes }) + (health ? `\n\n${escapeHtml(health)}` : ""));
     await updateIntegration(chat.id, { last_success_at: new Date().toISOString(), last_error: null });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);

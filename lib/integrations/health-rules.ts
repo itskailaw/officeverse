@@ -68,10 +68,25 @@ export function schedulerCheck(lastScheduled: string | null, now = Date.now()): 
   };
 }
 
-/** Which checks just turned bad (to alert), or recovered (to say so) — compared with the last alert state. */
+/** Worth a message: anything broken, and a shop login that is about to expire (a warning with time to act). */
+export const alertable = (c: Check) => c.level === "bad" || (c.level === "warn" && c.key.endsWith("-conn"));
+
+/** Which checks need a message now (newly broken, or newly about to break), and which recovered — compared with the last state. */
 export function transitions(prev: Record<string, Level>, checks: Check[]) {
-  const broke = checks.filter((c) => c.level === "bad" && prev[c.key] !== "bad");
-  const fixed = checks.filter((c) => c.level !== "bad" && prev[c.key] === "bad");
+  const was = (c: Check) => prev[c.key];
+  const wasAlerted = (c: Check) => was(c) === "bad" || (was(c) === "warn" && c.key.endsWith("-conn"));
+  // a new alert when it becomes alertable, or gets worse (warn → bad); never again for the same state
+  const broke = checks.filter((c) => alertable(c) && was(c) !== c.level && !(was(c) === "bad" && c.level === "warn"));
+  const fixed = checks.filter((c) => !alertable(c) && wasAlerted(c));
   const next: Record<string, Level> = Object.fromEntries(checks.map((c) => [c.key, c.level]));
   return { broke, fixed, next };
+}
+
+/** One line for the morning briefing: all fine, or what needs attention. */
+export function healthLine(checks: Check[]): string {
+  const bad = checks.filter((c) => c.level === "bad");
+  const warn = checks.filter((c) => c.level === "warn");
+  if (!bad.length && !warn.length) return "🟢 Systems: all working.";
+  const name = (c: Check) => c.label;
+  return [bad.length ? `🔴 Not working: ${bad.map(name).join(", ")}.` : "", warn.length ? `🟡 Check soon: ${warn.map(name).join(", ")}.` : ""].filter(Boolean).join(" ");
 }

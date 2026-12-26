@@ -1,7 +1,7 @@
 import "server-only";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { aiConfigured } from "@/lib/ai/server/guard";
-import { emailConfigured } from "./email";
+import { emailConfigured, sendEmail } from "./email";
 import { listIntegrations, updateIntegration } from "./store";
 import { escapeHtml, sendTelegram, telegramToken } from "./telegram";
 import { pushText, sendPush } from "./webpush";
@@ -125,8 +125,35 @@ export async function healthWatch(ws: string) {
       ...broke.map((c) => `🔴 <b>${escapeHtml(c.label)}</b>: ${escapeHtml(c.detail)}${c.fix ? `\n   ↳ ${escapeHtml(c.fix)}` : ""}`),
       ...fixed.map((c) => `🟢 <b>${escapeHtml(c.label)}</b> is working again.`),
     ];
-    if (tg?.shop_id) await sendTelegram(tg.shop_id, `🛠 <b>${escapeHtml(who)} (IT):</b>\n${lines.join("\n")}`).catch(() => {});
-    if (broke.length) await sendPush(ws, { title: `🛠 ${who}: ${broke.length} system problem${broke.length > 1 ? "s" : ""}`, body: pushText(lines.join("\n")), url: "/office", tag: "health" });
+    const sentTg = tg?.shop_id
+      ? await sendTelegram(tg.shop_id, `🛠 <b>${escapeHtml(who)} (IT):</b>\n${lines.join("\n")}`).then(
+          () => true,
+          () => false,
+        )
+      : false;
+    if (broke.length) await sendPush(ws, { title: `🛠 ${who}: ${broke.length} system problem${broke.length > 1 ? "s" : ""}`, body: pushText(lines.join("\n")), url: "/office", tag: "health" }).catch(() => {});
+    // no Telegram (or it failed): email the owner, so a problem never goes unnoticed
+    if (!sentTg && broke.length && emailConfigured()) {
+      const to = await ownerEmail(ws).catch(() => null);
+      if (to)
+        await sendEmail({
+          to,
+          fromName: `${who} (IT) · OfficeVerse`,
+          subject: `${broke.length} system problem${broke.length > 1 ? "s" : ""} need${broke.length > 1 ? "" : "s"} you`,
+          html: `<p>Hi,</p><ul>${broke.map((c) => `<li><b>${escapeHtml(c.label)}</b>: ${escapeHtml(c.detail)}${c.fix ? `<br><span style="color:#64748b">Fix: ${escapeHtml(c.fix)}</span>` : ""}</li>`).join("")}</ul><p>${escapeHtml(who)} (IT)</p>`,
+          text: broke.map((c) => `${c.label}: ${c.detail}${c.fix ? ` Fix: ${c.fix}` : ""}`).join("\n"),
+        }).catch((e) => console.error("[health] email failed", e instanceof Error ? e.message : e));
+    }
   }
   return checks;
+}
+
+/** The workspace owner's sign-in email (for alerts when Telegram isn't linked). */
+async function ownerEmail(ws: string): Promise<string | null> {
+  const sb = getAdminSupabase();
+  const { data } = await sb.from("workspace_members").select("user_id").eq("workspace_id", ws).eq("role", "owner").limit(1);
+  const id = data?.[0]?.user_id as string | undefined;
+  if (!id) return null;
+  const { data: u } = await sb.auth.admin.getUserById(id);
+  return u.user?.email ?? null;
 }

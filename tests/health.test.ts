@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { schedulerCheck, storeChecks, transitions } from "../lib/integrations/health-rules.ts";
+import { healthLine, schedulerCheck, storeChecks, transitions } from "../lib/integrations/health-rules.ts";
 
 const now = Date.parse("2026-11-21T06:00:00Z");
 const min = (m: number) => new Date(now - m * 60000).toISOString();
@@ -26,4 +26,25 @@ test("scheduler check and alert transitions", () => {
   assert.equal(t2.broke.length, 0, "no repeat alert");
   const t3 = transitions(t2.next, [schedulerCheck(min(3), now)]);
   assert.equal(t3.fixed.length, 1, "recovery announced");
+});
+
+test("an expiring login is announced once; other warnings aren't", () => {
+  const base = { platform: "shopee" as const, status: "connected", lastSync: min(5), lastError: null, refreshExpires: new Date(now + 2 * 86400000).toISOString(), lastPush: min(10), autoRun: null, lastScheduledRun: null };
+  const c1 = storeChecks(base, now);
+  const t1 = transitions({}, c1);
+  assert.deepEqual(t1.broke.map((c) => c.key), ["shopee-conn"]);
+  assert.equal(transitions(t1.next, c1).broke.length, 0, "not repeated");
+  // then it expires: a new, worse alert
+  const t3 = transitions(t1.next, storeChecks({ ...base, status: "expired" }, now));
+  assert.deepEqual(t3.broke.map((c) => c.key), ["shopee-conn"]);
+  // re-connected: recovery announced
+  const t4 = transitions(t3.next, storeChecks({ ...base, refreshExpires: null }, now));
+  assert.deepEqual(t4.fixed.map((c) => c.key), ["shopee-conn"]);
+  // a stale sync warning alone stays quiet
+  assert.equal(transitions({}, storeChecks({ ...base, refreshExpires: null, lastSync: min(90) }, now)).broke.length, 0);
+});
+
+test("briefing health line", () => {
+  assert.equal(healthLine([schedulerCheck(min(3), now)]), "🟢 Systems: all working.");
+  assert.equal(healthLine([schedulerCheck(null, now), schedulerCheck(min(40), now)]), "🔴 Not working: 10-minute order check. 🟡 Check soon: 10-minute order check.");
 });
