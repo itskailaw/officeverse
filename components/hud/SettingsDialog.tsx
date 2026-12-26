@@ -508,6 +508,15 @@ export function SettingsDialog() {
               </span>
               <span className="text-sky-700">Open</span>
             </button>
+            {useLive.getState().status?.role === "owner" && (
+              <a href="/api/export" download className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left text-xs hover:bg-slate-50">
+                <span>
+                  <b className="block text-sm text-slate-800">Download my data</b>
+                  <span className="text-slate-500">Orders, sales, staff, settings and chats, as one file</span>
+                </span>
+                <span className="text-sky-700">Download</span>
+              </a>
+            )}
             {useLive.getState().status?.operator && (
               <a href="/admin" className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left text-xs hover:bg-slate-50">
                 <span>

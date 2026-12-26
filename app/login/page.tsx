@@ -26,6 +26,8 @@ export default function LoginPage() {
   }, []);
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- "Start free" on the landing page opens sign-up
+      if (new URLSearchParams(window.location.search).get("signup")) setMode("signup");
       if (!localStorage.getItem("ov:pending-invite")) return;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the saved invite once
       setJoining(localStorage.getItem("ov:pending-invite-office") || "an office");
