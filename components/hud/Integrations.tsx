@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, CircleDashed, Link2, Loader2, PlugZap, RefreshCw, Send, Unplug, XCircle } from "lucide-react";
-import { useLive, type IntegrationStatus } from "@/lib/integrations/client";
+import { useLive, useSetupHint, type IntegrationStatus } from "@/lib/integrations/client";
 import { useUI } from "@/lib/store/ui-store";
 import { useOffice } from "@/lib/store/office-store";
 import { askConfirm } from "@/lib/confirm";
@@ -13,6 +13,7 @@ import { cn, timeAgo } from "@/lib/utils";
 import { VoiceCard } from "./VoiceCard";
 
 function Check({ ok, label, hint }: { ok: boolean; label: string; hint: string }) {
+  hint = useSetupHint()(hint);
   return (
     <div className="flex items-start gap-2 text-xs">
       {ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> : <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />}
@@ -281,7 +282,7 @@ function TelegramCard({ status }: { status: IntegrationStatus }) {
           )}
           {!s.cronSecret && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-900">
-              Add CRON_SECRET (any long random text, Secret) in Vercel and redeploy, otherwise the daily briefing can&apos;t run.
+              {useLive.getState().status?.operator === false ? "The daily briefing is being set up by our team." : "Add CRON_SECRET (any long random text, Secret) in Vercel and redeploy, otherwise the daily briefing can't run."}
             </div>
           )}
           <div className="flex flex-wrap gap-2 pt-1">

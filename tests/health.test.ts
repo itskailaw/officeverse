@@ -48,3 +48,16 @@ test("briefing health line", () => {
   assert.equal(healthLine([schedulerCheck(min(3), now)]), "🟢 Systems: all working.");
   assert.equal(healthLine([schedulerCheck(null, now), schedulerCheck(min(40), now)]), "🔴 Not working: 10-minute order check. 🟡 Check soon: 10-minute order check.");
 });
+
+test("customers never see server details", async () => {
+  const { forCustomer } = await import("../lib/integrations/health-rules.ts");
+  const out = forCustomer([
+    { key: "ai", area: "Setup", label: "AI engine", level: "bad", detail: "AI_API_KEY missing", fix: "Vercel → AI_API_KEY" },
+    { key: "shopee-conn", area: "Marketplaces", label: "Shopee login", level: "bad", detail: "Expired", fix: "Re-connect" },
+    { key: "email", area: "Messaging", label: "Packing email", level: "warn", detail: "x", fix: "RESEND_API_KEY", platform: true },
+  ]);
+  assert.match(out[0].detail, /Our team/);
+  assert.equal(out[0].fix, undefined);
+  assert.equal(out[1].fix, "Re-connect", "their own shop: keep the fix");
+  assert.equal(out[2].fix, undefined);
+});

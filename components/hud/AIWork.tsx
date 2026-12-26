@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Check, ChevronDown, ChevronUp, Copy, FileUp, Loader2, Mic, MicOff, Paperclip, Play, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
+import { useLive } from "@/lib/integrations/client";
 import { askConfirm } from "@/lib/confirm";
 import { useActionCards } from "@/lib/store/action-cards";
 import type { Approval, Employee, Task } from "@/lib/data/types";
@@ -39,9 +40,10 @@ export function useAIEnabled() {
 }
 
 export function AINotConfigured() {
+  const op = useLive((x) => x.status?.operator ?? true);
   return (
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-      <b>AI engine not configured.</b> Add <code>AI_API_KEY</code> in Vercel (Settings → Environments → Production) and redeploy. Tasks you assign are saved
+      <b>AI isn&apos;t ready yet.</b> {op ? <>Add <code>AI_API_KEY</code> in Vercel (Settings → Environments → Production) and redeploy.</> : "Our team has been told."} Tasks you assign are saved
       and will run once it&apos;s set up.
     </div>
   );

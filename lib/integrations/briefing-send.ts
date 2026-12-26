@@ -9,7 +9,7 @@ import { briefingNotes } from "@/lib/ai/server/engine";
 import { escapeHtml, sendTelegram } from "./telegram";
 import { syncShopee } from "./shopee/sync";
 import { syncLazada } from "./lazada/sync";
-import { systemHealth } from "./health";
+import { healthFor } from "./health";
 import { healthLine } from "./health-rules";
 
 const appUrl = () => {
@@ -45,7 +45,7 @@ export async function sendBriefing(workspaceId: string, opts: { refresh?: boolea
   }
   try {
     // one line from IT: all fine, or what needs attention (never holds the briefing back)
-    const health = await systemHealth(workspaceId).then(healthLine, () => "");
+    const health = await healthFor(workspaceId).then(healthLine, () => "");
     await sendTelegram(chat.shop_id, briefingText(s, { appUrl: appUrl(), from: "Sophia", notes }) + (health ? `\n\n${escapeHtml(health)}` : ""));
     await updateIntegration(chat.id, { last_success_at: new Date().toISOString(), last_error: null });
   } catch (e) {

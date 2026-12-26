@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Bot, Calculator, RotateCcw, TrendingUp } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
-import type { LiveSummary, ProfitFigures } from "@/lib/integrations/client";
+import { useLive, type LiveSummary, type ProfitFigures } from "@/lib/integrations/client";
 import { enqueueTask } from "@/lib/ai/runner";
 import { formatMYR } from "@/lib/data/demo";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -48,7 +48,7 @@ export function ProfitPanel({ s, view }: { s: LiveSummary; view: "all" | Plat })
         </Button>
       </div>
       {!p ? (
-        <p className="py-3 text-xs text-slate-500">Run the 0005 database update in Supabase (SQL Editor) to start tracking marketplace fees and payouts.</p>
+        <p className="py-3 text-xs text-slate-500">{useLive.getState().status?.operator === false ? "Fee and payout tracking is being set up by our team." : "Run the 0005 database update in Supabase (SQL Editor) to start tracking marketplace fees and payouts."}</p>
       ) : !f || !f.ordersWithFees ? (
         <p className="py-3 text-xs text-slate-500">
           Waiting for payout data — it appears as orders ship (Shopee) or once Lazada posts the transactions. {f?.ordersTotal ? `${f.ordersTotal} orders this month so far.` : ""}
@@ -182,7 +182,7 @@ export function ReturnsPanel({ s, view }: { s: LiveSummary; view: "all" | Plat }
         )}
       </div>
       {!r?.available ? (
-        <p className="py-3 text-xs text-slate-500">Run the 0005 database update in Supabase (SQL Editor); returns then sync with your orders.</p>
+        <p className="py-3 text-xs text-slate-500">{useLive.getState().status?.operator === false ? "Returns tracking is being set up by our team." : "Run the 0005 database update in Supabase (SQL Editor); returns then sync with your orders."}</p>
       ) : !rows.length ? (
         <EmptyState kind="coffee" text="No returns 🎉" sub="No return or refund requests in the last 60 days — Mei Ling is having a coffee" />
       ) : (

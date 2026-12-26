@@ -6,7 +6,8 @@ import { listIntegrations, updateIntegration } from "./store";
 import { escapeHtml, sendTelegram, telegramToken } from "./telegram";
 import { pushText, sendPush } from "./webpush";
 import { getWsState, setWsState } from "./ws-state";
-import { ago, schedulerCheck, storeChecks, transitions, type Check } from "./health-rules";
+import { ago, forCustomer, PLATFORM_KEYS, schedulerCheck, storeChecks, transitions, type Check } from "./health-rules";
+import { adminEmails, isOperatorWorkspace, ownerEmail } from "@/lib/admin";
 
 const klDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(d);
 
@@ -79,6 +80,7 @@ export async function systemHealth(ws: string): Promise<Check[]> {
             ? `Last: ${lastEmail.status}${lastEmail.status === "failed" && lastEmail.error ? ` — ${lastEmail.error.slice(0, 100)}` : ""}, ${ago((now - Date.parse(lastEmail.sent_at)) / 60000)}.`
             : "No email sent yet.",
     fix: !pe?.enabled ? undefined : !emailConfigured() ? "Vercel → Environment Variables → RESEND_API_KEY, then Redeploy" : !migrated ? "Supabase → SQL Editor → run 0006_packing_email.sql" : undefined,
+    platform: !!pe?.enabled && (!emailConfigured() || !migrated),
   });
 
   // messaging
@@ -109,9 +111,18 @@ export async function systemHealth(ws: string): Promise<Check[]> {
   return checks;
 }
 
+/** The checks as the workspace owner should see them: yours in full, a customer's without server details. */
+export async function healthFor(ws: string): Promise<Check[]> {
+  const checks = await systemHealth(ws);
+  return (await isOperatorWorkspace(ws)) ? checks : forCustomer(checks);
+}
+
 /** Ethan (IT) tells the CEO on Telegram when something breaks — and when it's fixed. Once per change. */
 export async function healthWatch(ws: string) {
-  const checks = await systemHealth(ws);
+  const raw = await systemHealth(ws);
+  const operator = await isOperatorWorkspace(ws);
+  const checks = operator ? raw : forCustomer(raw);
+  if (!operator) await opsWatch(ws, raw).catch((e) => console.error("[health] ops alert failed", e instanceof Error ? e.message : e));
   const tg = (await listIntegrations(ws, "telegram")).find((r) => r.status === "connected" && r.shop_id);
   // memory of what was already said: the workspace state table (works without Telegram), else the Telegram row
   const fromState = await getWsState<Record<string, Check["level"]> | null>(ws, "health", null);
@@ -148,12 +159,22 @@ export async function healthWatch(ws: string) {
   return checks;
 }
 
-/** The workspace owner's sign-in email (for alerts when Telegram isn't linked). */
-async function ownerEmail(ws: string): Promise<string | null> {
-  const sb = getAdminSupabase();
-  const { data } = await sb.from("workspace_members").select("user_id").eq("workspace_id", ws).eq("role", "owner").limit(1);
-  const id = data?.[0]?.user_id as string | undefined;
-  if (!id) return null;
-  const { data: u } = await sb.auth.admin.getUserById(id);
-  return u.user?.email ?? null;
+
+/** A customer's workspace hit a problem on OfficeVerse's side: email the admins (ADMIN_EMAILS), once per change. */
+async function opsWatch(ws: string, raw: Check[]) {
+  const mine = raw.filter((c) => c.platform || PLATFORM_KEYS.includes(c.key));
+  const prev = await getWsState<Record<string, Check["level"]>>(ws, "health-ops", {});
+  const { broke, fixed, next } = transitions(prev, mine);
+  if (!(await setWsState(ws, "health-ops", next))) return;
+  const to = adminEmails();
+  if (!(broke.length || fixed.length) || !to.length || !emailConfigured()) return;
+  const who = (await ownerEmail(ws).catch(() => null)) ?? ws;
+  const { data: lay } = await getAdminSupabase().from("office_layouts").select("settings").eq("workspace_id", ws).maybeSingle();
+  const shop = (lay?.settings as { profile?: { shop?: { name?: string } } } | null)?.profile?.shop?.name ?? "a customer";
+  await sendEmail({
+    to,
+    fromName: "OfficeVerse health",
+    subject: `${broke.length ? `🔴 ${broke.length} problem(s)` : "🟢 Fixed"} at ${shop}`,
+    html: `<p><b>${escapeHtml(shop)}</b> (${escapeHtml(who)})</p><ul>${[...broke.map((c) => `<li>🔴 <b>${escapeHtml(c.label)}</b>: ${escapeHtml(c.detail)}${c.fix ? `<br>Fix: ${escapeHtml(c.fix)}` : ""}</li>`), ...fixed.map((c) => `<li>🟢 ${escapeHtml(c.label)} is working again.</li>`)].join("")}</ul>`,
+  });
 }

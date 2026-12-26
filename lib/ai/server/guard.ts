@@ -54,8 +54,18 @@ export function str(v: unknown, field: string, max: number, required = true): st
   return v;
 }
 
+/** A message about OfficeVerse's own server setup (keys, Vercel, SQL), which a customer can't act on. */
+export const isServerSetupMessage = (m: string) => /vercel|_API_KEY|_SECRET\b|_APP_KEY|PARTNER_(ID|KEY)|SERVICE_ROLE|ENCRYPTION_KEY|BOT_TOKEN|SQL Editor|\.sql\b|redeploy/i.test(m);
+
 export function errorResponse(e: unknown) {
-  if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
+  if (e instanceof HttpError) {
+    // once OfficeVerse has customers (ADMIN_EMAILS set), keep server setup details in the logs and the admins' health page
+    if (process.env.ADMIN_EMAILS && isServerSetupMessage(e.message)) {
+      console.error("[setup]", e.message);
+      return NextResponse.json({ error: "This isn't set up on our side yet. Our team has been told and is fixing it." }, { status: e.status });
+    }
+    return NextResponse.json({ error: e.message }, { status: e.status });
+  }
   console.error("[ai]", e);
   return NextResponse.json({ error: "The AI engine hit an unexpected error. Please try again." }, { status: 500 });
 }

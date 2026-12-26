@@ -7,6 +7,20 @@ export interface Check {
   level: Level;
   detail: string;
   fix?: string;
+  /** on OfficeVerse's side (server keys, scheduler, app settings): customers can't fix it, the admins can */
+  platform?: boolean;
+}
+
+/** Keys of checks that are about OfficeVerse itself rather than the customer's own shop or settings. */
+export const PLATFORM_KEYS = ["ai", "cron", "scheduler", "shopee-push", "lazada-push"];
+
+/** What a customer sees for a problem on OfficeVerse's side: no keys, no Vercel, no cron. */
+export function forCustomer(checks: Check[]): Check[] {
+  return checks.map((c) => {
+    if (!c.platform && !PLATFORM_KEYS.includes(c.key)) return c;
+    if (c.level === "ok" || c.level === "off") return { ...c, platform: true, fix: undefined };
+    return { ...c, platform: true, detail: c.level === "bad" ? "A problem on OfficeVerse's side. Our team has been told and is fixing it." : "Running a little behind. Our team is keeping an eye on it.", fix: undefined };
+  });
 }
 
 const mins = (iso: string | null | undefined, now: number) => (iso ? (now - Date.parse(iso)) / 60000 : Infinity);

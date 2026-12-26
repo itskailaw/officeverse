@@ -4,6 +4,7 @@ import { getMembership, listIntegrations } from "@/lib/integrations/store";
 import { shopeeConfig } from "@/lib/integrations/shopee/api";
 import { lazadaConfig } from "@/lib/integrations/lazada/api";
 import { telegramToken } from "@/lib/integrations/telegram";
+import { isOperatorWorkspace } from "@/lib/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export async function GET() {
       {
         setup,
         role: m.role,
+        operator: await isOperatorWorkspace(m.workspaceId).catch(() => false),
         integrations: rows.map((r) => ({
           id: r.id,
           provider: r.provider,

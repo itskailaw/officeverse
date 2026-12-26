@@ -509,7 +509,7 @@ export function SettingsDialog() {
             <div className="rounded-xl border border-slate-200 p-3">
               <div className="mb-2 text-xs font-semibold text-slate-700">System status</div>
               <StatusRow label="Database & auth (Supabase)" ok={health?.supabase} okText="Configured" offText="Not configured — data stored in this browser" />
-              <StatusRow label="AI engine (server-side)" ok={health?.ai} okText="Key configured" offText="Not configured — add AI_API_KEY" />
+              <StatusRow label="AI engine (server-side)" ok={health?.ai} okText="Key configured" offText={useLive.getState().status?.operator === false ? "Being set up by our team" : "Not configured — add AI_API_KEY"} />
               <StatusRow
                 label="Marketplace integrations"
                 ok={connected.length > 0}

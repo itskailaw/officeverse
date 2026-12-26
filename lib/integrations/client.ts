@@ -112,6 +112,8 @@ export interface IntegrationInfo {
 export interface IntegrationStatus {
   setup: { supabase: boolean; serviceRole: boolean; encryptionKey: boolean; shopeeApp: boolean; shopeeEnv: "live" | "sandbox" | null; lazadaApp?: boolean; telegramBot?: boolean; cronSecret?: boolean };
   role?: string;
+  /** an OfficeVerse admin: setup hints may name server keys; customers see "our team is setting this up" */
+  operator?: boolean;
   integrations: IntegrationInfo[];
 }
 
@@ -226,4 +228,11 @@ export function watchLiveData(intervalMs = 120_000): () => void {
     window.clearInterval(id);
     document.removeEventListener("visibilitychange", refresh);
   };
+}
+
+/** Show server-setup hints (keys, Vercel, SQL) only to OfficeVerse admins; customers see a plain line. */
+export const CUSTOMER_SETUP_HINT = "Our team is setting this up for you.";
+export function useSetupHint() {
+  const op = useLive((x) => x.status?.operator ?? true);
+  return (hint: string) => (op ? hint : CUSTOMER_SETUP_HINT);
 }

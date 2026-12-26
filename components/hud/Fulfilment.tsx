@@ -307,7 +307,7 @@ function PackingEmailBar({ paper }: { paper: Paper }) {
   };
   const last = status?.log[0];
   const lastText = last ? (last.status === "sent" ? `${last.count} sent ${timeAgo(last.at)}` : last.status === "empty" ? `checked ${timeAgo(last.at)}` : last.status === "failed" ? "last email failed" : "sending…") : null;
-  const warn = status && !status.configured ? "Email not set up (RESEND_API_KEY)" : last?.status === "failed" ? last.error?.slice(0, 80) ?? "Last email failed" : null;
+  const warn = status && !status.configured ? (useLive.getState().status?.operator === false ? "Email is being set up by our team" : "Email not set up (RESEND_API_KEY)") : last?.status === "failed" ? last.error?.slice(0, 80) ?? "Last email failed" : null;
   const [open, setOpen] = useOpenPref("ov:fulfil-email-open");
   return (
     <Bar
