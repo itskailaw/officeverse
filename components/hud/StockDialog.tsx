@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ProductCosts } from "./ProductCosts";
 import { useSlider } from "@/components/ui/motion";
 import { StockIn } from "./StockIn";
+import { RestockPanel } from "./RestockPanel";
 import { stockLevels, type CatalogRow, type OrderLite, type StockItem, type StockLevel } from "@/lib/data/stock";
 
 const CHIP: Record<StockLevel, string> = {
@@ -33,6 +34,7 @@ export function StockDialog() {
   const [q, setQ] = useState("");
   const [onlyTracked, setOnlyTracked] = useState(false);
   const [section, setSection] = useState<"levels" | "in" | "costs">("levels");
+  const [restock, setRestock] = useState(false);
   const tabSlider = useSlider<HTMLDivElement>(section);
   useEffect(() => {
     if (!open) return;
@@ -133,6 +135,11 @@ export function StockDialog() {
             {counts.out > 0 && <span className="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-800">{counts.out} out of stock</span>}
             {counts.low > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-800">{counts.low} running low</span>}
             <span className="text-slate-500">{stock.filter((s) => s.countedAt).length} counted</span>
+            {counts.low + counts.out > 0 && (
+              <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setRestock((x) => !x)}>
+                Restock order
+              </Button>
+            )}
             <label className="relative ml-2 min-w-[10rem] flex-1">
               <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search product, variation or SKU" className="h-8 w-full rounded-md border border-slate-200 bg-panel pl-7 pr-2 text-[11px] text-slate-800" />
@@ -145,6 +152,7 @@ export function StockDialog() {
             </Button>
           </div>
           <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+            {restock && <RestockPanel levels={[...levels.values()]} stock={stock} onClose={() => setRestock(false)} />}
             {err && <div className="m-4 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800">{err}</div>}
             {!data && !err && (
               <div className="flex items-center justify-center gap-2 p-10 text-xs text-slate-500">

@@ -13,7 +13,7 @@ export const ALLOWED_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-h
 const FALLBACK_CAPABLE = new Set(["claude-opus-5-5", "claude-sonnet-5-5"]);
 
 let client: Anthropic | null = null;
-function getClient() {
+export function getClient() {
   const apiKey = process.env.AI_API_KEY || process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new HttpError(503, "The AI engine isn't configured yet. Add AI_API_KEY in Vercel and redeploy.");
   if (!client) client = new Anthropic({ apiKey, maxRetries: 2, timeout: 180_000 });
@@ -27,7 +27,7 @@ export function resolveModel(requested: string): string {
 }
 
 /** Server-side refusal fallback (routes a declined request to a suitable model in the same call). */
-function fallbackParams(model: string) {
+export function fallbackParams(model: string) {
   return FALLBACK_CAPABLE.has(model) ? { betas: ["server-side-fallback-2026-07-01"] as Anthropic.Beta.AnthropicBeta[], fallbacks: "default" as const } : {};
 }
 
@@ -44,7 +44,7 @@ function textOf(r: Anthropic.Beta.BetaMessage) {
     .trim();
 }
 
-function toHttpError(e: unknown): never {
+export function toHttpError(e: unknown): never {
   if (e instanceof HttpError) throw e;
   if (e instanceof Anthropic.AuthenticationError) throw new HttpError(502, "The AI key was rejected. Check AI_API_KEY in Vercel (it should start with sk-ant-) and redeploy.");
   if (e instanceof Anthropic.PermissionDeniedError) throw new HttpError(502, "The AI account doesn't have access to this model. Check your Anthropic Console.");

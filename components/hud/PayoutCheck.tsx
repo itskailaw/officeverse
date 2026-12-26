@@ -7,6 +7,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useUI } from "@/lib/store/ui-store";
 import { useLive } from "@/lib/integrations/client";
 import { payoutCsv, payoutTotals, STATE_LABEL, type PayoutRow, type PayoutState } from "@/lib/data/payouts";
+import { cashFlow } from "@/lib/data/cashflow";
+import { useOffice } from "@/lib/store/office-store";
 import { cn } from "@/lib/utils";
 
 const DOT = { shopee: "#eb6834", lazada: "#2a78d6" } as const;
@@ -66,6 +68,8 @@ export function PayoutCheck() {
   const inPlat = useMemo(() => (data?.rows ?? []).filter((r) => plat === "all" || r.platform === plat), [data, plat]);
   const rows = useMemo(() => inPlat.filter((r) => state === "all" || r.state === state), [inPlat, state]);
   const t = useMemo(() => payoutTotals(inPlat), [inPlat]);
+  const inventory = useOffice((x) => x.settings.inventory);
+  const cf = useMemo(() => cashFlow(data?.rows ?? [], inventory), [data, inventory]);
 
   const download = () => {
     const blob = new Blob(["﻿" + payoutCsv(rows)], { type: "text/csv;charset=utf-8" });
@@ -113,6 +117,26 @@ export function PayoutCheck() {
                 </button>
               </div>
             </div>
+
+            {/* cash flow: still to come in vs still to pay */}
+            {data && (cf.incoming > 0 || cf.bills > 0 || cf.uninvoiced > 0) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-slate-100 bg-sky-50/40 px-5 py-2 text-xs">
+                <b className="text-slate-800">Cash flow</b>
+                <span className="text-slate-600">
+                  Coming in <b className="text-emerald-700">RM {RM(cf.incoming)}</b> <span className="text-slate-400">({cf.incomingOrders} orders not paid out)</span>
+                </span>
+                <span className="text-slate-600">
+                  To pay <b className="text-red-700">RM {RM(cf.bills + cf.uninvoiced)}</b>{" "}
+                  <span className="text-slate-400">
+                    ({cf.billCount} invoice{cf.billCount === 1 ? "" : "s"}
+                    {cf.deliveries ? ` + ${cf.deliveries} deliver${cf.deliveries === 1 ? "y" : "ies"} not invoiced` : ""})
+                  </span>
+                </span>
+                <span className="ml-auto font-semibold text-slate-800">
+                  Left: <span className={cf.net < 0 ? "text-red-700" : "text-emerald-700"}>RM {RM(cf.net)}</span>
+                </span>
+              </div>
+            )}
 
             {/* totals */}
             <div className="grid grid-cols-2 gap-2 border-b border-slate-100 px-5 py-3 sm:grid-cols-5">

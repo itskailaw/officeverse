@@ -1,5 +1,6 @@
 "use client";
 
+import { RivalPrices } from "./RivalPrices";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bot, Calculator, ChevronDown, Download, Loader2, RefreshCw, Search } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -378,6 +379,7 @@ export function PriceStudio() {
                               {r.sku ? ` · ${r.sku}` : ""}
                             </div>
                             {res && !res.ok && <div className="pl-3 text-[10.5px] text-red-700">Refused: {res.message}</div>}
+                            <RivalPrices id={k} product={r.name} variation={r.variation || undefined} ours={r.current} />
                           </td>
                           <td className="text-right tabular-nums text-slate-700">{r.units30}</td>
                           <td className="text-right tabular-nums text-slate-700">{r.cost == null ? <span className="text-amber-700" title={r.costMissing.length ? `No price for ${r.costMissing.join(", ")}` : "Set it in Stock → Product costs"}>?</span> : r.cost.toFixed(2)}</td>

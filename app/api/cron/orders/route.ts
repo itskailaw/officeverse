@@ -2,6 +2,7 @@ import { runCron } from "@/lib/integrations/cron-run";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { checkOrdersNow } from "@/lib/integrations/order-check";
 import { healthWatch } from "@/lib/integrations/health";
+import { weeklyPriceWatch } from "@/lib/integrations/pricewatch";
 import { stockWatch } from "@/lib/integrations/stock";
 import { ensurePackingEmail } from "@/lib/integrations/packing-email";
 
@@ -29,6 +30,8 @@ export async function GET(req: Request) {
         await ensurePackingEmail(ws).catch((e) => console.error("[packing]", e instanceof Error ? e.message : e));
         // Priya (Inventory) warns when stock runs low
         await stockWatch(ws).catch((e) => console.error("[stock]", e instanceof Error ? e.message : e));
+        // Monday: re-check the products on price watch and tell the owner who sells cheaper
+        await weeklyPriceWatch(ws).catch((e) => console.error("[pricewatch]", e instanceof Error ? e.message : e));
         results.push({ workspace: ws, ok: true, result });
       } catch (e) {
         results.push({
