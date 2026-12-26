@@ -288,6 +288,21 @@ function HomeTab({ n, onAsk, go }: { n: Numbers; onAsk: () => void; go: (t: Tab)
         )}
       </div>
 
+      {/* the one thing to do now */}
+      {needs[0] && needs[0].tone !== "sky" && (
+        <button
+          onClick={() => goTo(needs[0].go)}
+          className={cn("flex w-full items-center gap-3 rounded-2xl p-4 text-left text-white shadow-md active:opacity-90", needs[0].tone === "red" ? "bg-red-600" : "bg-amber-500")}
+        >
+          <span className="text-2xl">{needs[0].icon}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold uppercase tracking-wider text-white/80">{t("Do this now")}</span>
+            <span className="block text-[16px] font-bold leading-tight">{needs[0].title}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 text-white/80" />
+        </button>
+      )}
+
       {/* parcels */}
       <div className="grid grid-cols-2 gap-3">
         <BigTile label={t("To arrange")} value={n ? n.toProcess : null} onClick={() => set({ dialog: "fulfil", fulfilStage: "process" })} />
@@ -295,13 +310,15 @@ function HomeTab({ n, onAsk, go }: { n: Numbers; onAsk: () => void; go: (t: Tab)
       </div>
 
       {/* what needs you */}
-      <Section title={t("Needs you")} action={needs.length > 3 ? { label: t("See all"), onClick: () => go("inbox") } : undefined}>
+      {!(needs.length === 1 && needs[0].tone !== "sky") && (
+      <Section title={t("Needs you")} action={needs.length > 4 ? { label: t("See all"), onClick: () => go("inbox") } : undefined}>
         {needs.length ? (
-          needs.slice(0, 3).map((x) => <NeedRow key={x.id} icon={x.icon} title={x.title} sub={x.sub} tone={x.tone} onClick={() => goTo(x.go)} />)
+          needs.slice(needs[0]?.tone === "sky" ? 0 : 1, 4).map((x) => <NeedRow key={x.id} icon={x.icon} title={x.title} sub={x.sub} tone={x.tone} onClick={() => goTo(x.go)} />)
         ) : (
           <div className="px-4 py-5 text-center text-sm text-slate-500">✅ {t("All clear — nothing waiting for you.")}</div>
         )}
       </Section>
+      )}
 
       {/* ask */}
       <button onClick={onAsk} className="flex w-full items-center gap-3 rounded-2xl bg-panel p-4 text-left shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
@@ -310,7 +327,7 @@ function HomeTab({ n, onAsk, go }: { n: Numbers; onAsk: () => void; go: (t: Tab)
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold text-slate-900">{t("Ask OfficeVerse")}</span>
-          <span className="block truncate text-[12px] text-slate-500">{t("“How many parcels to ship?” · “Ask Mia for a Raya idea”")}</span>
+          <span className="block truncate text-[12px] text-slate-500">{t("“How many parcels to ship?”")}</span>
         </span>
         <ChevronRight className="h-5 w-5 text-slate-300" />
       </button>
@@ -343,17 +360,17 @@ function OrdersTab({ n }: { n: Numbers }) {
       </div>
       {!owner && <p className="text-center text-[12px] text-slate-500">{t("Only the workspace owner can arrange shipments and print labels.")}</p>}
       <Section title={t("Packing")}>
-        <Row icon={<Package />} tone="bg-sky-500" title={t("Arrange drop-off")} sub={t("Confirm new orders with the courier")} onClick={() => set({ dialog: "fulfil", fulfilStage: "process" })} />
-        <Row icon={<Printer />} tone="bg-indigo-500" title={t("Print airway bills")} sub={t("Labels for parcels to ship, plus the packing list")} onClick={() => set({ dialog: "fulfil", fulfilStage: "ship" })} />
+        <Row icon={<Package />} tone="bg-sky-500" title={t("Arrange drop-off")} sub={t("Confirm with the courier")} onClick={() => set({ dialog: "fulfil", fulfilStage: "process" })} />
+        <Row icon={<Printer />} tone="bg-indigo-500" title={t("Print airway bills")} sub={t("Labels and packing list")} onClick={() => set({ dialog: "fulfil", fulfilStage: "ship" })} />
       </Section>
       <Section title={t("Records")}>
-        <Row icon={<ClipboardList />} tone="bg-emerald-500" title={t("Order history")} sub={t("Past orders and product totals")} onClick={() => set({ dialog: "purchases" })} />
-        <Row icon={<Receipt />} tone="bg-teal-600" title={t("Payout check")} sub={t("Sales, fees and payout per order")} onClick={() => set({ dialog: "payouts" })} />
-        <Row icon={<Tag />} tone="bg-amber-500" title={t("Prices & margin")} sub={t("Profit per variation")} onClick={() => set({ dialog: "prices" })} />
+        <Row icon={<ClipboardList />} tone="bg-emerald-500" title={t("Order history")} sub={t("Past orders")} onClick={() => set({ dialog: "purchases" })} />
+        <Row icon={<Receipt />} tone="bg-teal-600" title={t("Payout check")} sub={t("Fees and payouts")} onClick={() => set({ dialog: "payouts" })} />
+        <Row icon={<Tag />} tone="bg-amber-500" title={t("Prices & margin")} sub={t("Profit per item")} onClick={() => set({ dialog: "prices" })} />
       </Section>
       <Section title={t("Stock")}>
         <Row icon={<Boxes />} tone="bg-cyan-600" title={t("Stock levels")} sub={t("Counts and days left")} onClick={() => goTo("stock")} />
-        <Row icon={<PackagePlus />} tone="bg-sky-700" title={t("Stock in")} sub={t("Record a delivery or supplier invoice")} onClick={() => goTo("stockin")} />
+        <Row icon={<PackagePlus />} tone="bg-sky-700" title={t("Stock in")} sub={t("Deliveries and invoices")} onClick={() => goTo("stockin")} />
       </Section>
     </>
   );
@@ -485,9 +502,9 @@ function MoreTab({ onOpen3D, account }: { onOpen3D: () => void; account?: Accoun
   return (
     <>
       <Section title={t("Business")}>
-        <Row icon={<LayoutDashboard />} tone="bg-indigo-500" title={t("Dashboard")} sub={t("Sales, ads, profit and trends")} onClick={() => set({ dialog: "dashboard", dashboardTab: "overview" })} />
-        <Row icon={<Rocket />} tone="bg-emerald-600" title={t("New product launch")} sub={t("Photo in: listing, posters, video, price")} onClick={openLaunch} />
-        <Row icon={<Megaphone />} tone="bg-pink-500" title={t("Marketing Studio")} sub={t("Listings, buyer replies, campaigns")} onClick={() => openMarketing("listing")} />
+        <Row icon={<LayoutDashboard />} tone="bg-indigo-500" title={t("Dashboard")} sub={t("Sales, ads, profit")} onClick={() => set({ dialog: "dashboard", dashboardTab: "overview" })} />
+        <Row icon={<Rocket />} tone="bg-emerald-600" title={t("New product launch")} sub={t("Photo in, listing out")} onClick={openLaunch} />
+        <Row icon={<Megaphone />} tone="bg-pink-500" title={t("Marketing Studio")} sub={t("Listings, replies, campaigns")} onClick={() => openMarketing("listing")} />
         {(biz.projectsOn || biz.servicesOn) && (
           <Row icon={<Briefcase />} tone="bg-amber-600" title={[biz.projectsOn && biz.projects, biz.servicesOn && biz.services].filter(Boolean).join(" & ")} sub={t("Projects, quotations and jobs")} onClick={() => openTracker(biz.projectsOn ? "projects" : "jobs")} />
         )}
@@ -498,9 +515,9 @@ function MoreTab({ onOpen3D, account }: { onOpen3D: () => void; account?: Accoun
         <Row icon={<CalendarPlus />} tone="bg-slate-600" title={t("Call a meeting")} onClick={() => set({ dialog: "meeting-call" })} />
       </Section>
       <Section title={t("App")}>
-        <Row icon={<Settings />} tone="bg-slate-500" title={t("Settings")} sub={t("Integrations, Siri, notifications, language")} onClick={() => set({ dialog: "settings" })} />
-        <Row icon={<Mic />} tone="bg-sky-600" title={t("Set up Siri")} sub={t("“Hey Siri, OfficeVerse” — even with the app closed")} onClick={() => set({ dialog: "settings", settingsTab: "integrations" })} />
-        <Row icon={<Box />} tone="bg-emerald-600" title={t("Open the full 3D office")} sub={t("Best on iPad or computer")} onClick={onOpen3D} />
+        <Row icon={<Settings />} tone="bg-slate-500" title={t("Settings")} sub={t("Shops, alerts, language")} onClick={() => set({ dialog: "settings" })} />
+        <Row icon={<Mic />} tone="bg-sky-600" title={t("Set up Siri")} sub={t("“Hey Siri, OfficeVerse”")} onClick={() => set({ dialog: "settings", settingsTab: "integrations" })} />
+        <Row icon={<Box />} tone="bg-emerald-600" title={t("Open the full 3D office")} sub={t("Best on a computer")} onClick={onOpen3D} />
       </Section>
       <button onClick={() => void leave()} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-panel py-3.5 text-[15px] font-semibold text-red-600 shadow-sm ring-1 ring-slate-200 active:bg-red-50">
         <Power className="h-[18px] w-[18px]" /> {account ? t("Sign out & exit") : t("Exit")}

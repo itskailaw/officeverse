@@ -1,7 +1,7 @@
 "use client";
 
 import { useOfficeFx } from "@/lib/motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, ClipboardCheck, Loader2, Mail, PackageCheck, Printer, RefreshCw, Send, Settings2, XCircle } from "lucide-react";
 import { useUI } from "@/lib/store/ui-store";
 import { askConfirm } from "@/lib/confirm";
@@ -140,6 +140,60 @@ function writeJSON(k: string, v: unknown) {
   } catch {}
 }
 
+/** Swipe a parcel right to mark it packed (left to undo); a tap still works. */
+function SwipeToPack({ done, onPack, children }: { done: boolean; onPack: () => void; children: React.ReactNode }) {
+  const [dx, setDx] = useState(0);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const moved = useRef(false);
+  const end = () => {
+    const go = done ? dx < -70 : dx > 70;
+    if (go) {
+      onPack();
+      try {
+        navigator.vibrate?.(15);
+      } catch {}
+    }
+    start.current = null;
+    setDx(0);
+  };
+  return (
+    <div className="relative overflow-hidden rounded-xl">
+      <div className={cn("absolute inset-0 flex items-center px-4 text-xs font-bold text-white", done ? "justify-end bg-slate-400" : "bg-emerald-500")}>{done ? "Undo" : "✓ Packed"}</div>
+      <div
+        style={{ transform: `translateX(${dx}px)`, transition: dx === 0 ? "transform .2s" : "none", touchAction: "pan-y" }}
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse") return;
+          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+          moved.current = false;
+        }}
+        onPointerMove={(e) => {
+          const s0 = start.current;
+          if (!s0 || s0.id !== e.pointerId) return;
+          const x = e.clientX - s0.x;
+          if (!moved.current && Math.abs(e.clientY - s0.y) > Math.abs(x)) return (start.current = null);
+          if (Math.abs(x) > 8) moved.current = true;
+          setDx(done ? Math.min(0, Math.max(-120, x)) : Math.max(0, Math.min(120, x)));
+        }}
+        onPointerUp={end}
+        onPointerCancel={() => {
+          start.current = null;
+          setDx(0);
+        }}
+        onClickCapture={(e) => {
+          // a swipe isn't a tap
+          if (moved.current) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved.current = false;
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** Tick-off list that follows the printed airway bills top to bottom. */
 function PackingList({ packing, onBack, onPrintMissing, busy }: { packing: Packing; onBack: () => void; onPrintMissing?: () => void; busy?: boolean }) {
   const stock = useOffice((s) => s.settings.stock);
@@ -164,11 +218,11 @@ function PackingList({ packing, onBack, onPrintMissing, busy }: { packing: Packi
           <ArrowLeft /> Orders
         </Button>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-slate-900">Packing list — same order as your airway bills</div>
+          <div className="text-sm font-semibold text-slate-900">Packing list</div>
           <div className="text-[11px] text-slate-500">
             {packing.rows.length ? (
               <>
-                Label #1 is the first page of the PDF. Click a parcel once it&apos;s packed. Printed{" "}
+                Same order as your labels. Swipe right or tap when packed · printed{" "}
                 {new Date(packing.at).toLocaleString("en-MY", { timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
               </>
             ) : (
@@ -191,10 +245,11 @@ function PackingList({ packing, onBack, onPrintMissing, busy }: { packing: Packi
           return (
             <div key={k(r)}>
               {firstOfSecond && <div className="mb-2 mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Second tab — {NAME[r.platform]} labels</div>}
+              <SwipeToPack done={isDone} onPack={() => toggle(r)}>
               <button
                 onClick={() => toggle(r)}
                 className={cn(
-                  "flex w-full gap-3 rounded-xl border p-3 text-left text-xs transition",
+                  "relative flex w-full gap-3 rounded-xl border bg-panel p-3 text-left text-xs transition",
                   isDone ? "border-emerald-200 bg-emerald-50/60 opacity-70" : i === next ? "border-sky-400 bg-sky-50 ring-2 ring-sky-200" : "border-slate-200 hover:bg-slate-50",
                 )}
               >
@@ -223,6 +278,7 @@ function PackingList({ packing, onBack, onPrintMissing, busy }: { packing: Packi
                   </ul>
                 </div>
               </button>
+              </SwipeToPack>
             </div>
           );
         })}
