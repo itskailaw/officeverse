@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Download, Loader2, RefreshCw, Search } from "lucide-react";
+import { Bot, Calculator, ChevronDown, Download, Loader2, RefreshCw, Search } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useUI } from "@/lib/store/ui-store";
@@ -215,7 +215,7 @@ export function PriceStudio() {
     <Dialog open={open} onOpenChange={(o) => set({ dialog: o ? "prices" : null })}>
       <DialogContent
         title="Prices & margin"
-        description="Your profit on every variation after marketplace fees, product cost and ads — and the price you need to hit your target margin. Changes go to Shopee / Lazada only after you confirm."
+        description="Profit per item after fees, costs and ads."
         className="h-[90vh] max-w-6xl"
         onBack={() => set({ dialog: "dashboard" })}
         backLabel="Dashboard"
@@ -228,7 +228,7 @@ export function PriceStudio() {
             {/* settings */}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-100 px-5 py-2.5 text-xs">
               <label className="flex items-center gap-1.5 font-semibold text-slate-700">
-                Target margin
+                Target
                 <input
                   type="number"
                   min={1}
@@ -239,34 +239,33 @@ export function PriceStudio() {
                 />
                 %
               </label>
-              <label className="flex items-center gap-1.5 text-slate-600" title="Spread this month's ad spend over the units sold this month">
+              <label className="flex items-center gap-1.5 text-slate-600" title={`Spread this month's ad spend over the units sold${data ? ` (RM ${(data.unitsMonth > 0 ? data.adsMonth / data.unitsMonth : 0).toFixed(2)} per unit)` : ""}`}>
                 <input type="checkbox" checked={includeAds} onChange={(e) => setP({ includeAds: e.target.checked })} />
-                Count ads ({data ? `RM ${(data.unitsMonth > 0 ? data.adsMonth / data.unitsMonth : 0).toFixed(2)} per unit` : "…"})
+                Count ads
               </label>
               <label className="flex items-center gap-1.5 text-slate-600">
-                Round to
-                <select value={rounding} onChange={(e) => setP({ rounding: e.target.value as Rounding })} className="h-8 rounded-md border border-slate-200 bg-panel px-1.5 text-xs text-slate-800">
+                <select aria-label="Round prices to" title="Round prices to" value={rounding} onChange={(e) => setP({ rounding: e.target.value as Rounding })} className="h-8 rounded-md border border-slate-200 bg-panel px-1.5 text-xs text-slate-800">
                   <option value="90">RM xx.90</option>
                   <option value="99">RM xx.99</option>
                   <option value="whole">Whole ringgit</option>
                   <option value="none">Exact</option>
                 </select>
               </label>
-              <span className="text-slate-500">
-                Fees (real, last 45 days):{" "}
+              <span className="text-slate-500" title="Real fees, last 45 days">
+                Fees{" "}
                 {(["shopee", "lazada"] as const).map((p) => (
                   <span key={p} className="mr-2 inline-flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: DOT[p] }} />
-                    {(rate(p) * 100).toFixed(1)}%{data && data.fee[p].rate == null ? " (estimate)" : ""}
+                    {(rate(p) * 100).toFixed(1)}%{data && data.fee[p].rate == null ? " est." : ""}
                   </span>
                 ))}
               </span>
-              <div className="ml-auto flex gap-1.5">
-                <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}>
-                  {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />} Reload
+              <div className="flex gap-1.5 sm:ml-auto">
+                <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading} aria-label="Reload" title="Reload">
+                  {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />} <span className="hidden sm:inline">Reload</span>
                 </Button>
-                <Button size="sm" variant="ghost" onClick={csv} disabled={!calc.length}>
-                  <Download /> CSV
+                <Button size="sm" variant="ghost" onClick={csv} disabled={!calc.length} aria-label="Download CSV" title="Download CSV">
+                  <Download /> <span className="hidden sm:inline">CSV</span>
                 </Button>
                 <Button size="sm" variant="outline" onClick={askDaniel} disabled={!calc.length}>
                   <Bot /> Ask Daniel
@@ -276,13 +275,13 @@ export function PriceStudio() {
 
             {/* summary */}
             <div className="grid grid-cols-2 gap-2 border-b border-slate-100 px-5 py-3 sm:grid-cols-4">
-              <Stat label="Margin now (best sellers weighted)" value={pct(sum.margin)} tone={sum.margin != null && sum.margin < target ? "bad" : "good"} sub={`target ${Math.round(target * 100)}%`} />
-              <Stat label="Below target" value={String(sum.below)} sub={`of ${sum.costed} with a cost${sum.unc ? ` · ${sum.unc} without cost` : ""}${sum.promos ? ` · ${sum.promos} on discount` : ""}`} tone={sum.below ? "bad" : "good"} />
-              <Stat label="Profit / month now" value={<CountUp value={sum.prof} format={RM} />} sub="at last 30 days' sales" />
+              <Stat label="Margin now" value={pct(sum.margin)} tone={sum.margin != null && sum.margin < target ? "bad" : "good"} sub={`target ${Math.round(target * 100)}%`} />
+              <Stat label="Below target" value={String(sum.below)} sub={`of ${sum.costed} costed${sum.unc ? ` · ${sum.unc} no cost` : ""}${sum.promos ? ` · ${sum.promos} on sale` : ""}`} tone={sum.below ? "bad" : "good"} />
+              <Stat label="Profit / month" value={<CountUp value={sum.prof} format={RM} />} sub="last 30 days" />
               <Stat
-                label="With your new prices"
+                label="With new prices"
                 value={<CountUp value={sum.profNew} format={RM} />}
-                sub={changes.length ? `${sum.profNew - sum.prof >= 0 ? "+" : ""}${RM(sum.profNew - sum.prof)} a month if sales hold` : "set new prices below"}
+                sub={changes.length ? `${sum.profNew - sum.prof >= 0 ? "+" : ""}${RM(sum.profNew - sum.prof)} / month` : "set prices below"}
                 tone={sum.profNew > sum.prof ? "good" : undefined}
               />
             </div>
@@ -514,45 +513,64 @@ function QuickCalc({ defaultFee, rounding }: { defaultFee: number; rounding: Rou
   const feeV = fee ?? String(defaultFee);
   const r = priceForNewMargin(Number(price), Number(margin) / 100, Number(target) / 100, Number(feeV) / 100);
   const nice = r ? roundPrice(r.price, rounding === "none" ? "none" : rounding) : null;
+  const [open, setOpenS] = useState(() => {
+    try {
+      return localStorage.getItem("ov:quickcalc-open") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    setOpenS(!open);
+    try {
+      localStorage.setItem("ov:quickcalc-open", open ? "0" : "1");
+    } catch {}
+  };
   const field = (label: string, v: string, set: (x: string) => void, suffix: string, prefix?: string) => (
-    <label className="flex flex-col gap-0.5 text-[10.5px] font-semibold text-slate-500">
+    <label className="flex flex-col gap-0.5 text-[11px] font-semibold text-slate-500">
       {label}
       <span className="flex items-center gap-1 text-sm text-slate-900">
         {prefix && <span className="text-xs text-slate-400">{prefix}</span>}
-        <input value={v} onChange={(e) => set(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" className="h-9 w-20 rounded-lg border border-slate-200 bg-panel px-2 text-right text-sm font-semibold tabular-nums text-slate-900" aria-label={label} />
-        <span className="text-xs text-slate-400">{suffix}</span>
+        <input value={v} onChange={(e) => set(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-panel px-2 text-right text-sm font-semibold tabular-nums text-slate-900 sm:w-20" aria-label={label} />
+        {suffix && <span className="text-xs text-slate-400">{suffix}</span>}
       </span>
     </label>
   );
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-slate-100 bg-sky-50/60 px-5 py-3 dark:bg-sky-950/20">
-      <div className="w-full text-xs font-semibold text-slate-800">🧮 Quick calculator — how much to add to reach a margin</div>
-      {field("Selling price now", price, setPrice, "", "RM")}
-      {field("Margin now", margin, setMargin, "%")}
-      {field("Margin you want", target, setTarget, "%")}
-      {field("Marketplace fees", feeV, (x) => setFee(x), "% of price")}
-      <div className="ml-auto min-w-[15rem] rounded-xl bg-panel px-4 py-2 ring-1 ring-slate-200">
-        {r ? (
-          <>
-            <div className="text-[11px] text-slate-500">Add to the price</div>
-            <div className="text-2xl font-extrabold tabular-nums text-emerald-700">+RM {r.add.toFixed(2)}</div>
-            <div className="text-[11.5px] text-slate-600">
-              New price <b className="text-slate-900">RM {r.price.toFixed(2)}</b>
-              {nice != null && nice !== r.price && (
-                <>
-                  {" "}· round to <b className="text-slate-900">RM {nice.toFixed(2)}</b>
-                </>
-              )}
-            </div>
-          </>
-        ) : (
-          <div className="py-2 text-xs text-amber-700">That margin can't be reached — lower the target or the fees.</div>
-        )}
-      </div>
-      {r && (
-        <p className="w-full text-[11px] text-slate-500">
-          Your costs (product, packing, ads) are RM {r.fixed.toFixed(2)} and stay the same; the marketplace takes {feeV}% of whatever price you set, so you need to add a bit more than the margin difference. Put the fees to 0 if your margin already ignores them.
-        </p>
+    <div className="border-b border-slate-100 bg-sky-50/60 dark:bg-sky-950/20">
+      <button onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-2 px-5 py-2.5 text-left text-[13px] font-semibold text-slate-800">
+        <Calculator className="h-4 w-4 text-sky-600" />
+        Quick calculator
+        <span className="font-normal text-slate-500">· price for a margin</span>
+        <ChevronDown className={cn("ml-auto h-4 w-4 text-slate-400 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-3 px-5 pb-3">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-4">
+            {field("Price now", price, setPrice, "", "RM")}
+            {field("Fees", feeV, (x) => setFee(x), "%")}
+            {field("Margin now", margin, setMargin, "%")}
+            {field("Margin wanted", target, setTarget, "%")}
+          </div>
+          <div className="rounded-xl bg-panel px-4 py-2.5 ring-1 ring-slate-200">
+            {r ? (
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-2xl font-extrabold tabular-nums text-emerald-700">+RM {r.add.toFixed(2)}</span>
+                <span className="text-[12px] text-slate-600">
+                  → RM {r.price.toFixed(2)}
+                  {nice != null && nice !== r.price && (
+                    <>
+                      {" "}· round to <b className="text-slate-900">RM {nice.toFixed(2)}</b>
+                    </>
+                  )}
+                </span>
+              </div>
+            ) : (
+              <div className="py-1 text-xs text-amber-700">Can&apos;t reach that margin. Lower the target or the fees.</div>
+            )}
+          </div>
+          {r && <p className="text-[11px] text-slate-500">Costs RM {r.fixed.toFixed(2)} stay the same; fees grow with the price.</p>}
+        </div>
       )}
     </div>
   );
