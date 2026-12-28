@@ -10,7 +10,7 @@ import { useUI } from "@/lib/store/ui-store";
 import { askConfirm } from "@/lib/confirm";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/utils";
-import { wakeWordSupported } from "./WakeWord";
+import { enableWakeWord, wakeWordSupported } from "./WakeWord";
 
 interface KeyInfo {
   id: string;
@@ -97,7 +97,7 @@ export function VoiceCard({ owner }: { owner: boolean }) {
             className="mt-0.5 h-4 w-4 accent-sky-600"
             checked={wake}
             disabled={!supported}
-            onChange={(e) => useOffice.getState().updateSettings({ wakeWord: e.target.checked })}
+            onChange={(e) => void enableWakeWord(e.target.checked)}
           />
           <span className="text-xs text-slate-700">
             <b>“Hey Office”</b> — while OfficeVerse is open, say <i>“Hey Office, open the dashboard”</i>, <i>“Hey Office, how much did we sell today?”</i>, <i>“Hey Office, call Farid”</i>

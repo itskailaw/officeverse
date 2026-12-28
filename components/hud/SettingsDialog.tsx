@@ -1,5 +1,7 @@
 "use client";
 
+import { enableWakeWord } from "./WakeWord";
+
 import { openPlans } from "./BillingGate";
 import { useLive } from "@/lib/integrations/client";
 import { useEffect, useState } from "react";
@@ -333,7 +335,7 @@ export function SettingsDialog() {
               label="“Hey Office” voice commands"
               hint="While the office is open, say “Hey Office, …” to open screens, ask for today's numbers or talk to staff. Siri setup: Integrations tab."
               checked={!!st.wakeWord}
-              onChange={(v) => s.updateSettings({ wakeWord: v })}
+              onChange={(v) => void enableWakeWord(v)}
             />
             <Toggle
               label="Seasonal interface"

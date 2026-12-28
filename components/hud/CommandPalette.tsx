@@ -1,5 +1,7 @@
 "use client";
 
+import { enableWakeWord } from "./WakeWord";
+
 import { runBriefingShow } from "./BriefingShow";
 import { openReplay } from "@/components/office/Replay";
 import { STYLES, STYLE_IDS, applyStyle } from "@/lib/office/styles";
@@ -91,7 +93,7 @@ export function CommandPalette() {
       { id: "share", label: "Share card 🖼️", hint: "A picture of the office with today's numbers, ready to send", keywords: "share card picture image whatsapp instagram post", run: () => ui().set({ snapCard: true, snap: ui().snap + 1 }) },
       { id: "holo", label: "Hologram mode 🔮", hint: "Live charts float above each room (H)", keywords: "hologram holo charts overlay numbers 3d", run: () => ui().set({ holo: !ui().holo }) },
       ...STYLE_IDS.map((sid) => ({ id: `style-${sid}`, label: `Office style: ${STYLES[sid].label} ${STYLES[sid].emoji}`, hint: STYLES[sid].blurb, keywords: "style theme look decor design modern tropical industrial night city neon", run: () => office().updateSettings(applyStyle(sid)) })),
-      { id: "wake", label: office().settings.wakeWord ? "Turn off “Hey Office”" : "Turn on “Hey Office” 🎙️", hint: "Voice commands while the office is open", keywords: "voice siri hey office wake word microphone mic speak talk", run: () => office().updateSettings({ wakeWord: !office().settings.wakeWord }) },
+      { id: "wake", label: office().settings.wakeWord ? "Turn off “Hey Office”" : "Turn on “Hey Office” 🎙️", hint: "Voice commands while the office is open", keywords: "voice siri hey office wake word microphone mic speak talk", run: () => void enableWakeWord(!office().settings.wakeWord) },
       { id: "siri", label: "Set up Siri", hint: "Ask OfficeVerse from your iPhone, even with the app closed", keywords: "siri voice shortcut iphone apple homepod carplay", run: () => ui().set({ dialog: "settings", settingsTab: "integrations" }) },
       { id: "dance", label: "Dance break 💃", hint: "Everyone dances for a few seconds", keywords: "dance party fun celebrate", run: () => startDance() },
       { id: "lite", label: "Switch to Lite view", hint: "Quick, no-3D layout (good on phone)", keywords: "lite mobile phone simple fast light", run: () => window.dispatchEvent(new CustomEvent("ov:lite", { detail: true })) },

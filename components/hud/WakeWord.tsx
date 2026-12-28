@@ -18,6 +18,31 @@ const ARMED_MS = 7000;
 
 export const wakeWordSupported = () => !!ctor();
 
+const BLOCKED = "The microphone is blocked for this site. Click the 🔒 icon left of the web address → Microphone → Allow, then reload.";
+
+async function micState(): Promise<PermissionState | "unknown"> {
+  try {
+    return (await navigator.permissions.query({ name: "microphone" as PermissionName })).state;
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Switch "Hey Office" on from a click: asks for the microphone first, so the browser shows its prompt. */
+export async function enableWakeWord(on = true) {
+  const office = useOffice.getState();
+  if (!on) return office.updateSettings({ wakeWord: false });
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+    office.updateSettings({ wakeWord: true });
+    useUI.getState().toast("success", "“Hey Office” is listening");
+  } catch (e) {
+    const name = (e as { name?: string })?.name;
+    useUI.getState().toast("error", name === "NotFoundError" ? "No microphone found on this device." : BLOCKED);
+  }
+}
+
 export function WakeWord() {
   const on = useOffice((s) => !!s.settings.wakeWord);
   const lang = useOffice((s) => s.settings.language);
@@ -102,8 +127,22 @@ export function WakeWord() {
       r.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
           stopped = true;
-          useOffice.getState().updateSettings({ wakeWord: false });
-          useUI.getState().toast("error", "\"Hey Office\" needs the microphone — allow it for OfficeVerse in your browser, then switch it on again.");
+          void micState().then((st) => {
+            if (st === "denied") {
+              // really blocked: switch it off and say how to allow it
+              useOffice.getState().updateSettings({ wakeWord: false });
+              useUI.getState().toast("error", BLOCKED);
+              return;
+            }
+            // the browser only lets the mic start after a click on the page: wait quietly for one
+            const again = () => {
+              window.removeEventListener("pointerdown", again);
+              if (!live.current) return;
+              stopped = false;
+              start();
+            };
+            window.addEventListener("pointerdown", again, { once: true });
+          });
         }
       };
       // browsers stop listening every so often: start again (gently, if it keeps failing)
