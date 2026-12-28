@@ -79,6 +79,24 @@ export async function ensureWorkspace(sb: SupabaseClient): Promise<string> {
 /** The office this browser is signed in to (set by ensureWorkspace). */
 export let currentWorkspace: { id: string; role: string } | null = null;
 
+const LAST_WS = "ov:last-workspace";
+/** True when this browser last showed a different office; remembers this one. */
+function switchedOffice(ws: string): boolean {
+  try {
+    const last = localStorage.getItem(LAST_WS);
+    localStorage.setItem(LAST_WS, ws);
+    return !!last && last !== ws;
+  } catch {
+    return false;
+  }
+}
+/** Per-office things kept in this browser (last launch, packed ticks…). Display preferences stay. */
+function clearOfficeCaches() {
+  try {
+    for (const k of ["ov:launch-last", "ov:packed-v1"]) localStorage.removeItem(k);
+  } catch {}
+}
+
 export async function startSync(sb: SupabaseClient, workspaceId: string) {
   const store = useOffice;
 
@@ -98,8 +116,13 @@ export async function startSync(sb: SupabaseClient, workspaceId: string) {
   const { data: layout } = await sb.from("office_layouts").select("*").eq("workspace_id", workspaceId).maybeSingle();
 
   const fresh = !(loaded.companies && loaded.companies.length);
+  // this browser may hold another account's office (e.g. you signed up a second account here)
+  const otherOffice = switchedOffice(workspaceId);
   if (fresh) {
-    // first sign-in: push the current (seeded/local) office up
+    // a brand-new account starts from the clean starter office, so the setup wizard runs.
+    // Never upload whatever office this browser was showing before: it belongs to someone else.
+    store.getState().resetAll();
+    clearOfficeCaches();
     const s = store.getState();
     for (const [coll, table] of Object.entries(COLLECTIONS) as [Coll, string][]) {
       const rows = (s[coll] as unknown as Record<string, unknown>[]).map((r) => toRow(r, workspaceId));
@@ -112,6 +135,11 @@ export async function startSync(sb: SupabaseClient, workspaceId: string) {
     const { error: layoutError } = await sb.from("office_layouts").upsert({ workspace_id: workspaceId, furniture: s.furniture, settings: s.settings });
     if (layoutError) throw new Error(`Couldn't save the office layout: ${layoutError.message}`);
   } else {
+    if (otherOffice) {
+      // don't carry the previous account's settings, stock or caches into this one
+      store.getState().resetAll();
+      clearOfficeCaches();
+    }
     store.getState().hydrate({
       ...loaded,
       // cloud furniture saved for an older floor plan is replaced by the current default
