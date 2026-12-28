@@ -18,6 +18,9 @@ export default function LoginPage() {
   // arriving from an invite link: say which office, and start on "create account" for new people
   const [joining, setJoining] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  // sign-up finished: show a "check your email" screen instead of the form
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const signup = mode === "signup";
   useEffect(() => {
     // opened straight from a confirmation email (Supabase sent it here): let the confirm page handle it
     if (isAuthLink(window.location.search, window.location.hash)) return window.location.replace(`/auth/confirm${window.location.search}${window.location.hash}`);
@@ -50,7 +53,7 @@ export default function LoginPage() {
     const res = mode === "signin" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/confirm` } });
     setBusy(false);
     if (res.error) return setMsg({ kind: "error", text: res.error.message });
-    if (mode === "signup" && !res.data.session) return setMsg({ kind: "info", text: "Almost there: we sent a confirmation link to your email. Open it on this device to go straight to your office (check Spam if it isn't there in a minute)." });
+    if (mode === "signup" && !res.data.session) return setSentTo(email.trim());
     // a fresh sign-in always gets the "today at a glance" pop-up
     try {
       sessionStorage.removeItem("ov:welcome-seen");
@@ -70,14 +73,31 @@ export default function LoginPage() {
         <div className="mt-1 text-sm text-[#cbd5e1]">Your business. Your people. Your universe.</div>
       </div>
       <div className="ov-rise relative w-full max-w-sm rounded-3xl border border-white/40 bg-white/75 p-6 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.7)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0f172a]/75">
-        <div className="mb-5 flex items-center gap-3">
+        <div className="mb-4 flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-192.png?v=2" alt="OfficeVerse" width={40} height={40} className="h-10 w-10" />
-          <div>
-            <div className="text-lg font-semibold text-slate-900">OfficeVerse</div>
-            <div className="text-xs text-slate-500">Your Business. Your People. Your Universe.</div>
-          </div>
+          <img src="/icon-192.png?v=2" alt="OfficeVerse" width={32} height={32} className="h-8 w-8" />
+          <div className="text-base font-semibold text-slate-900">OfficeVerse</div>
         </div>
+        {supabaseConfigured && !sentTo && mode !== "forgot" && (
+          <div className="mb-4 grid grid-cols-2 rounded-xl bg-slate-900/5 p-1 text-sm font-semibold dark:bg-white/5">
+            {(["signin", "signup"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => (setMode(m), setMsg(null))}
+                className={`rounded-lg py-1.5 transition ${mode === m ? "bg-panel text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+              >
+                {m === "signin" ? "Sign in" : "Create account"}
+              </button>
+            ))}
+          </div>
+        )}
+        {supabaseConfigured && !sentTo && (
+          <div className="mb-4">
+            <div className="text-xl font-bold text-slate-900">{signup ? "Start your office" : mode === "forgot" ? "Reset password" : "Welcome back"}</div>
+            <div className="mt-0.5 text-xs text-slate-500">{signup ? "14 days free · no card needed" : mode === "forgot" ? "We'll email you a link" : "Sign in to your office"}</div>
+          </div>
+        )}
         {confirmed && !joining && (
           <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">✅ Email confirmed. Sign in to open your office.</div>
         )}
@@ -86,7 +106,19 @@ export default function LoginPage() {
             You&apos;re joining <b>{joining}</b>. Use the email the invite was sent to.
           </div>
         )}
-        {supabaseConfigured ? (
+        {sentTo ? (
+          <div className="text-center">
+            <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-3xl">✉️</div>
+            <div className="text-xl font-bold text-slate-900">Check your email</div>
+            <p className="mt-1 text-sm text-slate-600">
+              We sent a link to <b className="break-all">{sentTo}</b>. Open it on this device to start.
+            </p>
+            <p className="mt-2 text-xs text-slate-500">Not there in a minute? Check Spam.</p>
+            <button type="button" className="mt-4 text-xs text-slate-500 hover:underline" onClick={() => (setSentTo(null), setMode("signin"))}>
+              Back to sign in
+            </button>
+          </div>
+        ) : supabaseConfigured ? (
           <form onSubmit={submit} className="space-y-3">
             <div>
               <Label htmlFor="email">Email</Label>
@@ -96,6 +128,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-baseline justify-between">
                 <Label htmlFor="pw">Password</Label>
+                {signup && <span className="text-[11px] text-slate-400">8+ characters</span>}
                 {mode === "signin" && (
                   <button type="button" className="text-[11px] text-slate-500 hover:underline" onClick={() => (setMode("forgot"), setMsg(null))}>
                     Forgot password?
@@ -115,12 +148,27 @@ export default function LoginPage() {
             )}
             {mode === "forgot" && <p className="text-xs text-slate-600">Enter your email and we&apos;ll send you a link to choose a new password.</p>}
             {msg && <p className={`text-xs ${msg.kind === "error" ? "text-red-600" : "text-sky-700"}`}>{msg.text}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "forgot" ? "Send reset link" : "Create account"}
+            <Button type="submit" className={`w-full ${signup ? "bg-emerald-600 hover:bg-emerald-700" : ""}`} disabled={busy}>
+              {busy ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "forgot" ? "Send reset link" : "Create my office"}
             </Button>
-            <button type="button" className="w-full text-center text-xs text-slate-500 hover:underline" onClick={() => (setMode(mode === "signin" ? "signup" : "signin"), setMsg(null))}>
-              {mode === "signin" ? "New here? Create an account" : mode === "forgot" ? "Back to sign in" : "Have an account? Sign in"}
-            </button>
+            {signup && (
+              <p className="text-center text-[11px] text-slate-500">
+                By signing up you agree to the{" "}
+                <Link href="/terms" className="underline">
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className="underline">
+                  Privacy
+                </Link>
+                .
+              </p>
+            )}
+            {mode === "forgot" && (
+              <button type="button" className="w-full text-center text-xs text-slate-500 hover:underline" onClick={() => (setMode("signin"), setMsg(null))}>
+                Back to sign in
+              </button>
+            )}
           </form>
         ) : (
           <div className="space-y-3 text-sm text-slate-600">
