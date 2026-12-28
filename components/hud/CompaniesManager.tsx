@@ -5,6 +5,13 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import type { Department } from "@/lib/data/types";
+import { hiddenInLists, SLOT, SPARE } from "@/lib/data/setup";
+
+/** Starter-office business slots get plain names, whatever they were called before. */
+const spareOf = (id: string) => {
+  const k = (Object.keys(SLOT) as (keyof typeof SLOT)[]).find((x) => SLOT[x] === id);
+  return k ? SPARE[k] : null;
+};
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -146,7 +153,7 @@ export function CompaniesManager() {
         </CardContent>
       </Card>
 
-      {s.companies.map((c) => (
+      {s.companies.filter((c) => !hiddenInLists(c, s.settings.profile)).map((c) => (
         <Card key={c.id} className={c.active ? "" : "opacity-70"}>
           <CardHeader>
             <div className="flex min-w-0 items-center gap-2">
@@ -170,7 +177,7 @@ export function CompaniesManager() {
           </CardHeader>
           <CardContent className="space-y-2">
             {s.departments
-              .filter((d) => d.companyId === c.id)
+              .filter((d) => d.companyId === c.id && !hiddenInLists(d, s.settings.profile))
               .map((d) => (
                 <DeptRow key={d.id} d={d} />
               ))}
@@ -178,6 +185,29 @@ export function CompaniesManager() {
           </CardContent>
         </Card>
       ))}
+
+      {s.companies.some((c) => hiddenInLists(c, s.settings.profile)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-slate-500">Add another business:</span>
+          {s.companies
+            .filter((c) => hiddenInLists(c, s.settings.profile))
+            .map((c) => (
+              <Button
+                key={c.id}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const sp = spareOf(c.id);
+                  if (!run(s.updateCompany(c.id, { active: true, ...(sp ? { name: sp.name, description: sp.about } : {}) }))) return;
+                  for (const d of s.departments.filter((d) => d.companyId === c.id)) s.updateDepartment(d.id, { active: true, ...(sp ? { name: sp.name, description: sp.about } : {}) });
+                  toast("success", `${sp?.name ?? c.name} added — tap its name to rename it`);
+                }}
+              >
+                <Plus /> {spareOf(c.id)?.name ?? c.name}
+              </Button>
+            ))}
+        </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -188,7 +218,7 @@ export function CompaniesManager() {
         </CardHeader>
         <CardContent className="space-y-2">
           {s.departments
-            .filter((d) => d.companyId === null)
+            .filter((d) => d.companyId === null && !hiddenInLists(d, s.settings.profile))
             .map((d) => (
               <DeptRow key={d.id} d={d} />
             ))}

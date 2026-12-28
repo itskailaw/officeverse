@@ -35,6 +35,18 @@ export interface SetupAnswers {
 export const SLOT = { shop: "co-wgs", projects: "co-artides", services: "co-amare" } as const;
 const SLOT_DEPT = { shop: "dept-wgs", projects: "dept-artides", services: "dept-amare" } as const;
 
+/** Names for a business slot that's switched off (shown only when the owner adds it). */
+export const SPARE = {
+  shop: { name: "Online shop", about: "Sell on Shopee or Lazada." },
+  projects: { name: "Projects business", about: "Projects, quotations and follow-ups." },
+  services: { name: "Services business", about: "Client jobs and deadlines." },
+} as const;
+
+/** In an office made with the setup wizard, switched-off businesses and teams stay out of the lists. */
+export function hiddenInLists(x: { active: boolean }, profile: unknown): boolean {
+  return !!profile && !x.active;
+}
+
 const clean = (s: string, max = 60) => s.replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Readable list of platforms: "Shopee and Lazada", "Shopee", "online marketplaces". */
@@ -105,12 +117,13 @@ export function planSetup(s: SetupState, a: SetupAnswers): SetupState & { settin
   const companies = s.companies.map((c) => {
     const k = (Object.keys(SLOT) as (keyof typeof SLOT)[]).find((x) => SLOT[x] === c.id);
     if (!k) return c;
-    return on[k] ? { ...c, name: names[k], description: about[k], active: true } : { ...c, active: false };
+    // a business that's switched off gets a plain name, so nothing of the starter office shows
+    return on[k] ? { ...c, name: names[k], description: about[k], active: true } : { ...c, name: SPARE[k].name, description: SPARE[k].about, active: false };
   });
   const departments = s.departments.map((d) => {
     const k = slotOfDept(d.id);
     if (!k) return d;
-    if (!on[k]) return { ...d, active: false };
+    if (!on[k]) return { ...d, name: SPARE[k].name, description: SPARE[k].about, active: false };
     return { ...d, name: k === "shop" ? `${names.shop} E-Commerce` : names[k], description: about[k], active: true };
   });
   const keep = new Set(a.staff);

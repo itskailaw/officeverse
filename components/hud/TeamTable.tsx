@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, UserPlus } from "lucide-react";
+import { hiddenInLists } from "@/lib/data/setup";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { Button } from "@/components/ui/button";
@@ -20,10 +21,14 @@ export function TeamTable() {
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("all");
   const [showInactive, setShowInactive] = useState(false);
+  const profile = useOffice((s) => s.settings.profile);
+  // a wizard-made office leaves out the switched-off teams (and the starter staff in them)
+  const hiddenDept = new Set(departments.filter((d) => hiddenInLists(d, profile)).map((d) => d.id));
 
   const list = employees.filter(
     (e) =>
       (showInactive || e.active) &&
+      (e.active || !hiddenDept.has(e.departmentId)) &&
       (dept === "all" || e.departmentId === dept) &&
       (!q || `${e.name} ${e.title}`.toLowerCase().includes(q.toLowerCase())),
   );
@@ -34,7 +39,7 @@ export function TeamTable() {
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or role" className="w-56" />
         <Select className="w-auto" value={dept} onChange={(e) => setDept(e.target.value)}>
           <option value="all">All departments</option>
-          {departments.map((d) => (
+          {departments.filter((d) => !hiddenDept.has(d.id)).map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>

@@ -26,6 +26,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { hiddenInLists } from "@/lib/data/setup";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
 import { DEMO_LABEL, demoAmare, demoArtides, demoEcommerce, formatMYR } from "@/lib/data/demo";
@@ -133,6 +134,7 @@ function Overview() {
   const employees = useOffice((s) => s.employees);
   const tasks = useOffice((s) => s.tasks);
   const demo = useOffice((s) => s.settings.demoMode);
+  const profile = useOffice((s) => s.settings.profile);
   const liveData = useLive((s) => s.summary);
   const companyFilter = useUI((s) => s.companyFilter);
   const set = useUI((s) => s.set);
@@ -169,7 +171,7 @@ function Overview() {
       <div className="flex flex-wrap items-center gap-2">
         <Select className="w-auto" value={companyFilter} onChange={(e) => set({ companyFilter: e.target.value })} aria-label="Company filter">
           <option value="all">All companies</option>
-          {companies.map((c) => (
+          {companies.filter((c) => !hiddenInLists(c, profile)).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
               {c.active ? "" : " (inactive)"}
@@ -179,7 +181,7 @@ function Overview() {
         <Select className="w-auto" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} aria-label="Department filter">
           <option value="all">All departments</option>
           {departments
-            .filter((d) => companyFilter === "all" || d.companyId === companyFilter || d.companyId === null)
+            .filter((d) => (companyFilter === "all" || d.companyId === companyFilter || d.companyId === null) && !hiddenInLists(d, profile))
             .map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
