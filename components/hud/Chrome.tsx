@@ -3,6 +3,7 @@
 import { openReplay } from "@/components/office/Replay";
 import { WalkHud } from "./WalkHud";
 import { NeedsYouButton } from "./NeedsYou";
+import { QuickRefresh } from "./QuickRefresh";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Bell,
@@ -95,6 +96,7 @@ export function TopBar({ account }: { account?: Account }) {
   const settings = useOffice((s) => s.settings);
   const liveSummary = useLive((s) => s.summary);
   const liveShopee = !!liveSummary && (liveSummary.platforms.shopee.connected || liveSummary.platforms.lazada.connected);
+  const syncing = useLive((s) => s.syncing);
   const unread = useOffice((s) => s.notifications.filter((n) => !n.read).length);
   const pendingApprovals = useOffice((s) => s.approvals.filter((a) => a.status === "pending").length);
   // the bell gives a little wiggle whenever something new arrives
@@ -166,6 +168,7 @@ export function TopBar({ account }: { account?: Account }) {
           <Clock24 />
           <NeedsYouButton />
         </div>
+        {liveShopee && <QuickRefresh icon disabled={syncing} />}
         <div className="relative">
           <Button variant="ghost" size="icon" title="Notifications" onClick={() => ui.set({ notificationsOpen: !ui.notificationsOpen })}>
             <Bell key={bellKey} className={bellKey ? "ov-bounce" : undefined} />
