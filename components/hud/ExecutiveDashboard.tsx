@@ -25,7 +25,9 @@ import {
   ScrollText,
   Users,
   Wallet,
+  MapPin,
 } from "lucide-react";
+import { BuyersPanel } from "./BuyersPanel";
 import { hiddenInLists } from "@/lib/data/setup";
 import { useOffice } from "@/lib/store/office-store";
 import { useUI } from "@/lib/store/ui-store";
@@ -70,6 +72,9 @@ export function ExecutiveDashboard() {
               <TabsTrigger value="overview">
                 <LayoutDashboard /> {t("Overview")}
               </TabsTrigger>
+              <TabsTrigger value="buyers">
+                <MapPin /> {t("Buyers")}
+              </TabsTrigger>
               <TabsTrigger value="companies">
                 <Building2 /> {t("Companies")}
               </TabsTrigger>
@@ -97,6 +102,9 @@ export function ExecutiveDashboard() {
           <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto bg-slate-50/60 p-5">
             <TabsContent value="overview">
               <Overview />
+            </TabsContent>
+            <TabsContent value="buyers">
+              <BuyersPanel />
             </TabsContent>
             <TabsContent value="companies">
               <CompaniesManager />

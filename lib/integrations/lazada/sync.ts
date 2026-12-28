@@ -6,6 +6,8 @@ import { syncLazadaFees, syncLazadaReturns } from "./extras";
 import { freshKept } from "../summary-keep";
 import { fetchLazadaAds, type LazadaAds } from "./ads";
 import { LAZADA_STATUS, lazadaTime, parseLazadaDate } from "./sign";
+import { geoOf } from "@/lib/data/buyers";
+import { keepGeo } from "../buyers";
 
 const DAY = 86400 * 1000;
 const FIRST_SYNC_DAYS = 30;
@@ -18,6 +20,8 @@ interface LzOrder {
   price: string | number;
   statuses: string[];
   items_count?: number;
+  customer_first_name?: string;
+  address_shipping?: { city?: string; post_code?: string; address3?: string; address4?: string; address5?: string };
 }
 interface LzItem {
   order_id: number | string;
@@ -124,9 +128,14 @@ export async function syncLazada(row: IntegrationRow, opts: { light?: boolean } 
         source: "api",
         sync_run_id: runId,
         items: [...grouped.values()],
-        raw: { statuses: o.statuses },
+        // only the state, city and postcode of the address are kept (for "where buyers are")
+        raw: {
+          statuses: o.statuses,
+          geo: geoOf({ state: o.address_shipping?.address3, city: o.address_shipping?.city, postcode: o.address_shipping?.post_code }),
+        } as Record<string, unknown>,
       };
     });
+    rows.splice(0, rows.length, ...(await keepGeo(row.workspace_id, "lazada", rows)));
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await sb.from("marketplace_orders").upsert(rows.slice(i, i + 500), { onConflict: "workspace_id,platform,external_order_id" });
       if (error) throw new Error(`Saving Lazada orders failed: ${error.message}`);

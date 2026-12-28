@@ -59,6 +59,7 @@ const D: Dict = {
   Boss: ["Bos", "老板"],
   Lite: ["Lite", "精简版"],
   "Sales today": ["Jualan hari ini", "今日销售"],
+  Buyers: ["Pembeli", "买家"],
   "Do this now": ["Buat sekarang", "现在处理"],
   "Confirm with the courier": ["Sahkan dengan kurier", "与快递确认"],
   "Labels and packing list": ["Label dan senarai bungkus", "面单和包装清单"],

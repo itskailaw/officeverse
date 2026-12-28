@@ -5,6 +5,8 @@ import { refreshAccessToken, requireShopeeConfig, shopGet, ShopeeError, type Sho
 import { syncShopeeFees, syncShopeeReturns } from "./extras";
 import { freshKept } from "../summary-keep";
 import { windows } from "./sign";
+import { geoOf } from "@/lib/data/buyers";
+import { buyerKey, keepGeo } from "../buyers";
 
 const DAY = 86400;
 const FIRST_SYNC_DAYS = 30;
@@ -24,6 +26,8 @@ interface OrderDetail {
   ship_by_date?: number;
   cancel_reason?: string;
   fulfillment_flag?: string;
+  buyer_user_id?: number;
+  recipient_address?: { city?: string; state?: string; zipcode?: string };
   item_list?: {
     item_id: number;
     item_name: string;
@@ -121,7 +125,7 @@ export async function syncShopee(row: IntegrationRow, opts: { light?: boolean } 
       const r = await shopGet<OrderDetailResponse>(
         cfg,
         "/api/v2/order/get_order_detail",
-        { order_sn_list: batch.join(","), response_optional_fields: "total_amount,item_list,pay_time,cancel_reason,fulfillment_flag" },
+        { order_sn_list: batch.join(","), response_optional_fields: "total_amount,item_list,pay_time,cancel_reason,fulfillment_flag,buyer_user_id,recipient_address" },
         token,
         shopId,
       );
@@ -147,8 +151,15 @@ export async function syncShopee(row: IntegrationRow, opts: { light?: boolean } 
           qty: it.model_quantity_purchased,
           price: Number(it.model_discounted_price ?? it.model_original_price ?? 0),
         })),
-        raw: { fulfillment_flag: o.fulfillment_flag ?? null, cancel_reason: o.cancel_reason || null },
+        // only the state, city and postcode of the address are kept (for "where buyers are")
+        raw: {
+          fulfillment_flag: o.fulfillment_flag ?? null,
+          cancel_reason: o.cancel_reason || null,
+          geo: geoOf({ state: o.recipient_address?.state, city: o.recipient_address?.city, postcode: o.recipient_address?.zipcode }),
+          buyer: buyerKey(row.workspace_id, o.buyer_user_id),
+        } as Record<string, unknown>,
       }));
+      if (rows.length) rows.splice(0, rows.length, ...(await keepGeo(row.workspace_id, "shopee", rows)));
       if (rows.length) {
         const { error } = await sb.from("marketplace_orders").upsert(rows, { onConflict: "workspace_id,platform,external_order_id" });
         if (error) throw new Error(`Saving orders failed: ${error.message}`);
