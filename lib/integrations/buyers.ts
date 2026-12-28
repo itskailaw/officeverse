@@ -29,6 +29,7 @@ export async function buyersFor(ws: string, days = 90) {
   const sb = getAdminSupabase();
   const since = new Date(Date.now() - days * 86400e3).toISOString();
   const rows: BuyerRow[] = [];
+  const by: Record<string, { orders: number; located: number }> = {};
   for (let from = 0; from < 20000; from += 1000) {
     const { data, error } = await sb
       .from("marketplace_orders")
@@ -41,6 +42,9 @@ export async function buyersFor(ws: string, days = 90) {
       const st = STATUS[o.platform as keyof typeof STATUS];
       if (st && st.notSales.has(String(o.status).toUpperCase())) continue;
       const raw = (o.raw ?? {}) as { geo?: Geo; buyer?: string };
+      const p = (by[o.platform as string] ??= { orders: 0, located: 0 });
+      p.orders++;
+      if (raw.geo) p.located++;
       rows.push({
         amount: Number(o.gross_amount) || 0,
         geo: raw.geo ?? null,
@@ -50,5 +54,5 @@ export async function buyersFor(ws: string, days = 90) {
     }
     if (!data || data.length < 1000) break;
   }
-  return { days, ...buyerSummary(rows) };
+  return { days, platforms: by, ...buyerSummary(rows) };
 }

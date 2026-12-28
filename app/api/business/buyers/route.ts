@@ -15,8 +15,8 @@ export async function GET(req: Request) {
     const m = await getMembership();
     const days = Math.min(365, Math.max(7, Number(new URL(req.url).searchParams.get("days")) || 90));
     const s = await buyersFor(m.workspaceId, days);
-    const bf = await getWsState<{ shopee?: boolean; lazada?: boolean }>(m.workspaceId, "buyers-backfill", {});
-    return NextResponse.json({ ...s, backfilled: !!bf.shopee && !!bf.lazada }, { headers: { "Cache-Control": "no-store" } });
+    const bf = await getWsState<{ shopee?: boolean; lazada?: boolean; stats?: unknown }>(m.workspaceId, "buyers-backfill-v2", {});
+    return NextResponse.json({ ...s, backfilled: !!bf.shopee && !!bf.lazada, stats: bf.stats ?? null }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

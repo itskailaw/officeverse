@@ -10,7 +10,8 @@ import { formatMYR } from "@/lib/data/demo";
 import { buyerSummary, EAST, type BuyerSummary } from "@/lib/data/buyers";
 import { cn } from "@/lib/utils";
 
-type Data = BuyerSummary & { days: number; backfilled?: boolean };
+type Stats = { asked: number; returned: number; state: number; city: number; postcode: number; masked: number; error?: string | null };
+type Data = BuyerSummary & { days: number; backfilled?: boolean; platforms?: Record<string, { orders: number; located: number }>; stats?: Record<string, Stats> | null };
 
 const SAMPLE_SPLIT: [string, string, string, number, number][] = [
   ["Selangor", "Shah Alam", "Petaling Jaya", 31, 62], ["Kuala Lumpur", "Cheras", "Setapak", 18, 71], ["Johor", "Johor Bahru", "Batu Pahat", 12, 55],
@@ -150,9 +151,31 @@ export function BuyersPanel() {
             </div>
           </div>
           <p className="text-[11px] text-slate-500">From the delivery state and town of each order. Shopee and Lazada don&apos;t share buyers&apos; age or gender.</p>
+          {d.located < d.orders && d.platforms && <Coverage d={d} />}
         </>
       )}
     </div>
+  );
+}
+
+/** Which shop's orders have no location, and what the marketplace sent back (counts only). */
+function Coverage({ d }: { d: Data }) {
+  return (
+    <details className="rounded-xl bg-panel p-3 text-[11px] text-slate-600 ring-1 ring-slate-200">
+      <summary className="cursor-pointer font-semibold text-slate-700">Why some orders have no location</summary>
+      <ul className="mt-2 space-y-1">
+        {Object.entries(d.platforms ?? {}).map(([p, v]) => {
+          const st = d.stats?.[p];
+          return (
+            <li key={p}>
+              <b className="capitalize">{p}</b>: {v.located} of {v.orders} located
+              {st && st.asked > 0 && ` · checked ${st.asked}, got ${st.returned} addresses (state ${st.state}, town ${st.city}, postcode ${st.postcode}, hidden ${st.masked})`}
+              {st?.error && <span className="text-red-600"> · {st.error}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 
